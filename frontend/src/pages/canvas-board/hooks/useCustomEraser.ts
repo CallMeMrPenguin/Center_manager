@@ -79,7 +79,8 @@ export function useCustomEraser({ containerRef, excalidrawAPI }: UseCustomEraser
           hasAnyChange = true;
           survivingFreedrawElements = [];
           resultStrokes.forEach((st) => {
-            const baseEl = elementMetaMap.get(st.id) || freedrawElements[0];
+            const origId = st.id.includes('_cut_') ? st.id.split('_cut_')[0] : st.id;
+            const baseEl = elementMetaMap.get(st.id) || elementMetaMap.get(origId) || freedrawElements[0];
             if (!st.points || st.points.length < 2) return;
 
             const startX = st.points[0].x;
@@ -108,8 +109,9 @@ export function useCustomEraser({ containerRef, excalidrawAPI }: UseCustomEraser
       }
 
       // 2. Erase non-freedraw elements (shapes, lines, text) when touched by eraser
+      // Never erase imported images (el.type === 'image') or locked elements
       const modifiedOther = otherElements.map((el: any) => {
-        if (el.isDeleted) return el;
+        if (el.isDeleted || el.type === 'image' || el.locked) return el;
         const elLeft = el.x;
         const elRight = el.x + (el.width || 0);
         const elTop = el.y;
