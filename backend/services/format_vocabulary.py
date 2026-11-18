@@ -61,16 +61,16 @@ UNIT_NAMES = {
     9: {
         1: "LOCAL COMMUNITY",
         2: "CITY LIFE",
-        3: "TEEN STRESS AND PRESSURE",
-        4: "LIFE IN THE PAST",
-        5: "WONDERS OF VIET NAM",
-        6: "VIET NAM THEN AND NOW",
+        3: "HEALTHY LIVING FOR TEENS",
+        4: "REMEMBERING THE PAST",
+        5: "OUR EXPERIENCES",
+        6: "VIETNAMESE LIFESTYLE: THEN AND NOW",
         7: "NATURAL WONDERS OF THE WORLD",
         8: "TOURISM",
         9: "WORLD ENGLISHES",
         10: "PLANET EARTH",
         11: "ELECTRONIC DEVICES",
-        12: "CAREER PATHS"
+        12: "CAREER CHOICES"
     }
 }
 

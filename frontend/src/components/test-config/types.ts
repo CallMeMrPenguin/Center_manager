@@ -41,7 +41,7 @@ export const getPrimaryGrammarTopic = (u?: UnitDetail): string => {
   if (!u) return '';
   if (u.grammar_topics && u.grammar_topics.length > 0) return u.grammar_topics[0];
   if (u.grammar) {
-    const parts = u.grammar.split(/[\n,&/]+/).map((s) => s.trim()).filter(Boolean);
+    const parts = u.grammar.split(/[\n&]+/).map((s) => s.trim()).filter(Boolean);
     return parts[0] || u.grammar;
   }
   return '';

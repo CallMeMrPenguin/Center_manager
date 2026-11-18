@@ -124,7 +124,7 @@ export const TestConfigModal: React.FC<TestConfigModalProps> = ({
       if (u?.grammar_topics && u.grammar_topics.length > 0) {
         u.grammar_topics.forEach((gt) => { if (gt && !topics.includes(gt)) topics.push(gt); });
       } else if (u?.grammar) {
-        u.grammar.split(/[\n,&/]+/).map((s) => s.trim()).forEach((gt) => {
+        u.grammar.split(/[\n&]+/).map((s) => s.trim()).forEach((gt) => {
           if (gt && !topics.includes(gt)) topics.push(gt);
         });
       }

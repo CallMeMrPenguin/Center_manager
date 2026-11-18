@@ -136,7 +136,7 @@ def api_get_unit_suggestions(grade: Optional[str] = None):
         ugrammar = u_data.get("grammar", "") if isinstance(u_data, dict) else ""
         ugrammar_topics = u_data.get("grammar_topics", []) if isinstance(u_data, dict) else []
         if not ugrammar_topics and ugrammar:
-            ugrammar_topics = [s.strip() for s in re.split(r'[\n\r&/]+', ugrammar) if s.strip()]
+            ugrammar_topics = [s.strip() for s in re.split(r'[\n\r&]+', ugrammar) if s.strip()]
 
         units_list.append({
             "unit": ukey,

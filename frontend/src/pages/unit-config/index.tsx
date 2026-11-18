@@ -72,7 +72,7 @@ export default function UnitConfig() {
     if (!updated[grade]) updated[grade] = {};
     
     const topics = grammarVal
-      .split(/[\n,&/]+/)
+      .split(/[\n&]+/)
       .map(s => s.trim())
       .filter(Boolean);
 
@@ -115,7 +115,7 @@ export default function UnitConfig() {
       if (Array.isArray(rawTopics) && rawTopics.length > 0) {
         grammarTopics = rawTopics;
       } else if (grammar) {
-        grammarTopics = grammar.split(/[\n,&/]+/).map(s => s.trim()).filter(Boolean);
+        grammarTopics = grammar.split(/[\n&]+/).map(s => s.trim()).filter(Boolean);
       }
       list.push({ key, grade: selectedGrade, unit, name, grammar, grammarTopics });
     });
