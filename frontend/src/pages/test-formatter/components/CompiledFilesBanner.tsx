@@ -2,6 +2,7 @@ import React from 'react';
 import { FileText, Download, FolderOpen, X } from 'lucide-react';
 import { api } from '../../../api';
 import { showToast } from '../../../components/Toast';
+import { Button } from '../../../components/button';
 
 interface CompiledFilesBannerProps {
   lastCompiledFiles: any[];
@@ -17,11 +18,11 @@ export const CompiledFilesBanner: React.FC<CompiledFilesBannerProps> = ({
   if (!lastCompiledFiles || lastCompiledFiles.length === 0) return null;
 
   return (
-    <div className="bg-white dark:bg-[#12182b] border-t border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between shrink-0 shadow-lg gap-3">
-      <div className="flex items-center gap-2">
-        <FileText size={15} className="text-indigo-600" />
-        <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-          Đã xuất bản đề thi thành công ({lastCompiledFiles.length} mã đề)!
+    <div className="bg-slate-50 border-t border-slate-100 px-4 py-3 flex flex-wrap items-center justify-between shrink-0 gap-2.5">
+      <div className="flex items-center gap-2 min-w-0">
+        <FileText size={15} className="text-blue-600 shrink-0" />
+        <h4 className="text-xs font-bold text-slate-900 truncate">
+          Đã xuất bản đề thi thành công ({lastCompiledFiles.length} mã đề)
         </h4>
       </div>
       <div className="flex items-center gap-2 flex-wrap">
@@ -29,18 +30,22 @@ export const CompiledFilesBanner: React.FC<CompiledFilesBannerProps> = ({
           const fname = typeof fileItem === 'string' ? fileItem : fileItem.filename || '';
           if (!fname) return null;
           return (
-            <div key={i} className="flex items-center gap-1 bg-slate-100 border border-slate-200 px-2 py-1 rounded-xl text-xs">
-              <button
-                onClick={() => triggerDownload(api.downloadFileUrl(fname), fname)}
-                className="text-indigo-600 hover:text-indigo-700 font-bold flex items-center gap-1 cursor-pointer text-xs"
-              >
-                <Download size={11} />
-                <span>{fname}</span>
-              </button>
-            </div>
+            <Button
+              key={i}
+              variant="white"
+              size="xs"
+              type="button"
+              onClick={() => triggerDownload(api.downloadFileUrl(fname), fname)}
+              leftIcon={<Download size={11} className="text-blue-600" />}
+            >
+              {fname}
+            </Button>
           );
         })}
-        <button
+        <Button
+          variant="primary"
+          size="xs"
+          type="button"
           onClick={async () => {
             try {
               await api.openWorkspaceFolder();
@@ -49,14 +54,19 @@ export const CompiledFilesBanner: React.FC<CompiledFilesBannerProps> = ({
               showToast('Lỗi mở thư mục: ' + e, 'error');
             }
           }}
-          className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer shadow-sm ml-1"
+          leftIcon={<FolderOpen size={12} />}
         >
-          <FolderOpen size={11} />
-          <span>MỞ THƯ MỤC CHỨA ĐỀ</span>
-        </button>
-        <button onClick={() => setLastCompiledFiles([])} className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer ml-1">
+          Mở thư mục
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          type="button"
+          onClick={() => setLastCompiledFiles([])}
+          title="Đóng"
+        >
           <X size={13} />
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -52,8 +52,8 @@ export const SubfolderGrid: React.FC<SubfolderGridProps> = ({
               onDrop={(e) => !isTrash && onDrop(e, String(sub.id))}
               onDoubleClick={() => !isTrash && onSelectFolder(String(sub.id))}
               onClick={() => !isTrash && onSelectFolder(String(sub.id))}
-              className={`flex items-center justify-between p-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl transition cursor-pointer select-none group shadow-xs ${
-                isDragOverThis ? 'bg-blue-50 border-blue-400 border-2 scale-102 border-dashed' : ''
+              className={`flex items-center justify-between p-3 bg-white hover:bg-slate-50 border-0 rounded-2xl transition cursor-pointer select-none group shadow-[0_4px_16px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] ${
+                isDragOverThis ? 'bg-blue-50 ring-2 ring-blue-400 scale-[1.02]' : ''
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">

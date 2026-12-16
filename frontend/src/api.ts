@@ -47,75 +47,11 @@ export const api = {
   previewPdfFileUrl: (filename: string) => `${API_BASE}/api/files/preview-pdf/${encodeURIComponent(filename)}`,
   compileFile: (filename: string, profileName: string) =>
     request<any>('/api/files/compile', { method: 'POST', body: JSON.stringify({ filename, profile_name: profileName }) }),
-  mergeVocabulary: (grade: number) =>
-    request<any>('/api/files/merge-vocabulary', { method: 'POST', body: JSON.stringify({ grade }), tags: ['vocab'] }),
-  formatVocabulary: (filename: string) =>
-    request<any>('/api/files/format-vocabulary', { method: 'POST', body: JSON.stringify({ filename }), tags: ['vocab'] }),
   convertCsv: (filename: string) =>
     request<any>('/api/files/convert-csv', { method: 'POST', body: JSON.stringify({ filename }) }),
   convertDocx: (filename: string) =>
     request<any>('/api/files/convert-docx', { method: 'POST', body: JSON.stringify({ filename }) }),
   getSystemCheck: () => request<SystemCheck>('/api/files/system-check'),
-
-  // Database API - Questions & Vocab
-  getDbQuestions: (params: { grade?: string; unit?: string; qtype?: string; level?: string; search?: string }) => {
-    const cleanParams: Record<string, string> = {};
-    Object.entries(params).forEach(([key, val]) => { if (val !== undefined && val !== null && val !== '') cleanParams[key] = val; });
-    return request<{ success: boolean; questions: any[] }>(`/api/db/questions?${new URLSearchParams(cleanParams)}`, { tags: ['questions'] });
-  },
-  exportDbQuestions: (params: any) =>
-    request<{ success: boolean; filename: string; filepath: string }>('/api/db/questions/export', { method: 'POST', body: JSON.stringify(params), tags: ['documents'] }),
-  importDbQuestionsCsv: async (file: File) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    const response = await fetch(`${API_BASE}/api/db/questions/import`, { method: 'POST', body: formData });
-    if (!response.ok) throw new Error((await response.text()) || response.statusText);
-    invalidateCache(['questions']);
-    return response.json();
-  },
-  deleteDbQuestions: (ids: number[]) =>
-    request<{ success: boolean; count: number }>('/api/db/questions/delete-multiple', { method: 'POST', body: JSON.stringify({ ids }), tags: ['questions'] }),
-  clearDbQuestions: (grade?: string, unit?: string) => {
-    const p: Record<string, string> = {};
-    if (grade) p.grade = grade;
-    if (unit) p.unit = unit;
-    return request<{ success: boolean }>(`/api/db/questions/clear?${new URLSearchParams(p)}`, { method: 'DELETE', tags: ['questions'] });
-  },
-  incrementDbQuestionsFrequency: (ids: number[]) =>
-    request<{ success: boolean; count: number }>('/api/db/questions/increment-frequency', { method: 'POST', body: JSON.stringify({ ids }), tags: ['questions'] }),
-  resetDbQuestionsFrequency: (ids: number[]) =>
-    request<{ success: boolean; count: number }>('/api/db/questions/reset-frequency', { method: 'POST', body: JSON.stringify({ ids }), tags: ['questions'] }),
-  editDbQuestion: (id: number, question: any) =>
-    request<{ success: boolean }>(`/api/db/questions/${id}/edit`, { method: 'POST', body: JSON.stringify(question), tags: ['questions'] }),
-
-  getDbVocab: (params: { grade?: string; unit?: string; difficulty?: string; pos?: string; search?: string }) => {
-    const cleanParams: Record<string, string> = {};
-    Object.entries(params).forEach(([key, val]) => { if (val !== undefined && val !== null && val !== '') cleanParams[key] = val; });
-    return request<{ success: boolean; vocab: any[] }>(`/api/db/vocab?${new URLSearchParams(cleanParams)}`, { tags: ['vocab'] });
-  },
-  importDbVocabCsv: async (file: File) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    const response = await fetch(`${API_BASE}/api/db/vocab/import`, { method: 'POST', body: formData });
-    if (!response.ok) throw new Error((await response.text()) || response.statusText);
-    invalidateCache(['vocab']);
-    return response.json();
-  },
-  deleteDbVocab: (ids: number[]) =>
-    request<{ success: boolean; count: number }>('/api/db/vocab/delete-multiple', { method: 'POST', body: JSON.stringify({ ids }), tags: ['vocab'] }),
-  clearDbVocab: (grade?: string, unit?: string) => {
-    const p: Record<string, string> = {};
-    if (grade) p.grade = grade;
-    if (unit) p.unit = unit;
-    return request<{ success: boolean }>(`/api/db/vocab/clear?${new URLSearchParams(p)}`, { method: 'DELETE', tags: ['vocab'] });
-  },
-  exportDbVocabDocx: (params: any) =>
-    request<{ success: boolean; filename: string; filepath: string }>('/api/db/vocab/export', { method: 'POST', body: JSON.stringify(params), tags: ['documents'] }),
-  exportDbVocabCsv: (params: any) =>
-    request<{ success: boolean; filename: string; filepath: string }>('/api/db/vocab/export-csv', { method: 'POST', body: JSON.stringify(params), tags: ['documents'] }),
-  editDbVocab: (id: number, vocab: any) =>
-    request<{ success: boolean }>(`/api/db/vocab/${id}/edit`, { method: 'POST', body: JSON.stringify(vocab), tags: ['vocab'] }),
-  getActiveGrades: () => request<{ success: boolean; grades: string[] }>('/api/db/active-grades', { tags: ['questions', 'vocab'] }),
 
   getSettings: () => request<AppSettings>('/api/settings', { tags: ['settings'] }),
   saveSettings: (settings: Partial<AppSettings>) =>
@@ -129,31 +65,8 @@ export const api = {
   savePrompts: (storageKey: string, prompts: any[]) =>
     request<any>(`/api/prompts/${encodeURIComponent(storageKey)}`, { method: 'POST', body: JSON.stringify({ prompts }) }),
 
-  validateDbQuestionsCsv: async (file: File) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    const response = await fetch(`${API_BASE}/api/db/questions/validate`, { method: 'POST', body: formData });
-    if (!response.ok) throw new Error((await response.text()) || response.statusText);
-    return response.json();
-  },
-  confirmDbQuestionsImport: (questions: any[]) =>
-    request<{ success: boolean; count: number }>('/api/db/questions/confirm-import', { method: 'POST', body: JSON.stringify({ questions }), tags: ['questions'] }),
-  validateDbVocabCsv: async (file: File) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    const response = await fetch(`${API_BASE}/api/db/vocab/validate`, { method: 'POST', body: formData });
-    if (!response.ok) throw new Error((await response.text()) || response.statusText);
-    return response.json();
-  },
-  confirmDbVocabImport: (vocab: any[]) =>
-    request<{ success: boolean; count: number }>('/api/db/vocab/confirm-import', { method: 'POST', body: JSON.stringify({ vocab }), tags: ['vocab'] }),
-
   openLocalFile: (filename: string) => request<{ success: boolean }>('/api/utils/open-file', { method: 'POST', body: JSON.stringify({ filename }) }),
   openWorkspaceFolder: () => request<{ success: boolean }>('/api/utils/open-folder', { method: 'POST' }),
-  getUnitConfig: () => request<Record<string, Record<string, string>>>('/api/unit-config'),
-  saveUnitConfig: (config: Record<string, Record<string, string>>) => request<any>('/api/unit-config', { method: 'POST', body: JSON.stringify(config) }),
-  getExerciseConfig: () => request<Record<string, string>>('/api/exercise-config'),
-  saveExerciseConfig: (config: Record<string, string>) => request<any>('/api/exercise-config', { method: 'POST', body: JSON.stringify(config) }),
 
   // Grade Analytics Reports API
   getGradeAnalytics: (class_id?: number, student_id?: number, forceRefresh = true) => {

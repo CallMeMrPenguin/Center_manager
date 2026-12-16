@@ -92,16 +92,11 @@ export const StudentRankingsTable: React.FC<StudentRankingsTableProps> = React.m
   }, [classes, selectedClassId, filteredRankings]);
 
   return (
-    <div className={`bg-white dark:bg-[#141417] border-0 rounded-2xl flex flex-col shadow-sm dark:shadow-xl mb-8 transition-colors ${hasSelectedStudent ? 'animate-cascade-4' : 'animate-cascade-3'}`}>
-      <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
-            BẢNG XẾP HẠNG
-          </h3>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">
-            Xếp hạng học sinh theo điểm trung bình tổng hợp và tiến độ học tập
-          </p>
-        </div>
+    <div className={`bg-white border-0 rounded-2xl flex flex-col shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden mb-8 ${hasSelectedStudent ? 'animate-cascade-4' : 'animate-cascade-3'}`}>
+      <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+          Bảng Xếp Hạng
+        </h3>
 
         <div className="flex items-center gap-3">
           <CustomSelect
@@ -117,7 +112,7 @@ export const StudentRankingsTable: React.FC<StudentRankingsTableProps> = React.m
                 label: c.class_name,
               })),
             ]}
-            icon={<GraduationCap size={15} className="text-blue-500" />}
+            icon={<GraduationCap size={15} className="text-blue-600" />}
             className="w-44"
           />
         </div>
@@ -125,19 +120,19 @@ export const StudentRankingsTable: React.FC<StudentRankingsTableProps> = React.m
 
       {/* Active Histogram Score Bin Filter Bar */}
       {selectedScoreBin && (
-        <div className="mx-5 my-3 flex items-center justify-between bg-blue-950/70 border-0 px-4 py-2.5 rounded-xl text-xs font-bold text-blue-200 shadow-xs">
+        <div className="mx-5 my-3 flex items-center justify-between bg-blue-50 border-0 px-4 py-2.5 rounded-xl text-xs font-bold text-blue-800">
           <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-blue-600" />
             <span>
-              Đang lọc theo mức điểm: <strong className="text-white font-mono text-sm">{selectedScoreBin.rangeLabel}</strong> ({filteredRankings.length} học sinh)
+              Đang lọc mức điểm: <strong className="text-blue-950 font-mono text-sm">{selectedScoreBin.rangeLabel}</strong> ({filteredRankings.length} học sinh)
             </span>
           </div>
           <button
             type="button"
             onClick={onClearScoreBin}
-            className="px-3 py-1 rounded-lg bg-blue-600/40 hover:bg-blue-600/70 text-white font-bold transition cursor-pointer border-0 shadow-2xs hover:shadow-xs"
+            className="px-3 py-1 rounded-lg bg-white hover:bg-blue-100 text-blue-700 font-bold transition cursor-pointer border-0 shadow-2xs"
           >
-            ✕ Bỏ lọc phổ điểm
+            Bỏ lọc
           </button>
         </div>
       )}
@@ -151,6 +146,7 @@ export const StudentRankingsTable: React.FC<StudentRankingsTableProps> = React.m
         searchPlaceholder="Tìm học sinh theo tên, biệt danh, lớp..."
         emptyMessage="Không có dữ liệu xếp hạng."
         pageSize={20}
+        borderless={true}
         onRowClick={(r: any) => onSelectRankingStudent?.(r.student_id)}
         initialSorting={[{ id: 'overallAvg', desc: true }]}
         onExportExcel={handleExportRankingsExcel}
@@ -158,7 +154,7 @@ export const StudentRankingsTable: React.FC<StudentRankingsTableProps> = React.m
         onExportPng={handleExportRankingsPng}
         getRowClassName={(row: any) =>
           String(row.student_id) === String(selectedStudentId)
-            ? '!bg-blue-500/15 dark:!bg-blue-600/25 hover:!bg-blue-500/25 dark:hover:!bg-blue-600/35 font-black ring-1 ring-inset ring-blue-500/50 shadow-inner'
+            ? '!bg-blue-500/15 hover:!bg-blue-500/20 font-black ring-1 ring-inset ring-blue-500/40'
             : ''
         }
       />

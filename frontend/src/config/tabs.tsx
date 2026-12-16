@@ -1,21 +1,17 @@
 import React, { lazy } from 'react';
-import { 
-  FileCode, Database, BookOpen, Settings as SettingsIcon, FolderOpen, LucideIcon,
-  LayoutDashboard, Users, UserCheck, Briefcase, ClipboardList, Award, 
-  CreditCard, Receipt, BarChart3, CalendarCheck, UserCog, FileCheck, GraduationCap,
-  PenTool, Sparkles, FileText, FileSpreadsheet
+import {
+  FileCode, Settings as SettingsIcon, FolderOpen, LucideIcon,
+  LayoutDashboard, Users, UserCheck, Briefcase, ClipboardList, Award,
+  BarChart3, CalendarCheck, UserCog, FileCheck, GraduationCap,
+  Sparkles, FileText, FileSpreadsheet
 } from 'lucide-react';
 
-import WaitingForDevelopment from '../components/WaitingForDevelopment';
 import { PdfIcon } from '../components/icons/PdfIcon';
 import { WhiteboardIcon } from '../components/icons/WhiteboardIcon';
 
 import { TAB_MODULE_LOADERS } from '../utils/tabPreloader';
 
 const TestFormatter = lazy(TAB_MODULE_LOADERS['formatter']);
-const QuestionBank = lazy(TAB_MODULE_LOADERS['question-bank']);
-const VocabularyBank = lazy(TAB_MODULE_LOADERS['vocab-bank']);
-const UnitConfig = lazy(TAB_MODULE_LOADERS['unit-config']);
 const Settings = lazy(TAB_MODULE_LOADERS['settings']);
 const DocumentManager = lazy(TAB_MODULE_LOADERS['file-manager']);
 const CanvasBoardPage = lazy(TAB_MODULE_LOADERS['canvas-board']);
@@ -43,12 +39,6 @@ export interface TabDefinition {
   section: 'none' | 'main' | 'assessments' | 'resources' | 'finance' | 'analytics' | 'settings';
   render: (props: {
     isActive?: boolean;
-    preloadedQuestions: any[] | null;
-    preloadedVersions: number | null;
-    preloadedGrade: string | null;
-    preloadedUnit: string | null;
-    clearPreloadedQuestions: () => void;
-    onCreateTest: (questions: any[], numVersions?: number, grade?: string, unit?: string) => void;
   }) => React.ReactNode;
 }
 
@@ -121,24 +111,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
       label: 'Trình Tạo Đề Thi',
       icon: FileCode,
       section: 'assessments' as const,
-      render: (props: any) => (
-        <TestFormatter
-          preloadedQuestions={props.preloadedQuestions}
-          preloadedVersions={props.preloadedVersions}
-          preloadedGrade={props.preloadedGrade}
-          preloadedUnit={props.preloadedUnit}
-          clearPreloadedQuestions={props.clearPreloadedQuestions}
-        />
-      )
-    },
-    {
-      id: 'question-bank',
-      label: 'Ngân Hàng Câu Hỏi',
-      icon: Database,
-      section: 'assessments' as const,
-      render: (props: any) => (
-        <QuestionBank onCreateTest={props.onCreateTest} isActive={props.isActive} />
-      )
+      render: () => <TestFormatter />
     },
   ] : []),
   {
@@ -157,20 +130,6 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
   },
   // --- Local Resources Only Tabs ---
   ...(isLocalMode ? [
-    {
-      id: 'vocab-bank',
-      label: 'Từ Vựng Chủ Đề',
-      icon: BookOpen,
-      section: 'resources' as const,
-      render: (props: any) => <VocabularyBank isActive={props.isActive} />
-    },
-    {
-      id: 'unit-config',
-      label: 'Cấu Hình Unit',
-      icon: SettingsIcon,
-      section: 'resources' as const,
-      render: () => <UnitConfig />
-    },
     {
       id: 'file-manager',
       label: 'Tài Liệu',

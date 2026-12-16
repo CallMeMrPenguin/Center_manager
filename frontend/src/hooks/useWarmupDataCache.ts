@@ -52,7 +52,6 @@ export function useWarmupDataCache(currentUser: AuthUser | null) {
       runIdle(async () => {
         await Promise.allSettled([
           api.getSettings(),
-          api.getActiveGrades(),
           api.getClasses(),
         ]);
       }, 800);
@@ -62,7 +61,6 @@ export function useWarmupDataCache(currentUser: AuthUser | null) {
         await Promise.allSettled([
           api.getCourses(),
           api.getTeachersCM(),
-          api.getUnitConfig(),
         ]);
       }, 2200);
 
@@ -71,14 +69,12 @@ export function useWarmupDataCache(currentUser: AuthUser | null) {
         await Promise.allSettled([
           api.getStudents(),
           api.getAssignments(),
-          api.getExerciseConfig(),
         ]);
       }, 4000);
 
-      // Stage 4 (5500ms): Question Bank & Document Manager
+      // Stage 4 (5500ms): Document Manager
       runIdle(async () => {
         await Promise.allSettled([
-          api.getDbQuestions({}),
           api.getDocumentFolders(),
           api.getDocuments({ folder_id: '' }),
         ]);

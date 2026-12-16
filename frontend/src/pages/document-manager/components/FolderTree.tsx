@@ -122,23 +122,31 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
 
   return (
     <div className="flex flex-col gap-1.5">
-      {/* Home Button */}
-      <button
+      {/* Home Row */}
+      <div
+        role="button"
+        tabIndex={0}
         onClick={() => onSelectFolder('null')}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSelectFolder('null');
+          }
+        }}
         onDragOver={(e) => onDragOver(e, 'null')}
         onDragLeave={onDragLeave}
         onDrop={(e) => onDrop(e, 'null')}
         className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-          dragOverFolderId === 'null' ? 'bg-blue-50 border-blue-400 border border-dashed' : ''
+          dragOverFolderId === 'null' ? 'bg-blue-50 ring-2 ring-blue-400' : ''
         } ${
           selectedFolderId === 'null'
             ? 'bg-blue-600 text-white shadow-xs'
             : 'text-slate-700 hover:bg-slate-100'
         }`}
       >
-        <div className="flex items-center gap-2">
-          <Folder size={15} className={selectedFolderId === 'null' ? 'text-white' : 'text-blue-600'} />
-          <span>📁 Trang chủ (Tất cả)</span>
+        <div className="flex items-center gap-2 min-w-0">
+          <Folder size={15} className={selectedFolderId === 'null' ? 'text-white shrink-0' : 'text-blue-600 shrink-0'} />
+          <span className="truncate">Tất cả tài liệu</span>
         </div>
         <button
           type="button"
@@ -146,12 +154,12 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
             e.stopPropagation();
             onOpenCreateFolder('');
           }}
-          className={`p-1 rounded hover:bg-black/10 ${selectedFolderId === 'null' ? 'text-white' : 'text-slate-400'}`}
+          className={`p-1 rounded-lg hover:bg-black/10 border-0 cursor-pointer ${selectedFolderId === 'null' ? 'text-white' : 'text-slate-400 hover:text-slate-700'}`}
           title="Tạo thư mục gốc"
         >
           <FolderPlus size={13} />
         </button>
-      </button>
+      </div>
 
       {/* Folders List */}
       <div className="flex flex-col gap-0.5 mt-1">

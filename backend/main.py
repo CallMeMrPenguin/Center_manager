@@ -95,12 +95,10 @@ app.include_router(word_documents.router)
 app.include_router(sync.router)
 app.include_router(holidays.router)
 try:
-    from routers import questions, vocabulary, documents
-    app.include_router(questions.router)
-    app.include_router(vocabulary.router)
+    from routers import documents
     app.include_router(documents.router)
 except Exception as e:
-    print("Notice on importing questions/vocabulary/documents routers:", e)
+    print("Notice on importing documents router:", e)
 
 # Mount Local-Only Background Tasks (Only active in local desktop mode)
 if APP_MODE != "web":

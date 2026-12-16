@@ -1,14 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
-import { 
-  Plus, Edit3, DollarSign, Clock, X
-} from 'lucide-react';
+import { Clock, X } from 'lucide-react';
 import { api } from '../api';
 import { showToast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmDialog';
 import { DataTable } from '../components/DataTable';
 import { CustomSelect } from '../components/CustomSelect';
-import { Button } from '../components/button';
+import { Button, SinglePenButton } from '../components/button';
+import { PageHeader } from '../components/layout';
 
 interface Course {
   id: number;
@@ -167,10 +166,10 @@ export default function CoursesPage() {
       cell: (info) => {
         const status = info.getValue<string>();
         return (
-          <span className={`inline-block px-2.5 py-1 rounded-xl text-xs font-black border ${
+          <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-black border-0 ${
             status === 'Đang mở'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400'
+              ? 'bg-emerald-50 text-emerald-700'
+              : 'bg-rose-50 text-rose-700'
           }`}>
             {status}
           </span>
@@ -184,42 +183,45 @@ export default function CoursesPage() {
       enableGlobalFilter: false,
       cell: ({ row }) => (
         <div className="flex items-center justify-end">
-          <button
+          <SinglePenButton
             onClick={() => handleOpenEdit(row.original)}
-            className="p-1.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 transition cursor-pointer"
             title="Chỉnh sửa khóa học"
-          >
-            <Edit3 size={14} />
-          </button>
+            size={14}
+          />
         </div>
       ),
     },
   ], []);
 
-  return (
-    <div className="p-6 h-full flex flex-col gap-5 text-slate-800 dark:text-slate-200">
-      {/* HEADER BAR */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
-        <div>
-          <h1 className="text-lg font-black text-slate-900 dark:text-white tracking-wide">Quản Lý Khóa Học</h1>
-        </div>
+  const openCount = courses.filter((c) => c.status === 'Đang mở').length;
 
-        <div className="flex items-center gap-3 shrink-0">
+  return (
+    <div className="h-full w-full flex flex-col p-4 sm:p-6 gap-5 bg-[#f1f5f9] text-slate-900 select-none font-sans overflow-hidden">
+      <PageHeader
+        title="Quản Lý Khóa Học"
+        meta={
+          <>
+            <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-700 text-xs font-bold shadow-2xs">
+              Tổng {courses.length}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+              Đang mở: {openCount}
+            </span>
+          </>
+        }
+        actions={
           <Button
             variant="primary"
             size="md"
             type="button"
             onClick={handleOpenAdd}
-            leftIcon={<Plus size={15} />}
-            title="Tạo Khóa Học Mới"
           >
-            Tạo Khóa Học Mới
+            Tạo Khóa Học
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      {/* TABLE */}
-      <div className="flex-1 min-h-[380px] bg-white dark:bg-[#141417] rounded-2xl overflow-hidden flex flex-col shadow-[0_4px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+      <div className="flex-1 min-h-0">
         <DataTable
           tableId="courses-table"
           exportFilename="danh_sach_khoa_hoc"
@@ -230,20 +232,22 @@ export default function CoursesPage() {
           emptyMessage="Chưa có khóa học nào."
           searchPlaceholder="Tìm theo tên khóa học, mô tả..."
           pageSize={20}
+          onRowDoubleClick={handleOpenEdit}
         />
       </div>
 
       {/* MODAL */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 animate-mac-backdrop">
-          <div className="bg-white dark:bg-[#141417] border border-slate-200 dark:border-[#27272a] rounded-2xl w-full max-w-md overflow-hidden shadow-2xl dark:shadow-[0_24px_80px_rgba(0,0,0,0.8)]">
-            <div className="flex items-center justify-between p-5 border-b border-slate-200 dark:border-[#27272a] bg-slate-100 dark:bg-[#1c1c21]">
-              <h3 className="text-base font-black text-slate-900 dark:text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 animate-mac-backdrop">
+          <div className="bg-white border-0 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between p-5 border-b border-slate-100 bg-slate-50">
+              <h3 className="text-base font-black text-slate-900">
                 {editingCourse ? 'Cập Nhật Khóa Học' : 'Tạo Khóa Học Mới'}
               </h3>
               <button
+                type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-slate-200 dark:hover:bg-white/10 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+                className="p-1.5 rounded-xl hover:bg-slate-200 text-slate-500 hover:text-slate-900 transition cursor-pointer border-0"
               >
                 <X size={16} />
               </button>
@@ -319,30 +323,33 @@ export default function CoursesPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-white/10">
+              <div className="flex items-center justify-between pt-3 border-t border-slate-100">
                 {editingCourse ? (
-                  <button
+                  <Button
+                    variant="danger"
+                    size="md"
                     type="button"
                     onClick={() => handleDelete(editingCourse)}
-                    className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs font-bold transition cursor-pointer"
                   >
                     Xóa Khóa Học
-                  </button>
+                  </Button>
                 ) : <div />}
                 <div className="flex items-center gap-2.5">
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="md"
                     type="button"
                     onClick={() => setModalOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 text-xs font-bold transition cursor-pointer"
                   >
                     Hủy Bỏ
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="md"
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold transition cursor-pointer border border-blue-400/30"
                   >
                     Lưu Khóa Học
-                  </button>
+                  </Button>
                 </div>
               </div>
             </form>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { SegmentedControl } from '../../components/SegmentedControl';
+import { VercelTabs } from '../../components/VercelTabs';
+import { PageHeader } from '../../components/layout';
 import { useUsersData } from './hooks/useUsersData';
 import { UsersTab } from './tabs/UsersTab';
 import { PermissionsTab } from './tabs/PermissionsTab';
@@ -46,27 +47,19 @@ export const UsersRolesPage: React.FC = () => {
   };
 
   return (
-    <div className="h-full w-full overflow-y-auto p-6 space-y-6 bg-[var(--background)] text-slate-900 dark:text-slate-100 select-none font-sans scrollbar-thin">
-      {/* 1. Transparent Hero Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 py-1">
-        <div>
-          <h2 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
-            Quản Lý Tài Khoản & Phân Quyền
-          </h2>
-        </div>
+    <div className="h-full w-full overflow-y-auto p-4 sm:p-6 space-y-5 bg-[#f1f5f9] text-slate-900 select-none font-sans scrollbar-thin">
+      <PageHeader title="Quyền & Vai Trò" />
 
-        {/* Segmented Control */}
-        <SegmentedControl<'users' | 'permissions'>
-          value={activeTab}
-          onChange={setActiveTab}
-          options={[
-            { value: 'users', label: 'Tài Khoản Người Dùng' },
-            { value: 'permissions', label: 'Phân Quyền Vai Trò' },
-          ]}
-          activeColor="bg-[#2563eb]"
-          size="md"
-        />
-      </div>
+      <VercelTabs<'users' | 'permissions'>
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { value: 'users', label: 'Tài Khoản Người Dùng', badge: users.length },
+          { value: 'permissions', label: 'Phân Quyền Vai Trò', badge: availableRoles.length },
+        ]}
+        size="md"
+        className="w-full"
+      />
 
       {/* 2. Sub-views */}
       <div className="space-y-4">

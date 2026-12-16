@@ -1,6 +1,7 @@
 import React from 'react';
-import { Edit3, User, MapPin, Users } from 'lucide-react';
-import { ClassItem, getClassColor, hexToRGBA } from '../types';
+import { User, MapPin, Users } from 'lucide-react';
+import { ClassItem, getClassColor } from '../types';
+import { SinglePenButton } from '../../../components/button';
 
 interface ClassCardProps {
   cls: ClassItem;
@@ -20,7 +21,7 @@ export const ClassCard: React.FC<ClassCardProps> = ({
   return (
     <div
       onClick={() => onSelect(cls)}
-      className="bg-white dark:bg-[#111728] border border-slate-200/90 dark:border-white/10 rounded-2xl p-4 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-md hover:border-blue-400/50 dark:hover:border-blue-500/40 group relative overflow-hidden select-none"
+      className="bg-white border-0 rounded-2xl p-4 flex flex-col justify-between cursor-pointer transition-all duration-200 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] hover:-translate-y-1 hover:shadow-[0_10px_28px_-4px_rgba(15,23,42,0.10)] group relative overflow-hidden select-none"
     >
       {/* Top Color Accent Line */}
       <div
@@ -30,21 +31,18 @@ export const ClassCard: React.FC<ClassCardProps> = ({
 
       {/* 1. Header: Class Name + Single Pen Edit */}
       <div className="flex items-center justify-between gap-2 pt-0.5">
-        <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+        <h3 className="text-base font-black text-slate-900 tracking-tight truncate group-hover:text-blue-600 transition-colors">
           {cls.class_name}
         </h3>
 
-        <button
-          type="button"
+        <SinglePenButton
+          size={13}
           onClick={(e) => {
             e.stopPropagation();
             onEdit(cls);
           }}
-          className="w-7 h-7 rounded-lg text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-white/5 flex items-center justify-center transition cursor-pointer shrink-0"
           title="Chỉnh sửa lớp học"
-        >
-          <Edit3 size={13} />
-        </button>
+        />
       </div>
 
       {/* 2. Metadata (Clean layout, single boundary - NO nested card-in-card) */}

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, List, Calendar, ZoomIn, ZoomOut } from 'lucide-react';
+import { List, Calendar, ZoomIn, ZoomOut } from 'lucide-react';
 import { api } from '../../api';
 import { showToast } from '../../components/Toast';
 import { CustomSelect } from '../../components/CustomSelect';
 import { Button } from '../../components/button';
+import { PageHeader } from '../../components/layout';
 import { ScheduleDatePicker } from './components/ScheduleDatePicker';
 import { DataTable } from '../../components/DataTable';
 import { getLocalDateStr } from '../../utils';
@@ -196,35 +197,27 @@ export default function SchedulePage() {
   const sessionColumns = useScheduleColumns(openEdit);
 
   return (
-    <div className="h-full flex flex-col p-3 sm:p-5 pb-28 sm:pb-5 gap-4 sm:gap-5 overflow-y-auto bg-[#f1f5f9] dark:bg-[#09090b] text-slate-800 dark:text-slate-100 font-sans">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-black text-slate-900 dark:text-white">
-            BẢNG LỊCH HỌC
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="h-full flex flex-col p-4 sm:p-6 pb-28 sm:pb-6 gap-5 overflow-y-auto bg-[#f1f5f9] text-slate-900 select-none font-sans">
+      <PageHeader
+        title="Lịch Học"
+        actions={
           <Button
             variant="primary"
             size="md"
             type="button"
             onClick={() => openAdd()}
-            leftIcon={<Plus size={14} />}
-            title="Thêm Lịch Học"
           >
             Thêm Lịch Học
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      {/* KPI Cards */}
       <ScheduleKpiCards total={total} done={done} upcoming={upcoming} off={off} />
 
-      {/* UNIFIED CONTAINER: Integrated Toolbar + Calendar / List */}
-      <div className="bg-white dark:bg-[#111728] border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs flex-1 min-h-0 select-none flex flex-col">
+      {/* UNIFIED BORDERLESS CONTAINER: Integrated Toolbar + Calendar / List */}
+      <div className="bg-white border-0 rounded-2xl overflow-hidden shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] flex-1 min-h-0 select-none flex flex-col">
         {/* Integrated Top Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#111728] border-b border-slate-200 dark:border-white/10 px-4 py-2.5 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white border-b border-slate-100 px-4 py-2.5 shrink-0">
           <div className="flex items-center gap-2 flex-wrap">
             {/* Datepicker */}
             <ScheduleDatePicker
@@ -336,19 +329,18 @@ export default function SchedulePage() {
 
         {/* LIST VIEW */}
         {viewMode === 'list' && (
-          <div className="flex flex-col flex-1 min-h-0">
-            <div className="p-4 flex-1 min-h-0 overflow-auto flex flex-col">
-              <DataTable
-                tableId="schedule-table"
-                exportFilename="lich_hoc"
-                data={sessions}
-                columns={sessionColumns}
-                loading={loading}
-                loadingMessage="Đang tải lịch học..."
-                emptyMessage="Không có buổi học nào."
-                pageSize={20}
-              />
-            </div>
+          <div className="flex flex-col flex-1 min-h-0 overflow-auto">
+            <DataTable
+              tableId="schedule-table"
+              exportFilename="lich_hoc"
+              data={sessions}
+              columns={sessionColumns}
+              loading={loading}
+              loadingMessage="Đang tải lịch học..."
+              emptyMessage="Không có buổi học nào."
+              pageSize={20}
+              borderless={true}
+            />
           </div>
         )}
 

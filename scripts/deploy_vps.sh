@@ -51,6 +51,9 @@ if ! command -v node &> /dev/null; then
     apt-get install -y nodejs
 fi
 
+if command -v python3 &>/dev/null; then
+    python3 "$PROJECT_DIR/scripts/sync_upstream_tools.py" --wasm-only || true
+fi
 cd frontend
 npm install
 npm run build

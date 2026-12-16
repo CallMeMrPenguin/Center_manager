@@ -33,9 +33,6 @@ export const TAB_MODULE_LOADERS: Record<string, () => Promise<{ default: Compone
   settings: () => loadWithRetry(() => import('../pages/settings')),
   // Local/Resource tools
   formatter: () => loadWithRetry(() => import('../pages/test-formatter')),
-  'question-bank': () => loadWithRetry(() => import('../pages/question-bank')),
-  'vocab-bank': () => loadWithRetry(() => import('../pages/vocabulary-bank')),
-  'unit-config': () => loadWithRetry(() => import('../pages/unit-config')),
   'file-manager': () => loadWithRetry(() => import('../pages/document-manager')),
   'word-editor': () => loadWithRetry(() => import('../pages/word-editor')),
   'pdf-editor': () => loadWithRetry(() => import('../pages/pdf-editor')),
@@ -58,10 +55,7 @@ export const CORE_PREMOUNT_TABS: string[] = [
   'results',
   'kiemtra',
   'reports',
-  'question-bank',
-  'unit-config',
   'file-manager',
-  'vocab-bank',
 ];
 
 /**

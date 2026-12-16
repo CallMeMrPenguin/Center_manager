@@ -62,32 +62,6 @@ export interface SystemCheck {
   docx_library_present: boolean;
 }
 
-export interface DbQuestion {
-  id: number;
-  grade: string;
-  unit: string;
-  test_type: string;
-  x: string;
-  t: string;
-  o: string[];
-  a: string;
-  level: string;
-  frequency: string;
-}
-
-export interface DbVocab {
-  id: number;
-  no: string;
-  grade: string;
-  unit: string;
-  vocabulary: string;
-  pos: string;
-  ipa: string;
-  meaning: string;
-  difficulty: string;
-  root_word: string;
-}
-
 export interface Student {
   id?: number;
   full_name: string;

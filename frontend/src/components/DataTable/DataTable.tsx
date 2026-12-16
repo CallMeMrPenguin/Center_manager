@@ -238,7 +238,7 @@ export function DataTable<TData>({
   }, [table, columnSizing]);
 
   return (
-    <div className={`flex flex-col w-full h-full min-h-0 bg-white dark:bg-[#0c0f1e] ${borderless ? '' : 'rounded-2xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-xs'}`}>
+    <div className={`flex flex-col w-full h-full min-h-0 bg-white dark:bg-[#0c0f1e] ${borderless ? '' : 'rounded-2xl border-0 overflow-hidden shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]'}`}>
       <DataTableToolbar
         table={table}
         globalFilter={globalFilter}

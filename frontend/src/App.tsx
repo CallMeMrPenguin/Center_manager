@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Database, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { TAB_DEFINITIONS } from './config/tabs';
 import { api } from './api';
 import { Sidebar } from './components/Sidebar';
@@ -121,26 +121,6 @@ function AppContent() {
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
-
-  const [preloadedQuestions, setPreloadedQuestions] = useState<any[] | null>(null);
-  const [preloadedVersions, setPreloadedVersions] = useState<number | null>(null);
-  const [preloadedGrade, setPreloadedGrade] = useState<string | null>(null);
-  const [preloadedUnit, setPreloadedUnit] = useState<string | null>(null);
-
-  const handleClearPreloadedQuestions = useCallback(() => {
-    setPreloadedQuestions(null);
-    setPreloadedVersions(null);
-    setPreloadedGrade(null);
-    setPreloadedUnit(null);
-  }, []);
-
-  const handleCreateTest = useCallback((questions: any[], numVersions?: number, grade?: string, unit?: string) => {
-    setPreloadedQuestions(questions);
-    if (numVersions) setPreloadedVersions(numVersions);
-    setPreloadedGrade(grade || null);
-    setPreloadedUnit(unit || null);
-    handleSelectTab('formatter');
   }, []);
 
   const [isSidebarExpanded, setIsSidebarExpanded] = useState<boolean>(() => {
@@ -326,12 +306,6 @@ function AppContent() {
                   key={tab.id}
                   tab={tab}
                   isActive={activeTab === tab.id}
-                  preloadedQuestions={preloadedQuestions}
-                  preloadedVersions={preloadedVersions}
-                  preloadedGrade={preloadedGrade}
-                  preloadedUnit={preloadedUnit}
-                  clearPreloadedQuestions={handleClearPreloadedQuestions}
-                  onCreateTest={handleCreateTest}
                 />
               );
             })}

@@ -146,11 +146,11 @@ export const ResultHistoryTable: React.FC<ResultHistoryTableProps> = ({ records,
   );
 
   return (
-    <div className="bg-white dark:bg-[#141417] border border-slate-200 dark:border-[#27272a] rounded-2xl flex flex-col shadow-sm dark:shadow-xl mb-8 overflow-hidden">
-      <div className="px-5 py-4 border-b border-slate-200 dark:border-[#27272a] flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <History size={18} className="text-indigo-500 dark:text-indigo-400" />
-          <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
+    <div className="bg-white border-0 rounded-2xl flex flex-col shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] mb-8 overflow-hidden">
+      <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5">
+          <History size={16} className="text-blue-600" />
+          <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
             Lịch Sử Điểm Từng Buổi Học
           </h3>
         </div>
@@ -170,6 +170,7 @@ export const ResultHistoryTable: React.FC<ResultHistoryTableProps> = ({ records,
         enableExport={true}
         exportFilename="ket_qua_hoc_tap"
         searchPlaceholder="Tìm kiếm theo ngày, lớp, ghi chú..."
+        borderless={true}
       />
     </div>
   );

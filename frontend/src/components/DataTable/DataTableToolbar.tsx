@@ -72,7 +72,7 @@ export function DataTableToolbar<TData>({
       className={`shrink-0 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 p-2.5 sm:p-3 ${
         borderless
           ? 'bg-transparent border-b-0'
-          : 'bg-white dark:bg-[#111728] border-b border-slate-200 dark:border-white/10'
+          : 'bg-white dark:bg-[#111728] border-b border-slate-100 dark:border-white/10'
       }`}
     >
       {/* Left: Search + selection + left controls */}

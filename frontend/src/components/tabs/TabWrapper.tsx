@@ -4,12 +4,6 @@ import { TabDefinition } from '../../config/tabs';
 export interface TabWrapperProps {
   tab: TabDefinition;
   isActive: boolean;
-  preloadedQuestions: any[] | null;
-  preloadedVersions: number | null;
-  preloadedGrade: string | null;
-  preloadedUnit: string | null;
-  clearPreloadedQuestions: () => void;
-  onCreateTest: (questions: any[], numVersions?: number, grade?: string, unit?: string) => void;
 }
 
 /**
@@ -21,12 +15,6 @@ export const TabWrapper = memo(
   function TabWrapper({
     tab,
     isActive,
-    preloadedQuestions,
-    preloadedVersions,
-    preloadedGrade,
-    preloadedUnit,
-    clearPreloadedQuestions,
-    onCreateTest,
   }: TabWrapperProps) {
     return (
       <div
@@ -40,15 +28,7 @@ export const TabWrapper = memo(
             </div>
           }
         >
-          {tab.render({
-            isActive,
-            preloadedQuestions,
-            preloadedVersions,
-            preloadedGrade,
-            preloadedUnit,
-            clearPreloadedQuestions,
-            onCreateTest,
-          })}
+          {tab.render({ isActive })}
         </Suspense>
       </div>
     );
@@ -56,13 +36,7 @@ export const TabWrapper = memo(
   (prev, next) => {
     // Zero-CPU optimization: If the tab is inactive in both previous and next render, skip re-render completely!
     if (!prev.isActive && !next.isActive) return true;
-    if (prev.isActive !== next.isActive) return false;
-    return (
-      prev.preloadedQuestions === next.preloadedQuestions &&
-      prev.preloadedVersions === next.preloadedVersions &&
-      prev.preloadedGrade === next.preloadedGrade &&
-      prev.preloadedUnit === next.preloadedUnit
-    );
+    return prev.isActive === next.isActive && prev.tab.id === next.tab.id;
   }
 );
 

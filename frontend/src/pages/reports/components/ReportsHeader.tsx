@@ -2,12 +2,11 @@ import React, { useMemo } from 'react';
 import {
   ChevronRight,
   GraduationCap,
-  GitCompare,
-  Calendar,
   RotateCcw,
 } from 'lucide-react';
 import { CustomSelect } from '../../../components/CustomSelect';
 import { Button } from '../../../components/button';
+import { PageHeader } from '../../../components/layout';
 import { AcademicYearPhaseSelect } from './AcademicYearPhaseSelect';
 
 interface ReportsHeaderProps {
@@ -76,23 +75,17 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
   }, [activeReportTab]);
 
   return (
-    <div className="space-y-4">
-      {/* Top Breadcrumb & Actions Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-[#181f36] pb-4">
-        <div>
-          <div className="flex items-center gap-2 text-[11px] font-black uppercase text-indigo-600 dark:text-indigo-400 tracking-wider">
-            <span>BÁO CÁO THỐNG KÊ</span>
-            <ChevronRight size={12} className="text-slate-400 dark:text-slate-500" />
-            <span className="text-slate-900 dark:text-white transition-colors duration-200">{tabMeta.breadcrumb}</span>
-          </div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white mt-1 tracking-tight">
-            {tabMeta.title}
-          </h1>
-        </div>
-
-        {/* Action Controls Bar */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Integrated Academic Year & Phase Selector with DatePicker */}
+    <PageHeader
+      title={tabMeta.title}
+      breadcrumbs={
+        <>
+          <span>Báo Cáo Thống Kê</span>
+          <ChevronRight size={12} className="text-slate-400" />
+          <span className="text-slate-700">{tabMeta.breadcrumb}</span>
+        </>
+      }
+      actions={
+        <>
           <AcademicYearPhaseSelect
             selectedAcademicYear={selectedAcademicYear}
             setSelectedAcademicYear={setSelectedAcademicYear}
@@ -105,10 +98,9 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
             onOpenPhaseModal={onOpenPhaseModal}
           />
 
-          {/* Class Selector (not needed on Benchmark tab) */}
           {activeReportTab !== 'benchmark' && (
             <CustomSelect
-              icon={<GraduationCap size={14} className="text-indigo-500 dark:text-indigo-400" />}
+              icon={<GraduationCap size={14} className="text-blue-600" />}
               value={selectedClassId}
               onChange={(val) => { setSelectedClassId(String(val)); setSelectedStudentId(''); }}
               options={[
@@ -116,7 +108,7 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
                 ...classes.map(c => ({ value: String(c.id), label: c.class_name }))
               ]}
               className="w-44 shrink-0"
-              triggerClassName="!bg-white hover:!bg-slate-50 dark:!bg-[#141417] dark:hover:!bg-[#1c1c21] text-slate-900 dark:text-white"
+              triggerClassName="!bg-white hover:!bg-slate-50 text-slate-900"
             />
           )}
 
@@ -133,8 +125,8 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
               Đặt Lại Điểm Số
             </span>
           </Button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 };

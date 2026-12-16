@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
-import { History, Edit3 } from 'lucide-react';
+import { History } from 'lucide-react';
 import { DataTable } from '../../../components/DataTable';
+import { SinglePenButton } from '../../../components/button';
 import { formatFullDate } from '../utils';
 import { format1Dec } from '../../../utils';
 
@@ -231,35 +232,32 @@ export const StudentGradeHistoryTable: React.FC<StudentGradeHistoryTableProps> =
       enableSorting: false,
       enableGlobalFilter: false,
       cell: ({ row }) => (
-        <div className="text-center">
-          <button
+        <div className="flex items-center justify-center">
+          <SinglePenButton
             onClick={(e) => { e.stopPropagation(); onOpenEditModal(row.original); }}
-            className="px-2.5 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-700 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition cursor-pointer border border-blue-500/30 inline-flex items-center gap-1 text-[11px] font-black"
+            size={13}
             title="Sửa điểm buổi học này"
-          >
-            <Edit3 size={12} />
-            <span>Sửa</span>
-          </button>
+          />
         </div>
       ),
     },
   ], [onOpenEditModal]);
 
   return (
-    <div className={`bg-white dark:bg-[#141417] border-0 rounded-2xl flex flex-col shadow-sm dark:shadow-xl mb-8 transition-colors ${hasSelectedStudent ? 'animate-cascade-5' : 'animate-cascade-4'}`}>
-      <div className="px-5 py-4 border-b border-slate-100 dark:border-white/5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <History size={18} className="text-blue-500 dark:text-blue-400" />
-          <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">
+    <div className={`bg-white border-0 rounded-2xl flex flex-col shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden mb-8 ${hasSelectedStudent ? 'animate-cascade-5' : 'animate-cascade-4'}`}>
+      <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5">
+          <History size={16} className="text-blue-600" />
+          <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
             {selectedStudentObj
-              ? `LỊCH SỬ ĐIỂM SỐ & ĐIỂM DANH — HỌC SINH: ${selectedStudentObj.full_name.toUpperCase()}`
-              : `LỊCH SỬ ĐIỂM SỐ CHI TIẾT TẤT CẢ BUỔI HỌC (${sessionRecords.length} BẢN GHI)`
+              ? `Lịch sử điểm số — ${selectedStudentObj.full_name}`
+              : `Lịch sử điểm số (${sessionRecords.length} bản ghi)`
             }
           </h3>
         </div>
         {selectedStudentObj && (
-          <span className="text-xs font-extrabold text-blue-700 dark:text-blue-300 bg-blue-500/10 px-3 py-1 rounded-xl border border-blue-500/20">
-            Tổng cộng: {sessionRecords.length} buổi học ({stats.sessionCount} có mặt, {sessionRecords.length - stats.sessionCount} vắng mặt)
+          <span className="text-xs font-extrabold text-blue-700 bg-blue-50 px-3 py-1 rounded-full border-0">
+            {sessionRecords.length} buổi ({stats.sessionCount} có mặt, {sessionRecords.length - stats.sessionCount} vắng)
           </span>
         )}
       </div>
@@ -271,6 +269,7 @@ export const StudentGradeHistoryTable: React.FC<StudentGradeHistoryTableProps> =
         searchPlaceholder="Tìm theo học sinh, ngày, lớp, trạng thái, ghi chú..."
         emptyMessage="Chưa có lịch sử điểm số."
         pageSize={20}
+        borderless={true}
         initialSorting={[{ id: 'date', desc: true }]}
         exportFilename={`lich_su_diem_${selectedStudentObj ? selectedStudentObj.full_name : 'lop'}`}
       />

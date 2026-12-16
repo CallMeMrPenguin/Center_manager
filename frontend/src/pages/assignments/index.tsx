@@ -10,6 +10,7 @@ import { OnlineAssignmentRunner } from './components/OnlineAssignmentRunner';
 import { Assignment } from './types';
 import { isStudentUser } from '../../utils/authUtils';
 import { Button } from '../../components/button';
+import { PageHeader } from '../../components/layout';
 
 export const AssignmentsPage: React.FC = () => {
   const isStudent = isStudentUser();
@@ -110,40 +111,42 @@ export const AssignmentsPage: React.FC = () => {
   }
 
   return (
-    <div className="h-full w-full overflow-y-auto p-6 space-y-6 bg-[#f1f5f9] dark:bg-[#09090b] text-slate-900 dark:text-slate-100 select-none font-sans scrollbar-thin">
-      {/* 1. Header Toolbar */}
-      {!isStudent && (
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-2">
-          <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
-            <div className="w-56 max-w-full">
-              <CustomSelect
-                value={selectedClassId}
-                onChange={(val) => setSelectedClassId(String(val))}
-                options={classOptions}
-                placeholder="Chọn lớp học..."
-              />
-            </div>
+    <div className="h-full w-full overflow-y-auto p-4 sm:p-6 space-y-5 bg-[#f1f5f9] text-slate-900 select-none font-sans scrollbar-thin">
+      <PageHeader
+        title="Bài Tập Về Nhà"
+        actions={
+          !isStudent ? (
+            <>
+              <div className="w-48 max-w-full">
+                <CustomSelect
+                  value={selectedClassId}
+                  onChange={(val) => setSelectedClassId(String(val))}
+                  options={classOptions}
+                  placeholder="Chọn lớp học..."
+                />
+              </div>
 
-            <div className="w-48 max-w-full">
-              <CustomSelect
-                value={selectedMonth}
-                onChange={(val) => setSelectedMonth(String(val))}
-                options={monthOptions}
-                placeholder="Chọn tháng..."
-              />
-            </div>
-          </div>
+              <div className="w-44 max-w-full">
+                <CustomSelect
+                  value={selectedMonth}
+                  onChange={(val) => setSelectedMonth(String(val))}
+                  options={monthOptions}
+                  placeholder="Chọn tháng..."
+                />
+              </div>
 
-          <Button
-            variant="primary"
-            size="md"
-            type="button"
-            onClick={handleOpenCreateModal}
-          >
-            Giao BTVN Mới
-          </Button>
-        </div>
-      )}
+              <Button
+                variant="primary"
+                size="md"
+                type="button"
+                onClick={handleOpenCreateModal}
+              >
+                Giao BTVN Mới
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
       {/* 2. KPI Summary Cards (Admin list view only) */}
       {!isStudent && activeView === 'list' && <AssignmentsKpiCards kpis={kpis} />}

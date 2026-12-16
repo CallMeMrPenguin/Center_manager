@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
-import { Edit3, Plus, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { DataTable } from '../../../components/DataTable';
 import { CustomSelect, SelectOption } from '../../../components/CustomSelect';
 import { SegmentedControl } from '../../../components/SegmentedControl';
+import { Button, SinglePenButton } from '../../../components/button';
 import { AppUser } from '../types';
 
 interface UsersTabProps {
@@ -105,14 +106,11 @@ export const UsersTab: React.FC<UsersTabProps> = ({
   );
 
   const renderActionBtn = (u: AppUser, title: string) => (
-    <button
-      type="button"
+    <SinglePenButton
       onClick={() => onEditUser(u)}
-      className="p-1.5 rounded-lg btn-neutral text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer border-0 shadow-2xs active:scale-95"
+      size={13}
       title={title}
-    >
-      <Edit3 size={13} />
-    </button>
+    />
   );
 
   // Staff Table Columns
@@ -291,7 +289,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
   return (
     <div className="space-y-3.5">
       {/* Unified Compact Control Bar (No stacked horizontal bars) */}
-      <div className="bg-white dark:bg-[#111728] border-0 rounded-2xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border-0 rounded-2xl p-3 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <SegmentedControl<'staff' | 'student'>
             value={subTab}
@@ -340,15 +338,15 @@ export const UsersTab: React.FC<UsersTabProps> = ({
           )}
         </div>
 
-        <button
+        <Button
+          variant="primary"
+          size="md"
           type="button"
           onClick={onOpenCreateModal}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-xs border-0 transition cursor-pointer active:scale-95 shrink-0"
-          title="Thêm tài khoản mới"
+          className="shrink-0"
         >
-          <Plus size={14} />
-          <span>Thêm Tài Khoản</span>
-        </button>
+          Thêm Tài Khoản
+        </Button>
       </div>
 
       {/* Sub-view: Staff Table */}

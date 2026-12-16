@@ -1,5 +1,6 @@
 import React from 'react';
 import { Loader2, Download, CheckCircle2, RefreshCw, FileSpreadsheet, FileText, FileCode } from 'lucide-react';
+import { Button } from '../../../components/button';
 
 interface ToolItem {
   id: string;
@@ -20,9 +21,9 @@ interface SystemUpdateCardProps {
 }
 
 const DEFAULT_TOOLS: ToolItem[] = [
-  { id: 'gridcraft', name: 'Bảng tính Excel (GridCraft)', installed_version: 'v0.8.0', latest_version: 'v0.8.0', has_update: false },
-  { id: 'pdfcraft', name: 'Tài liệu PDF (PdfCraft)', installed_version: 'v0.9.0', latest_version: 'v0.9.0', has_update: false },
-  { id: 'wordcraft', name: 'Soạn thảo Word (WordCraft)', installed_version: 'v0.8.0', latest_version: 'v0.8.0', has_update: false },
+  { id: 'gridcraft', name: 'Bảng tính Excel (GridCraft)', installed_version: 'v0.20.0', latest_version: 'v0.20.0', has_update: false },
+  { id: 'pdfcraft', name: 'Tài liệu PDF (PdfCraft)', installed_version: 'v0.23.2', latest_version: 'v0.23.2', has_update: false },
+  { id: 'wordcraft', name: 'Soạn thảo Word (WordCraft)', installed_version: 'v0.21.0', latest_version: 'v0.21.0', has_update: false },
 ];
 
 export const SystemUpdateCard: React.FC<SystemUpdateCardProps> = ({
@@ -114,20 +115,19 @@ export const SystemUpdateCard: React.FC<SystemUpdateCardProps> = ({
         {/* Core Actions */}
         <div className="flex items-center gap-2 shrink-0">
           {updateState?.has_update && !applyingUpdate && (
-            <button
-              onClick={onApplyUpdate}
-              className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-lg transition cursor-pointer border-0 shadow-xs"
-            >
+            <Button variant="primary" size="sm" type="button" onClick={onApplyUpdate}>
               Cài đặt ngay
-            </button>
+            </Button>
           )}
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
+            type="button"
             onClick={onCheckUpdate}
             disabled={checkingUpdate || applyingUpdate}
-            className="px-3 py-1.5 bg-slate-200/70 hover:bg-slate-200 dark:bg-[#1c1c21] dark:hover:bg-[#27272f] rounded-lg text-slate-700 dark:text-slate-300 text-xs font-semibold transition cursor-pointer disabled:opacity-40 border-0"
           >
             {checkingUpdate ? 'Đang kiểm tra...' : 'Kiểm tra cập nhật'}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -145,18 +145,16 @@ export const SystemUpdateCard: React.FC<SystemUpdateCardProps> = ({
             Công cụ tài liệu WebAssembly (PDF / Excel / Word)
           </span>
           {onSyncTools && (
-            <button
+            <Button
+              variant={hasToolsUpdate ? 'primary' : 'secondary'}
+              size="xs"
+              type="button"
               onClick={onSyncTools}
               disabled={syncingTools || checkingUpdate || applyingUpdate}
-              className={`flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-lg transition cursor-pointer border-0 ${
-                hasToolsUpdate
-                  ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-xs'
-                  : 'bg-slate-100 hover:bg-slate-200 dark:bg-[#1c1c21] text-slate-700 dark:text-slate-300'
-              } disabled:opacity-40`}
+              leftIcon={<RefreshCw size={12} className={syncingTools ? 'animate-spin' : ''} />}
             >
-              <RefreshCw size={12} className={syncingTools ? 'animate-spin' : ''} />
               {syncingTools ? 'Đang đồng bộ...' : hasToolsUpdate ? 'Cập nhật công cụ ngay' : 'Đồng bộ lại công cụ'}
-            </button>
+            </Button>
           )}
         </div>
 

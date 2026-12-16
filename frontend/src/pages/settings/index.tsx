@@ -11,6 +11,7 @@ import { ProfilesListCard } from './components/ProfilesListCard';
 import { DebugSettingsCard } from './components/DebugSettingsCard';
 import { SystemSyncSettingsCard } from './components/SystemSyncSettingsCard';
 import { PredictionAccuracyCard } from './components/PredictionAccuracyCard';
+import { PageHeader } from '../../components/layout';
 
 export default function Settings() {
   const confirm = useConfirm();
@@ -200,13 +201,8 @@ export default function Settings() {
   };
 
   return (
-    <div className="h-full w-full bg-[#f1f5f9] dark:bg-[#09090b] overflow-y-auto px-8 py-6 select-none text-slate-800 dark:text-slate-200 flex flex-col gap-6">
-      {/* Page Title */}
-      <div className="pb-1">
-        <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Cấu hình hệ thống
-        </h1>
-      </div>
+    <div className="h-full w-full bg-[#f1f5f9] overflow-y-auto p-4 sm:p-6 select-none text-slate-900 font-sans flex flex-col gap-5">
+      <PageHeader title="Cấu Hình Hệ Thống" />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Diagnostics, Appearance, and Grade Types Config */}

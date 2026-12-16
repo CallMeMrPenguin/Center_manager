@@ -108,9 +108,20 @@ def backup_repository_sources():
     print(f"\nRepository backup manifest saved -> {manifest_path}")
 
 
-def sync_wasm_releases():
+def sync_wasm_releases(skip_if_current: bool = False):
     """Syncs newest WebAssembly releases into frontend/public/."""
     print("\n[2/2] Checking and syncing WebAssembly runtime bundles ...")
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    manifest_path = os.path.join(BACKUP_DIR, "manifest.json")
+    manifest_versions = {}
+    if os.path.exists(manifest_path):
+        try:
+            with open(manifest_path, "r", encoding="utf-8") as f:
+                for r in json.load(f).get("repos", []):
+                    if r.get("id") and r.get("installed_version"):
+                        manifest_versions[r["id"]] = r["installed_version"]
+        except Exception:
+            pass
 
     for item in REPOSITORIES:
         if not item.get("target_public_subdir") or not item.get("asset_prefix"):
@@ -128,6 +139,14 @@ def sync_wasm_releases():
 
             tag_name = release_data.get("tag_name", "unknown")
             print(f"  Latest upstream release tag: {tag_name}")
+
+            if (
+                skip_if_current
+                and manifest_versions.get(repo_id) == tag_name
+                and os.path.exists(os.path.join(target_dir, "index.html"))
+            ):
+                print(f"  {item['name']} is already up to date ({tag_name}). Skipping download.")
+                continue
 
             # Find matching web zip asset
             asset = None
@@ -225,9 +244,15 @@ def get_tools_status() -> dict:
     tools = []
     has_any_update = False
 
+    default_versions = {
+        "wordcraft": "v0.21.0",
+        "pdfcraft": "v0.23.2",
+        "gridcraft": "v0.20.0",
+    }
+
     for item in REPOSITORIES:
         repo_id = item["id"]
-        installed = manifest_versions.get(repo_id, "v0.8.0" if repo_id != "pdfcraft" else "v0.9.0")
+        installed = manifest_versions.get(repo_id, default_versions.get(repo_id, "v0.20.0"))
         latest = installed
         has_update = False
 
@@ -266,6 +291,7 @@ def main():
     parser = argparse.ArgumentParser(description="Center Manager Upstream Tools Syncer")
     parser.add_argument("--check", action="store_true", help="Check upstream versions only")
     parser.add_argument("--sync", action="store_true", help="Sync releases and backups")
+    parser.add_argument("--wasm-only", action="store_true", help="Sync only WebAssembly runtime bundles (skip if already current)")
     args = parser.parse_args()
 
     if args.check:
@@ -274,6 +300,10 @@ def main():
         for t in status["tools"]:
             up = " (UPDATE AVAILABLE)" if t["has_update"] else " (UP TO DATE)"
             print(f"  - {t['name']}: {t['installed_version']} -> {t['latest_version']}{up}")
+        return
+
+    if args.wasm_only:
+        sync_wasm_releases(skip_if_current=True)
         return
 
     print("=" * 65)

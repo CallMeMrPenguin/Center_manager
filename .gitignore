@@ -45,3 +45,9 @@ Thumbs.db
 # Upstream repo backup archives and local pre-remediation snapshots
 backups/
 
+# Large upstream WebAssembly editor bundles (>100MB; synced via scripts/sync_upstream_tools.py)
+frontend/public/wordcraft/
+frontend/public/pdfcraft/
+frontend/public/gridcraft/
+
+

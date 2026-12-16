@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Save, Check, Plus, Trash2 } from 'lucide-react';
+import { Save, Check, Trash2 } from 'lucide-react';
 import { TAB_DEFINITIONS } from '../../../config/tabs';
 import { RolePermission } from '../types';
 import { api } from '../../../api';
 import { showToast } from '../../../components/Toast';
 import { useConfirm } from '../../../components/ConfirmDialog';
+import { Button } from '../../../components/button';
 import { AddRoleModal } from '../components/AddRoleModal';
 
 interface PermissionsTabProps {
@@ -200,8 +201,8 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
 
   return (
     <div className="space-y-3.5">
-      {/* Unified Role List & Action Toolbar (Single Clean Container) */}
-      <div className="bg-white dark:bg-[#111728] border border-slate-200/90 dark:border-white/10 rounded-2xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      {/* Unified Role List & Action Toolbar (Borderless Flat Card) */}
+      <div className="bg-white border-0 rounded-2xl p-3.5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] flex flex-wrap items-center justify-between gap-3">
         {/* Left: Role Badges */}
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">
@@ -239,33 +240,30 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
 
         {/* Right: Actions */}
         <div className="flex items-center gap-2 shrink-0">
-          <button
+          <Button
+            variant="primary"
+            size="sm"
             type="button"
             onClick={handleOpenAddModal}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-xs transition cursor-pointer active:scale-95 border-0"
           >
-            <Plus size={13} />
-            <span>Thêm Vai Trò</span>
-          </button>
+            Thêm Vai Trò
+          </Button>
 
-          <button
+          <Button
+            variant={isDirty ? 'success' : 'white'}
+            size="sm"
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer active:scale-95 disabled:opacity-50 border ${
-              isDirty
-                ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-500 shadow-emerald-500/30 animate-pulse'
-                : 'bg-white hover:bg-slate-50 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-white/10'
-            }`}
+            leftIcon={<Save size={13} />}
           >
-            <Save size={13} />
-            <span>{saving ? 'Đang lưu...' : isDirty ? 'Lưu Phân Quyền *' : 'Lưu Thay Đổi'}</span>
-          </button>
+            {saving ? 'Đang lưu...' : isDirty ? 'Lưu Phân Quyền *' : 'Lưu Thay Đổi'}
+          </Button>
         </div>
       </div>
 
       {/* Permission Matrix Table */}
-      <div className="bg-white dark:bg-[#111728] border border-slate-200/90 dark:border-white/10 rounded-2xl overflow-hidden shadow-xs">
+      <div className="bg-white border-0 rounded-2xl overflow-hidden shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
         <div ref={tableContainerRef} className="overflow-x-auto scrollbar-thin">
           <table className="w-full text-left border-collapse select-none">
             <thead>

@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   ChevronLeft,
-  Edit3,
   Trash2,
   UserPlus,
   BookOpen,
@@ -11,7 +10,7 @@ import {
 } from 'lucide-react';
 import { ClassItem } from '../types';
 import { CustomDatePicker } from '../../../components/CustomDatePicker';
-import { Button } from '../../../components/button';
+import { Button, SinglePenButton } from '../../../components/button';
 
 interface ClassDetailHeaderProps {
   selectedClass: ClassItem;
@@ -64,15 +63,11 @@ export const ClassDetailHeader: React.FC<ClassDetailHeaderProps> = ({
               </span>
             )}
 
-            {/* Single Pen Edit button per Rule 16 */}
-            <button
-              type="button"
+            <SinglePenButton
               onClick={() => onOpenEditClass(selectedClass)}
-              className="p-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-500/20 dark:hover:bg-indigo-500/30 text-indigo-700 dark:text-indigo-300 border-0 shadow-xs transition cursor-pointer shrink-0"
+              size={13}
               title="Sửa thông tin lớp học"
-            >
-              <Edit3 size={13} />
-            </button>
+            />
           </div>
 
           {/* Teacher & Room metadata row using structured tags (No pipes per Rule 6) */}

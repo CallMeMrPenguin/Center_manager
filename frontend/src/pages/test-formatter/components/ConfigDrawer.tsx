@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Settings, X, Trash2 } from 'lucide-react';
 import { LayoutSettings } from '../../../types';
 import { CustomSelect } from '../../../components/CustomSelect';
@@ -28,6 +28,15 @@ export const ConfigDrawer: React.FC<ConfigDrawerProps> = ({
   mixOptions,
   setMixOptions,
 }) => {
+  useEffect(() => {
+    if (!showConfig) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowConfig(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showConfig, setShowConfig]);
+
   if (!showConfig) return null;
 
   const renderSettingInput = (
@@ -75,7 +84,12 @@ export const ConfigDrawer: React.FC<ConfigDrawerProps> = ({
   ].map((font) => ({ value: font, label: font }));
 
   return (
-    <div className="fixed inset-y-0 right-0 w-80 bg-white dark:bg-[#0f1325] border-l border-slate-200 dark:border-[#212c4b] shadow-2xl z-50 p-4 flex flex-col gap-3 overflow-y-auto">
+    <>
+      <div
+        className="fixed inset-0 bg-slate-900/40 z-40"
+        onClick={() => setShowConfig(false)}
+      />
+      <div className="fixed inset-y-0 right-0 w-80 max-w-[90vw] bg-white border-0 shadow-2xl z-50 p-5 flex flex-col gap-3 overflow-y-auto">
       <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#212c4b] pb-2">
         <h2 className="text-[0.73rem] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest flex items-center gap-1.5">
           <Settings size={12} /> CẤU HÌNH LỀ & CHỮ
@@ -161,6 +175,7 @@ export const ConfigDrawer: React.FC<ConfigDrawerProps> = ({
           </span>
         </label>
       </div>
-    </div>
+      </div>
+    </>
   );
 };

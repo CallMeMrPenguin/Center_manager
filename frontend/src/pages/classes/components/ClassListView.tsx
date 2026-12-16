@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Search, AlertCircle, X, LayoutGrid, List } from 'lucide-react';
+import { Search, AlertCircle, X, LayoutGrid, List } from 'lucide-react';
 import { ClassItem } from '../types';
 import { ClassCard } from './ClassCard';
 import { ClassTableView } from './ClassTableView';
 import { Button } from '../../../components/button';
+import { PageHeader } from '../../../components/layout';
 
 interface ClassListViewProps {
   classes: ClassItem[];
@@ -36,37 +37,33 @@ export const ClassListView: React.FC<ClassListViewProps> = ({
   }, [classes]);
 
   return (
-    <div className="space-y-4 sm:space-y-5 select-none">
-      {/* 1. HEADER SECTION - Attached directly to page background (No extra white container) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-            Quản Lý Lớp Học
-          </h1>
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300">
-            <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
-              {classes.length} Lớp học
+    <div className="space-y-5 select-none">
+      <PageHeader
+        title="Quản Lý Lớp Học"
+        meta={
+          <>
+            <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
+              {classes.length} lớp học
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-slate-200/70 text-slate-700 dark:bg-white/10 dark:text-slate-300">
-              {totalStudents} Học sinh
+            <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-700 text-xs font-bold shadow-2xs">
+              {totalStudents} học sinh
             </span>
-          </div>
-        </div>
-
-        <Button
-          variant="primary"
-          size="md"
-          type="button"
-          onClick={onCreateClass}
-          leftIcon={<Plus size={15} className="shrink-0" />}
-          title="Tạo Lớp Học Mới"
-        >
-          Tạo Lớp
-        </Button>
-      </div>
+          </>
+        }
+        actions={
+          <Button
+            variant="primary"
+            size="md"
+            type="button"
+            onClick={onCreateClass}
+          >
+            Tạo Lớp
+          </Button>
+        }
+      />
 
       {/* 2. SEARCH & VIEW MODE TOOLBAR */}
-      <div className="flex items-center justify-between gap-3 bg-white dark:bg-[#111728] rounded-2xl p-2.5 sm:p-3 shadow-xs border border-slate-200/80 dark:border-white/5">
+      <div className="flex items-center justify-between gap-3 bg-white rounded-2xl p-2.5 sm:p-3 border-0 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
         {/* Live Search */}
         <div className="relative flex-1 max-w-md">
           <motion.div
@@ -77,7 +74,7 @@ export const ClassListView: React.FC<ClassListViewProps> = ({
             <Search
               size={14}
               className={`transition-colors duration-200 ${
-                searchFocused ? 'text-[#2563eb] dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'
+                searchFocused ? 'text-[#2563eb]' : 'text-slate-400'
               }`}
             />
           </motion.div>
@@ -88,7 +85,7 @@ export const ClassListView: React.FC<ClassListViewProps> = ({
             onBlur={() => setSearchFocused(false)}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Tìm theo tên lớp, giáo viên, phòng..."
-            className="w-full bg-slate-50 dark:bg-[#151c30] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-xs rounded-xl pl-9 pr-8 py-2 focus:outline-none focus:border-[#2563eb] focus:ring-2 focus:ring-[#2563eb]/20 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium transition"
+            className="w-full !bg-slate-100/80 !border-0 text-slate-900 text-xs rounded-xl pl-9 pr-8 py-2 focus:outline-none focus:!bg-white focus:ring-2 focus:ring-[#2563eb]/20 placeholder:text-slate-400 font-semibold transition"
           />
           <AnimatePresence>
             {search && (
@@ -98,7 +95,7 @@ export const ClassListView: React.FC<ClassListViewProps> = ({
                 exit={{ opacity: 0, scale: 0.8 }}
                 type="button"
                 onClick={() => onSearchChange('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white transition cursor-pointer p-0.5 rounded-full hover:bg-slate-200 dark:hover:bg-white/10"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition cursor-pointer p-0.5 rounded-full hover:bg-slate-200 border-0"
               >
                 <X size={12} />
               </motion.button>
@@ -106,15 +103,15 @@ export const ClassListView: React.FC<ClassListViewProps> = ({
           </AnimatePresence>
         </div>
 
-        {/* Minimal Icon-Only View Mode Toggle (Replacing reload/segmented control) */}
-        <button
+        <Button
+          variant="white"
+          size="icon-sm"
           type="button"
           onClick={() => setViewMode(viewMode === 'grid' ? 'table' : 'grid')}
-          className="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-white/5 border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#151c30] transition cursor-pointer shrink-0"
           title={viewMode === 'grid' ? 'Chuyển sang xem dạng bảng danh sách' : 'Chuyển sang xem dạng lưới thẻ'}
         >
           {viewMode === 'grid' ? <List size={16} /> : <LayoutGrid size={16} />}
-        </button>
+        </Button>
       </div>
 
       {/* 3. CONTENT AREA: COMPACT GRID OR TANSTACK TABLE */}

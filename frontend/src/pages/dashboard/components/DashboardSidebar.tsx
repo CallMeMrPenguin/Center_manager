@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PlusCircle, Calendar, FileCheck, BarChart3, CheckCircle, AlertTriangle, GraduationCap } from 'lucide-react';
+import { CheckCircle, AlertTriangle, ArrowRight } from 'lucide-react';
 import { StudentAlertItem } from '../types';
 import { isLocalMode } from '../../../config/tabs';
 
@@ -19,118 +19,123 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({ alerts, onNa
     setShiftNote(text);
     localStorage.setItem('cm_shift_notes_today', text);
     setNoteSaved(true);
-    setTimeout(() => setNoteSaved(false), 2000);
+    setTimeout(() => setNoteSaved(false), 1800);
   };
 
+  const quickActions = [
+    { label: 'Hồ sơ học sinh', tab: 'students' },
+    { label: 'Lịch dạy & học', tab: 'schedule' },
+    { label: isLocalMode ? 'Tạo đề thi' : 'Quản lý lớp', tab: isLocalMode ? 'formatter' : 'classes' },
+    { label: 'Báo cáo học vụ', tab: 'reports' },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* 1. Quick Launchpad */}
-      <div className="bg-white dark:bg-[#141417] border border-slate-200 dark:border-[#27272a] rounded-2xl p-5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06),0_2px_6px_-2px_rgba(0,0,0,0.04)] dark:shadow-none transition-colors duration-200">
-        <h2 className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-3.5">
-          Tác vụ nhanh
-        </h2>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => onNavigate('students')}
-            className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-[#18181f] dark:hover:bg-[#202028] text-center transition cursor-pointer"
-          >
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Tiếp nhận học sinh</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('schedule')}
-            className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-[#18181f] dark:hover:bg-[#202028] text-center transition cursor-pointer"
-          >
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Xếp lịch học</span>
-          </button>
-
-          {isLocalMode ? (
-            <button
-              type="button"
-              onClick={() => onNavigate('kiemtra')}
-              className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-[#18181f] dark:hover:bg-[#202028] text-center transition cursor-pointer"
+    <div className="space-y-5">
+      {/* 1. Attention Radar */}
+      <div className="bg-white border-0 rounded-2xl p-5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
+        <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+              Cần Chú Ý
+            </h2>
+            <span
+              className={`text-[10px] font-black px-2 py-0.5 rounded-full tabular-nums ${
+                alerts.length > 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'
+              }`}
             >
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Tạo đề thi</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onNavigate('classes')}
-              className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-[#18181f] dark:hover:bg-[#202028] text-center transition cursor-pointer"
-            >
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Quản lý lớp học</span>
-            </button>
-          )}
-
+              {alerts.length}
+            </span>
+          </div>
           <button
             type="button"
             onClick={() => onNavigate('reports')}
-            className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-[#18181f] dark:hover:bg-[#202028] text-center transition cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-700 cursor-pointer border-0 bg-transparent"
           >
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Báo cáo học vụ</span>
+            <span>Chi tiết</span>
+            <ArrowRight size={13} />
           </button>
+        </div>
+
+        {alerts.length === 0 ? (
+          <div className="py-6 text-center text-xs font-semibold text-slate-400">
+            Tất cả học sinh đang duy trì tiến độ ổn định
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {alerts.map((al) => {
+              const isHigh = al.severity === 'high';
+              return (
+                <div
+                  key={`${al.student_id}-${al.issue}`}
+                  onClick={() => onNavigate('reports')}
+                  className="flex items-center justify-between gap-2 py-2.5 px-1.5 rounded-xl hover:bg-slate-50 transition cursor-pointer text-xs"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <AlertTriangle
+                      size={14}
+                      className={`shrink-0 ${isHigh ? 'text-rose-500' : 'text-amber-500'}`}
+                    />
+                    <div className="min-w-0">
+                      <span className="font-extrabold text-slate-900 block leading-tight truncate">
+                        {al.student_name}
+                      </span>
+                      <span className="text-[10.5px] font-semibold text-slate-500 block truncate">
+                        {al.class_name}
+                      </span>
+                    </div>
+                  </div>
+                  <span
+                    className={`text-[10px] font-black font-mono px-2 py-0.5 rounded-full shrink-0 ${
+                      isHigh ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'
+                    }`}
+                  >
+                    {al.issue}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* 2. Quick Access Shortcuts */}
+      <div className="bg-white border-0 rounded-2xl p-5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
+        <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider pb-3 mb-3 border-b border-slate-100">
+          Truy Cập Nhanh
+        </h2>
+        <div className="grid grid-cols-2 gap-2.5">
+          {quickActions.map((act) => (
+            <button
+              key={act.tab}
+              type="button"
+              onClick={() => onNavigate(act.tab)}
+              className="px-3 py-3 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-800 hover:text-blue-700 text-xs font-extrabold transition cursor-pointer border-0 text-left shadow-2xs"
+            >
+              {act.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* 2. Operational Shift Noticeboard */}
-      <div className="bg-white dark:bg-[#141417] border border-slate-200 dark:border-[#27272a] rounded-2xl p-5 flex flex-col gap-2.5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06),0_2px_6px_-2px_rgba(0,0,0,0.04)] dark:shadow-none transition-colors duration-200">
+      {/* 3. Shift Notes */}
+      <div className="bg-white border-0 rounded-2xl p-5 flex flex-col gap-2.5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-            Ghi chú ca trực
-          </span>
+          <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+            Ghi Chú Ca Trực
+          </h2>
           {noteSaved && (
-            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-              <CheckCircle size={10} /> Đã lưu
+            <span className="text-[10px] font-bold text-emerald-600 inline-flex items-center gap-1">
+              <CheckCircle size={11} /> Đã lưu
             </span>
           )}
         </div>
         <textarea
           value={shiftNote}
           onChange={handleNoteChange}
-          placeholder="Ghi chú dặn dò ca trực hôm nay (in đề, học sinh xin về sớm, dặn phụ huynh)..."
+          placeholder="Ghi chú nhanh cho ca trực hôm nay..."
           rows={3}
-          className="w-full bg-slate-50 dark:bg-[#18181f] border border-transparent focus:border-[#5c36f5] rounded-xl p-3 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium outline-none resize-none transition"
+          className="w-full !bg-slate-50 !border-0 focus:!ring-2 focus:!ring-blue-500/25 rounded-xl p-3 text-xs text-slate-900 placeholder:text-slate-400 font-semibold outline-none resize-none transition"
         />
-      </div>
-
-      {/* 3. Attention Radar */}
-      <div className="bg-white dark:bg-[#141417] border border-slate-200 dark:border-[#27272a] rounded-2xl p-5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06),0_2px_6px_-2px_rgba(0,0,0,0.04)] dark:shadow-none transition-colors duration-200">
-        <div className="flex items-center justify-between mb-3.5">
-          <span className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-            Cần lưu ý
-          </span>
-          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-            {alerts.length} mục
-          </span>
-        </div>
-
-        {alerts.length === 0 ? (
-          <div className="py-6 text-center text-xs text-slate-400 dark:text-slate-500">
-            Tất cả học sinh đều đang trong trạng thái học tập ổn định
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-100 dark:divide-[#222228]">
-            {alerts.map((al) => (
-              <div
-                key={al.student_id}
-                className="flex items-center justify-between py-2.5 px-1 text-xs"
-              >
-                <div className="flex items-center gap-2">
-                  <AlertTriangle size={13} className="text-amber-500 dark:text-amber-400 shrink-0" />
-                  <div>
-                    <span className="font-bold text-slate-800 dark:text-slate-200 block leading-tight">{al.student_name}</span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400">{al.class_name}</span>
-                  </div>
-                </div>
-                <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">
-                  {al.issue}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );

@@ -141,6 +141,9 @@ fi
 echo "=========================================================="
 echo " [5/8] BUILD FRONTEND REACT UI MỚI NHẤT"
 echo "=========================================================="
+if command -v python3 &>/dev/null; then
+    python3 "$PROJECT_DIR/scripts/sync_upstream_tools.py" --wasm-only || true
+fi
 cd "$PROJECT_DIR/frontend"
 npm install --prefer-offline --no-audit
 npm run build

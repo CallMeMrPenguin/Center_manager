@@ -1,14 +1,13 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
-import { 
-  Edit3, Trash2, Phone, Calendar 
-} from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { api } from '../../api';
 import { showToast } from '../../components/Toast';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { TeacherCM } from '../../types';
 import { DataTable } from '../../components/DataTable';
 import { Button } from '../../components/button';
+import { PageHeader } from '../../components/layout';
 import { notifyDataChanged } from '../../utils';
 import { TeacherDetailCard } from './components/TeacherDetailCard';
 import { TeacherModal } from './components/TeacherModal';
@@ -265,35 +264,35 @@ export function TeachersPage() {
   const assistantCount = teachers.filter((t) => t.role === 'Trợ giảng').length;
 
   return (
-    <div className="h-full w-full flex flex-col p-6 space-y-4 bg-[#f1f5f9] dark:bg-[#09090b] text-slate-800 dark:text-slate-100 select-none font-sans overflow-hidden">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 shrink-0">
-        <div>
-          <h1 className="text-lg font-black text-slate-900 dark:text-white">Quản Lý Nhân Sự</h1>
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
-            <span>Tổng số: <strong className="text-slate-900 dark:text-white">{teachers.length}</strong></span>
-            <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-300 border-0 shadow-2xs font-bold">
+    <div className="h-full w-full flex flex-col p-4 sm:p-6 gap-5 bg-[#f1f5f9] text-slate-900 select-none font-sans overflow-hidden">
+      <PageHeader
+        title="Quản Lý Nhân Sự"
+        meta={
+          <>
+            <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-700 text-xs font-bold shadow-2xs">
+              Tổng {teachers.length}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
               Giáo viên: {teacherCount}
             </span>
-            <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0 shadow-2xs font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
               Trợ giảng: {assistantCount}
             </span>
-          </div>
-        </div>
+          </>
+        }
+        actions={
+          <Button
+            variant="primary"
+            size="md"
+            type="button"
+            onClick={handleOpenAdd}
+          >
+            Thêm Nhân Viên
+          </Button>
+        }
+      />
 
-        <Button
-          variant="primary"
-          size="md"
-          type="button"
-          onClick={handleOpenAdd}
-          title="Thêm Nhân Viên"
-        >
-          Thêm Nhân Viên
-        </Button>
-      </div>
-
-      {/* Main Table */}
-      <div className="flex-1 min-h-0 bg-white dark:bg-[#141417] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+      <div className="flex-1 min-h-0">
         <DataTable<TeacherCM>
           data={teachers}
           columns={columns}
@@ -309,14 +308,15 @@ export function TeachersPage() {
           exportFilename="danh_sach_giao_vien"
           toolbarRight={
             selectedTeachers.length > 0 ? (
-              <button
+              <Button
+                variant="danger"
+                size="sm"
                 type="button"
                 onClick={handleBulkDelete}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:hover:bg-rose-500/30 dark:text-rose-300 border-0 shadow-2xs text-xs font-black transition cursor-pointer"
+                leftIcon={<Trash2 size={13} />}
               >
-                <Trash2 size={13} />
-                <span>Xóa {selectedTeachers.length} mục</span>
-              </button>
+                Xóa {selectedTeachers.length} mục
+              </Button>
             ) : null
           }
         />

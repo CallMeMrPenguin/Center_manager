@@ -13,8 +13,9 @@ export default function DocumentManager() {
   const dm = useDocumentManager();
 
   return (
-    <div className="flex flex-col gap-5 p-4 max-w-7xl mx-auto w-full">
-      <DocumentHeader
+    <div className="h-full w-full overflow-y-auto p-4 sm:p-6 bg-[#f1f5f9] text-slate-900 select-none font-sans">
+      <div className="flex flex-col gap-5 w-full">
+        <DocumentHeader
         breadcrumbs={dm.breadcrumbs}
         activeFolderName={dm.activeFolder?.name || ''}
         isTrash={dm.isTrash}
@@ -45,7 +46,7 @@ export default function DocumentManager() {
       />
 
       <div className="flex flex-col md:flex-row gap-5 items-start">
-        <div className="w-full md:w-64 shrink-0 bg-white border border-slate-200 rounded-2xl p-3 shadow-xs">
+        <div className="w-full md:w-64 shrink-0 bg-white border-0 rounded-2xl p-3 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
           <FolderTree
             folderTree={dm.folderTree}
             selectedFolderId={dm.selectedFolderId}
@@ -81,7 +82,7 @@ export default function DocumentManager() {
               Đang tải danh sách tài liệu...
             </div>
           ) : dm.visibleSubfolders.length === 0 && dm.documents.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-12 bg-white border border-dashed border-slate-200 rounded-2xl text-slate-400 gap-2">
+            <div className="flex flex-col items-center justify-center p-12 bg-white border-0 rounded-2xl shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] text-slate-400 gap-2">
               <FolderOpen size={32} className="text-slate-300" />
               <span className="text-xs font-bold">Thư mục hiện tại không có tệp hoặc thư mục con</span>
             </div>
@@ -214,6 +215,7 @@ export default function DocumentManager() {
         activeMediaPlayer={dm.activeMediaPlayer}
         onCloseMediaPlayer={() => dm.setActiveMediaPlayer(null)}
       />
+      </div>
     </div>
   );
 }

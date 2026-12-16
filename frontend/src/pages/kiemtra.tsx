@@ -4,6 +4,8 @@ import { api } from '../api';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { trunc1Dec, cleanOptionPrefix } from '../utils';
 import { showToast } from '../components/Toast';
+import { Button } from '../components/button';
+import { PageHeader } from '../components/layout';
 import { Question, TestData, TimerMode } from './kiemtra/types';
 import { QuizImportView } from './kiemtra/components/QuizImportView';
 import { QuizSettingsView } from './kiemtra/components/QuizSettingsView';
@@ -254,38 +256,35 @@ export default function KiemTraPage() {
 
   // Main Content JSX
   const mainContent = (
-    <div className={`h-full flex flex-col bg-slate-100 dark:bg-[#070913] ${
+    <div className={`h-full flex flex-col bg-[#f1f5f9] text-slate-900 select-none font-sans ${
       isFullscreen
-        ? 'fixed inset-0 z-[99999] p-6 overflow-hidden'
+        ? 'fixed inset-0 z-[99999] p-4 sm:p-6 overflow-hidden'
         : step === 'running'
-        ? 'h-full p-6 overflow-hidden min-h-0'
-        : 'p-6 space-y-6 overflow-y-auto'
+        ? 'h-full p-4 sm:p-6 overflow-hidden min-h-0'
+        : 'p-4 sm:p-6 gap-5 overflow-y-auto'
     }`}>
-      {/* PERSISTENT HEADER BAR */}
       {step !== 'running' && (
-        <div className="flex items-center justify-between bg-white dark:bg-[#10172c] border-0 px-6 py-3.5 rounded-2xl shadow-sm dark:shadow-2xl shrink-0">
-          <div>
-            <h1 className="text-base font-black tracking-tight text-slate-900 dark:text-white">
-              Kiểm Tra & Quiz Runner
-            </h1>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
-              {testData?.title || 'Đánh giá năng lực học sinh'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
+        <PageHeader
+          title="Kiểm Tra & Quiz"
+          meta={
+            testData?.title ? (
+              <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-600 text-xs font-bold shadow-2xs">
+                {testData.title}
+              </span>
+            ) : undefined
+          }
+          actions={
+            <Button
+              variant={isFullscreen ? 'primary' : 'white'}
+              size="md"
+              type="button"
               onClick={toggleFullscreen}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border-0 text-xs font-black transition cursor-pointer shadow-[0_2px_10px_rgba(15,23,42,0.13),0_0_6px_rgba(15,23,42,0.07)] hover:shadow-[0_4px_16px_rgba(15,23,42,0.18),0_0_8px_rgba(15,23,42,0.09)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.55),0_0_6px_rgba(0,0,0,0.35)] ${
-                isFullscreen ? 'bg-[#2563eb] text-white' : 'bg-slate-100 text-slate-700 hover:text-slate-900 dark:bg-[#121626] dark:text-slate-300 dark:hover:text-white'
-              }`}
-              title={isFullscreen ? "Thoát toàn màn hình" : "Chế độ làm bài tập trung (Toàn màn hình)"}
+              leftIcon={isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
             >
-              {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-              <span>{isFullscreen ? 'Thoát Toàn Màn Hình' : 'Toàn Màn Hình'}</span>
-            </button>
-          </div>
-        </div>
+              {isFullscreen ? 'Thoát Toàn Màn Hình' : 'Toàn Màn Hình'}
+            </Button>
+          }
+        />
       )}
 
       {/* STEP 1: IMPORT FILE / PASTE JSON */}

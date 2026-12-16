@@ -18,7 +18,7 @@ export function BeamDatabaseStatusDemo() {
     setDbStatus('checking');
     const start = performance.now();
     try {
-      await api.getActiveGrades();
+      await api.getClasses();
       const end = performance.now();
       setLatency(Math.round(end - start));
       setDbStatus('online');

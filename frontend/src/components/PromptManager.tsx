@@ -202,18 +202,19 @@ export default function PromptManager({ storageKey, tabTitle, defaultPrompts }: 
     <>
       {/* Prompt Action Trigger Button */}
       <button
+        type="button"
         onClick={() => setIsOpen(true)}
-        className="group flex items-center gap-0 hover:gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900 text-xs font-bold rounded-xl cursor-pointer transition-all duration-300 shadow-sm active:scale-95"
+        className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 border-0 text-slate-800 text-xs font-bold rounded-xl cursor-pointer transition-all duration-150 shadow-[0_2px_10px_rgba(15,23,42,0.13),0_0_6px_rgba(15,23,42,0.07)] hover:shadow-[0_4px_16px_rgba(15,23,42,0.18),0_0_8px_rgba(15,23,42,0.09)] active:scale-[0.98] whitespace-nowrap shrink-0"
         title={`Xem danh sách Prompt cho ${tabTitle}`}
       >
-        <Terminal size={14} className="text-blue-600 group-hover:animate-pulse" />
-        <span className="max-w-0 overflow-hidden group-hover:max-w-[100px] transition-all duration-300 whitespace-nowrap block">Prompt</span>
+        <Terminal size={14} className="text-blue-600 shrink-0" />
+        <span>Prompt</span>
       </button>
 
       {/* Prompts Dialog Overlay */}
       {isOpen && createPortal(
-        <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/60 p-4 transition-opacity duration-150">
-          <div className="w-full max-w-xl bg-white border border-slate-200 rounded-2xl p-6 flex flex-col gap-4 text-slate-800 max-h-[85vh] shadow-2xl transform-gpu transition-all duration-150 scale-100">
+        <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-slate-900/50 p-4 transition-opacity duration-150">
+          <div className="w-full max-w-xl bg-white border-0 rounded-2xl p-6 flex flex-col gap-4 text-slate-800 max-h-[85vh] shadow-2xl transform-gpu transition-all duration-150 scale-100">
             
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">

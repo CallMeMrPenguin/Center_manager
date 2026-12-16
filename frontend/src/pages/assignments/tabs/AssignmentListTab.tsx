@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
-import { Edit3, Plus } from 'lucide-react';
 import { DataTable } from '../../../components/DataTable';
+import { Button, SinglePenButton } from '../../../components/button';
 import { Assignment } from '../types';
 import { format1Dec } from '../../../utils';
 
@@ -31,18 +31,18 @@ export const AssignmentListTab: React.FC<AssignmentListTabProps> = ({
         {
           accessorKey: 'assigned_date',
           header: 'Ngày Giao',
-          cell: (info) => <span className="font-bold text-slate-300 text-xs">{info.getValue<string>()}</span>,
+          cell: (info) => <span className="font-bold text-slate-700 text-xs">{info.getValue<string>()}</span>,
         },
         {
           accessorKey: 'title',
           header: 'Tên Bài Tập',
           cell: ({ row }) => (
             <div className="space-y-0.5">
-              <span className="font-bold text-indigo-400 hover:text-indigo-300 hover:underline block text-sm">
+              <span className="font-bold text-blue-600 hover:text-blue-700 hover:underline block text-sm">
                 {row.original.title}
               </span>
               {row.original.description && (
-                <span className="text-[11px] text-slate-400 line-clamp-1 block">{row.original.description}</span>
+                <span className="text-[11px] text-slate-500 line-clamp-1 block">{row.original.description}</span>
               )}
             </div>
           ),
@@ -55,7 +55,7 @@ export const AssignmentListTab: React.FC<AssignmentListTabProps> = ({
             const today = new Date().toISOString().slice(0, 10);
             const isOverdue = val < today;
             return (
-              <span className={`text-xs font-semibold ${isOverdue ? 'text-rose-400 font-bold' : 'text-slate-300'}`}>
+              <span className={`text-xs font-bold ${isOverdue ? 'text-rose-600 font-extrabold' : 'text-slate-700'}`}>
                 {val}
               </span>
             );
@@ -67,16 +67,17 @@ export const AssignmentListTab: React.FC<AssignmentListTabProps> = ({
           enableSorting: false,
           enableGlobalFilter: false,
           cell: ({ row }) => (
-            <button
+            <Button
+              variant="primary"
+              size="sm"
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onPlayPreview(row.original);
               }}
-              className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black shadow-sm transition cursor-pointer active:scale-95"
             >
               Vào Làm Bài
-            </button>
+            </Button>
           ),
         },
       ];
@@ -146,17 +147,14 @@ export const AssignmentListTab: React.FC<AssignmentListTabProps> = ({
         enableGlobalFilter: false,
         cell: ({ row }) => (
           <div className="flex items-center justify-center">
-            <button
-              type="button"
+            <SinglePenButton
               onClick={(e) => {
                 e.stopPropagation();
                 onEditAssignment(row.original);
               }}
-              className="p-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border-0 shadow-2xs hover:shadow-xs transition cursor-pointer"
+              size={14}
               title="Chỉnh sửa hoặc xóa bài tập"
-            >
-              <Edit3 size={15} />
-            </button>
+            />
           </div>
         ),
       },
@@ -182,14 +180,14 @@ export const AssignmentListTab: React.FC<AssignmentListTabProps> = ({
         <div className="py-12 text-center space-y-3">
           <p className="text-slate-400 text-sm">Chưa có bài tập nào trong danh sách.</p>
           {!isStudent && (
-            <button
+            <Button
+              variant="primary"
+              size="md"
               type="button"
               onClick={onOpenCreateModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm cursor-pointer transition active:scale-95"
             >
-              <Plus size={14} />
-              <span>Giao Bài Tập Đầu Tiên</span>
-            </button>
+              Giao Bài Tập Đầu Tiên
+            </Button>
           )}
         </div>
       }
