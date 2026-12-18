@@ -1,6 +1,6 @@
 # Center_Manager_App — Current Status
 
-- **Last Updated**: `2026-12-16`
+- **Last Updated**: `2026-12-18`
 - **Status**: Active (Production local server + VPS deploy)
 - **Version**: `1.0.0` (`VERSION`)
 - **Primary Stack**: React 19, Vite, TypeScript, TailwindCSS v4 (`frontend/`) + Python FastAPI, Uvicorn, SQLite (`backend/`, `data/test_formatter.db`)
@@ -57,5 +57,6 @@ Full-stack tutoring center management system covering executive dashboard analyt
 - Gitignored local state/secrets: `.auth_secret`, `data/test_formatter.db`, `configs/config.json`, `workspace_files/`, `backups/`, `frontend/public/{wordcraft,pdfcraft,gridcraft}/`.
 
 ## 6. Recent Change Log
+- `2026-12-18`: Enabled shared `info-extraction` skill in `.agents/skills.json` and `AGENTS.md` and aligned with universal `.agents/rules/file-size-limits.md`.
 - `2026-12-16`: Updated WordCraft (`v0.21.0`), PdfCraft (`v0.23.2`), GridCraft (`v0.20.0`) + VPS `--wasm-only` sync; removed `question-bank`, `vocabulary-bank`, `unit-config` tabs; fixed Test Formatter zoom layout; redesigned `Tiến Độ Học Tập` chart for large data ranges; overhauled Main Dashboard; unified UI headers, KPI cards, tables, and buttons across all tabs.
 - `2026-12-13`: Relocated project into `C:\Users\ACER\Desktop\Mr.P Projects\Center_Manager_App`, updated `configs/config.json` and Windows Startup script, onboarded root `AGENTS.md`, `.agents/skills.json`, and `current_status.md`.

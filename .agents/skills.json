@@ -5,6 +5,7 @@
   "allowed": [
     "project-architect",
     "folder-organizer",
+    "info-extraction",
     "code-review",
     "simplify-code",
     "perf-opt",
