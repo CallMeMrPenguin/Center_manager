@@ -10,7 +10,7 @@
 
 ## 2. Shared Rules & Skills
 - Inherit universal rules from [../.agents/rules/](../.agents/rules/) (`file-size-limits.md`, `current-status-protocol.md`, `git-auto-push.md`, `subagent-budget.md`, `no-unrequested-notes.md`, `zero-code-dumps.md`, and `docx-pywin32-only.md` when generating `.docx`).
-- **Allowed skills** (resolved from `../.agents/skills/` via `.agents/skills.json`): `project-architect`, `folder-organizer`, `info-extraction`, `code-review`, `simplify-code`, `perf-opt`, `security-audit`, `diff-review`, `ui-standards`, `react-perf`, `react-patterns`, `react-transitions`, `web-ui-audit`, `mcq-item-design`, `test-analysis`.
+- **Allowed skills** (resolved from `../.agents/skills/` via `.agents/skills.json`): `project-architect`, `folder-organizer`, `info-extraction`, `code-review`, `simplify-code`, `perf-opt`, `security-audit`, `diff-review`, `ui-standards`, `react-perf`, `react-patterns`, `react-transitions`, `web-ui-audit`, `mcq-item-design`, `test-analysis`, `testcreation`.
 - **Disallowed skills**: `cf-worker-d1`, `playwright-tool`, `vercel-deploy`, `scroll-landing`.
 
 ## 3. Protected Paths & Git Hygiene

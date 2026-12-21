@@ -1,30 +1,25 @@
 {
-  "project": "Center_Manager_App",
-  "archetype": "Full-Stack Center Management App",
-  "skills_root": "../.agents/skills",
-  "allowed": [
-    "project-architect",
-    "folder-organizer",
-    "info-extraction",
-    "code-review",
-    "simplify-code",
-    "perf-opt",
-    "security-audit",
-    "diff-review",
-    "ui-standards",
-    "react-perf",
-    "react-patterns",
-    "react-transitions",
-    "web-ui-audit",
-    "mcq-item-design",
-    "test-analysis"
-  ],
-  "disallowed": [
-    "cf-worker-d1",
-    "playwright-tool",
-    "vercel-deploy",
-    "scroll-landing",
-    "postgres-sql",
-    "humanize-prose"
+  "entries": [
+    {
+      "path": "../.agents/skills",
+      "include_only": [
+        "project-architect",
+        "folder-organizer",
+        "info-extraction",
+        "code-review",
+        "simplify-code",
+        "perf-opt",
+        "security-audit",
+        "diff-review",
+        "ui-standards",
+        "react-perf",
+        "react-patterns",
+        "react-transitions",
+        "web-ui-audit",
+        "mcq-item-design",
+        "test-analysis",
+        "testcreation"
+      ]
+    }
   ]
 }
