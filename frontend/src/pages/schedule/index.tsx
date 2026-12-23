@@ -16,7 +16,6 @@ import {
 import { getDeterministicClassColor } from '../../theme';
 import { SessionModal } from './components/SessionModal';
 import { ScheduleCalendarView } from './components/ScheduleCalendarView';
-import { ScheduleKpiCards } from './components/ScheduleKpiCards';
 import { useScheduleColumns } from './hooks/useScheduleColumns';
 import { useScheduleActions } from './hooks/useScheduleActions';
 import { useScheduleCalendar } from './hooks/useScheduleCalendar';
@@ -77,6 +76,7 @@ export default function SchedulePage() {
   });
 
   const [hourHeight, setHourHeight] = useState(70);
+  const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
   const handleZoomIn = () => setHourHeight((prev) => Math.min(140, prev + 10));
   const handleZoomOut = () => setHourHeight((prev) => Math.max(45, prev - 10));
   const handleResetZoom = () => setHourHeight(70);
@@ -200,6 +200,26 @@ export default function SchedulePage() {
     <div className="h-full flex flex-col p-4 sm:p-6 pb-28 sm:pb-6 gap-5 overflow-y-auto bg-[#f1f5f9] text-slate-900 select-none font-sans">
       <PageHeader
         title="Lịch Học"
+        meta={
+          <>
+            <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-700 text-xs font-bold shadow-2xs tabular-nums">
+              Tổng {total} ca
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold tabular-nums">
+              Đã học: {done}
+            </span>
+            {upcoming > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold tabular-nums">
+                Sắp tới: {upcoming}
+              </span>
+            )}
+            {off > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-xs font-bold tabular-nums">
+                Nghỉ: {off}
+              </span>
+            )}
+          </>
+        }
         actions={
           <Button
             variant="primary"
@@ -211,8 +231,6 @@ export default function SchedulePage() {
           </Button>
         }
       />
-
-      <ScheduleKpiCards total={total} done={done} upcoming={upcoming} off={off} />
 
       {/* UNIFIED BORDERLESS CONTAINER: Integrated Toolbar + Calendar / List */}
       <div className="bg-white border-0 rounded-2xl overflow-hidden shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] flex-1 min-h-0 select-none flex flex-col">
@@ -248,37 +266,48 @@ export default function SchedulePage() {
             />
           </div>
 
-          {/* Right: Zoom controls & View Mode toggle on same line as datepicker */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 relative">
             {viewMode === 'week' && (
-              <div className="flex items-center bg-white dark:bg-[#181a20] rounded-xl p-0.5 border-0 shadow-[0_2px_10px_rgba(15,23,42,0.13),0_0_6px_rgba(15,23,42,0.07)] hover:shadow-[0_4px_16px_rgba(15,23,42,0.18),0_0_8px_rgba(15,23,42,0.09)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.55),0_0_6px_rgba(0,0,0,0.35)]">
-                <button
+              <div className="relative">
+                <Button
+                  variant="white"
+                  size="xs"
                   type="button"
-                  onClick={handleZoomOut}
-                  disabled={hourHeight <= 45}
-                  className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer border-0"
-                  title="Thu nhỏ tỉ lệ giờ (Phím -)"
-                >
-                  <ZoomOut size={13} />
-                </button>
-
-                <span
-                  onClick={handleResetZoom}
-                  className="px-2 text-[10.5px] font-mono font-bold text-slate-700 dark:text-slate-300 cursor-pointer hover:text-blue-600 transition"
-                  title="Đặt lại mức chuẩn 70px"
+                  onClick={() => setZoomMenuOpen((v) => !v)}
+                  title="Tỷ lệ hiển thị giờ"
                 >
                   {Math.round((hourHeight / 70) * 100)}%
-                </span>
-
-                <button
-                  type="button"
-                  onClick={handleZoomIn}
-                  disabled={hourHeight >= 140}
-                  className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer border-0"
-                  title="Phóng to tỉ lệ giờ (Phím +)"
-                >
-                  <ZoomIn size={13} />
-                </button>
+                </Button>
+                {zoomMenuOpen && (
+                  <div className="absolute right-0 top-full mt-1.5 z-40 bg-white rounded-xl p-1.5 shadow-xl border border-slate-200 flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={handleZoomOut}
+                      disabled={hourHeight <= 45}
+                      className="p-1.5 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer border-0"
+                      title="Thu nhỏ"
+                    >
+                      <ZoomOut size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResetZoom}
+                      className="px-2 py-1 text-[11px] font-mono font-bold text-slate-700 hover:text-blue-600 cursor-pointer border-0 bg-transparent"
+                      title="Đặt lại 100%"
+                    >
+                      {Math.round((hourHeight / 70) * 100)}%
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleZoomIn}
+                      disabled={hourHeight >= 140}
+                      className="p-1.5 rounded-lg text-slate-600 hover:text-blue-600 hover:bg-slate-100 disabled:opacity-30 cursor-pointer border-0"
+                      title="Phóng to"
+                    >
+                      <ZoomIn size={13} />
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

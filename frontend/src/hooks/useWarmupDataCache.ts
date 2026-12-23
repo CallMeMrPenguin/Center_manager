@@ -56,10 +56,9 @@ export function useWarmupDataCache(currentUser: AuthUser | null) {
         ]);
       }, 800);
 
-      // Stage 2 (2200ms): Courses & Teachers
+      // Stage 2 (2200ms): Teachers
       runIdle(async () => {
         await Promise.allSettled([
-          api.getCourses(),
           api.getTeachersCM(),
         ]);
       }, 2200);

@@ -14,24 +14,24 @@ export const SystemDiagnosticsCard: React.FC<SystemDiagnosticsCardProps> = ({
   onRefresh,
 }) => {
   return (
-    <div className="bg-white dark:bg-[#141417] rounded-2xl p-6 flex flex-col gap-4 shadow-xs dark:shadow-none border border-slate-200 dark:border-[#27272a]">
-      <div className="flex justify-between items-center border-b border-slate-200 dark:border-white/10 pb-3">
-        <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-          Chẩn đoán môi trường chạy máy tính
+    <div className="bg-white rounded-2xl p-5 flex flex-col gap-4 border-0 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
+      <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+          Chẩn Đoán Môi Trường
         </h3>
         <button
+          type="button"
           onClick={onRefresh}
           disabled={loadingDiagnostics}
-          className="px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-[#1c1c21] dark:hover:bg-[#27272f] border border-slate-300 dark:border-[#27272a] rounded-lg text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer transition"
+          className="px-3 py-1 bg-slate-100 hover:bg-slate-200 border-0 rounded-xl text-slate-700 text-xs font-bold cursor-pointer transition"
         >
           {loadingDiagnostics ? 'Đang kiểm tra...' : 'Kiểm tra lại'}
         </button>
       </div>
 
       {systemCheck ? (
-        <div className="flex flex-col gap-3">
-          {/* Word status indicator */}
-          <div className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-[#0b0f19]/60 border border-slate-200 dark:border-[#1e2746]">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border-0">
             <div className="mt-0.5 shrink-0">
               {systemCheck.word_installed ? (
                 <CheckCircle2 size={16} className="text-emerald-500" />
@@ -52,7 +52,7 @@ export const SystemDiagnosticsCard: React.FC<SystemDiagnosticsCardProps> = ({
           </div>
 
           {/* Python Environment */}
-          <div className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-[#0b0f19]/60 border border-slate-200 dark:border-[#1e2746]">
+          <div className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border-0">
             <div className="mt-0.5 shrink-0">
               <CheckCircle2 size={16} className="text-emerald-500" />
             </div>

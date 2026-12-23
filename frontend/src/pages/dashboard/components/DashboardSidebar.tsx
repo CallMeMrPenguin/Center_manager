@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { CheckCircle, AlertTriangle, ArrowRight } from 'lucide-react';
+import { CheckCircle, AlertTriangle, ArrowRight, ChevronDown } from 'lucide-react';
 import { StudentAlertItem } from '../types';
-import { isLocalMode } from '../../../config/tabs';
 
 interface DashboardSidebarProps {
   alerts: StudentAlertItem[];
@@ -12,6 +11,9 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({ alerts, onNa
   const [shiftNote, setShiftNote] = useState<string>(() => {
     return localStorage.getItem('cm_shift_notes_today') || '';
   });
+  const [noteOpen, setNoteOpen] = useState<boolean>(() => {
+    return Boolean((localStorage.getItem('cm_shift_notes_today') || '').trim());
+  });
   const [noteSaved, setNoteSaved] = useState(false);
 
   const handleNoteChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -21,13 +23,6 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({ alerts, onNa
     setNoteSaved(true);
     setTimeout(() => setNoteSaved(false), 1800);
   };
-
-  const quickActions = [
-    { label: 'Hồ sơ học sinh', tab: 'students' },
-    { label: 'Lịch dạy & học', tab: 'schedule' },
-    { label: isLocalMode ? 'Tạo đề thi' : 'Quản lý lớp', tab: isLocalMode ? 'formatter' : 'classes' },
-    { label: 'Báo cáo học vụ', tab: 'reports' },
-  ];
 
   return (
     <div className="space-y-5">
@@ -98,44 +93,38 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({ alerts, onNa
         )}
       </div>
 
-      {/* 2. Quick Access Shortcuts */}
-      <div className="bg-white border-0 rounded-2xl p-5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
-        <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider pb-3 mb-3 border-b border-slate-100">
-          Truy Cập Nhanh
-        </h2>
-        <div className="grid grid-cols-2 gap-2.5">
-          {quickActions.map((act) => (
-            <button
-              key={act.tab}
-              type="button"
-              onClick={() => onNavigate(act.tab)}
-              className="px-3 py-3 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-800 hover:text-blue-700 text-xs font-extrabold transition cursor-pointer border-0 text-left shadow-2xs"
-            >
-              {act.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 3. Shift Notes */}
-      <div className="bg-white border-0 rounded-2xl p-5 flex flex-col gap-2.5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+      {/* 2. Collapsible Shift Notes (auto-collapsed when empty) */}
+      <div className="bg-white border-0 rounded-2xl p-4 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
+        <button
+          type="button"
+          onClick={() => setNoteOpen((prev) => !prev)}
+          className="w-full flex items-center justify-between gap-2 cursor-pointer border-0 bg-transparent p-0 text-left"
+        >
+          <span className="text-xs font-black text-slate-800 uppercase tracking-wider">
             Ghi Chú Ca Trực
-          </h2>
-          {noteSaved && (
-            <span className="text-[10px] font-bold text-emerald-600 inline-flex items-center gap-1">
-              <CheckCircle size={11} /> Đã lưu
-            </span>
-          )}
-        </div>
-        <textarea
-          value={shiftNote}
-          onChange={handleNoteChange}
-          placeholder="Ghi chú nhanh cho ca trực hôm nay..."
-          rows={3}
-          className="w-full !bg-slate-50 !border-0 focus:!ring-2 focus:!ring-blue-500/25 rounded-xl p-3 text-xs text-slate-900 placeholder:text-slate-400 font-semibold outline-none resize-none transition"
-        />
+          </span>
+          <div className="flex items-center gap-2">
+            {noteSaved && (
+              <span className="text-[10px] font-bold text-emerald-600 inline-flex items-center gap-1">
+                <CheckCircle size={11} /> Đã lưu
+              </span>
+            )}
+            <ChevronDown
+              size={14}
+              className={`text-slate-400 transition-transform duration-200 ${noteOpen ? 'rotate-180' : ''}`}
+            />
+          </div>
+        </button>
+
+        {noteOpen && (
+          <textarea
+            value={shiftNote}
+            onChange={handleNoteChange}
+            placeholder="Ghi chú nhanh cho ca trực hôm nay..."
+            rows={3}
+            className="mt-3 w-full !bg-slate-50 !border-0 focus:!ring-2 focus:!ring-blue-500/25 rounded-xl p-3 text-xs text-slate-900 placeholder:text-slate-400 font-semibold outline-none resize-none transition"
+          />
+        )}
       </div>
     </div>
   );

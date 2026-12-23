@@ -29,6 +29,7 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
   heatmapStudents,
 }) => {
   const [skillFilter, setSkillFilter] = useState<'all' | 'grammar' | 'vocab'>('all');
+  const [expandedRowIds, setExpandedRowIds] = useState<Record<number, boolean>>({});
 
   const studentRemedialList = useMemo<StudentRemedialSummaryRow[]>(() => {
     return computeWeaknessRemedialList({
@@ -176,29 +177,33 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
         },
         cell: ({ row }) => {
           const units = row.original.weak_units;
+          const sid = row.original.student_id;
+          const isExpanded = !!expandedRowIds[sid];
+          const MAX_PREVIEW = 3;
+          const visibleUnits = isExpanded ? units : units.slice(0, MAX_PREVIEW);
+          const remaining = units.length - visibleUnits.length;
+
           return (
             <div className="flex flex-wrap items-center gap-1.5 py-1">
-              {units.map((u, i) => {
+              {visibleUnits.map((u, i) => {
                 const isGrammar = u.skill === 'grammar';
                 return (
                   <span
                     key={`${u.unit_key}-${i}`}
-                    className={`inline-flex items-center gap-1 text-xs font-bold transition-colors ${
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold ${
                       isGrammar
-                        ? 'text-purple-700 dark:text-purple-300'
-                        : 'text-blue-700 dark:text-blue-300'
+                        ? 'bg-purple-50 text-purple-700'
+                        : 'bg-blue-50 text-blue-700'
                     }`}
                   >
-                    <span className="truncate max-w-[190px]">
-                      {u.topic_name}
-                    </span>
+                    <span className="truncate max-w-[180px]">{u.topic_name}</span>
                     <span
-                      className={`font-mono font-black text-xs ${
+                      className={`font-mono font-black text-[11px] ${
                         u.avg_score < 5.0
-                          ? 'text-rose-600 dark:text-rose-400'
+                          ? 'text-rose-600'
                           : u.avg_score < 6.5
-                          ? 'text-amber-600 dark:text-amber-400'
-                          : 'text-emerald-600 dark:text-emerald-400'
+                          ? 'text-amber-600'
+                          : 'text-emerald-600'
                       }`}
                     >
                       ({format1Dec(u.avg_score)}đ)
@@ -206,6 +211,19 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
                   </span>
                 );
               })}
+
+              {units.length > MAX_PREVIEW && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setExpandedRowIds((prev) => ({ ...prev, [sid]: !prev[sid] }));
+                  }}
+                  className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold cursor-pointer border-0 transition"
+                >
+                  {isExpanded ? 'Thu gọn' : `+${remaining} chuyên đề khác`}
+                </button>
+              )}
             </div>
           );
         },
@@ -252,7 +270,7 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
         },
       },
     ],
-    [skillFilter]
+    [skillFilter, expandedRowIds]
   );
 
   return (

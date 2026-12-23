@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { StudentProfileHeader } from '../components/StudentProfileHeader';
 import { KPICards } from '../components/KPICards';
 import { InteractiveChart } from '../components/InteractiveChart';
@@ -8,6 +9,7 @@ import { StudentGradeHistoryTable } from '../components/StudentGradeHistoryTable
 import { InsightCommentary } from '../components/InsightCommentary';
 import { GradeTypeFilterKey, DistributionScoreBin } from '../utils/distributionAnalytics';
 import { useOverviewStats } from '../hooks/useOverviewStats';
+import { format1Dec } from '../../../utils';
 
 interface OverviewTabProps {
   loading: boolean;
@@ -70,8 +72,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const [chartViewMode, setChartViewMode] = useState<'timeline' | 'distribution'>('timeline');
   const [selectedGradeTypeFilter, setSelectedGradeTypeFilter] = useState<GradeTypeFilterKey>('overall');
   const [selectedScoreBin, setSelectedScoreBin] = useState<DistributionScoreBin | null>(null);
+  const [showDeepAnalysis, setShowDeepAnalysis] = useState(false);
 
-  // Clear score bin filter whenever class or grade type filter changes
   useEffect(() => {
     setSelectedScoreBin(null);
   }, [selectedClassId, selectedGradeTypeFilter, selectedPhaseId, customRange]);
@@ -110,81 +112,109 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   });
 
   return (
-    <div className="space-y-6">
-      {/* 1. INDIVIDUAL STUDENT PROFILE (ID CARD - HIỆN NGAY TRÊN PHẦN NHẬN XÉT) */}
+    <div className="space-y-5">
+      {/* 1. Compact Individual Student Header (when drilled into 1 student) */}
       {selectedStudentObj && (
-        <div className="animate-cascade-1">
-          <StudentProfileHeader
-            student={selectedStudentObj}
-            stats={stats}
-            onClearStudent={() => setSelectedStudentId('')}
-          />
-        </div>
+        <StudentProfileHeader
+          student={selectedStudentObj}
+          stats={stats}
+          onClearStudent={() => setSelectedStudentId('')}
+        />
       )}
 
-      {/* 2. INSIGHT COMMENTARY PANEL (NHẬN XÉT & ĐÁNH GIÁ SƯ PHẠM) */}
-      <div className={selectedStudentObj ? "animate-cascade-2" : "animate-cascade-1"}>
-        <InsightCommentary
-          stats={stats}
-          engine={engine}
-          hasSelectedStudent={!!selectedStudentObj}
-          selectedStudentObj={selectedStudentObj}
-          selectedClassId={selectedClassId}
-          classes={classes}
-          filteredRankings={displayedRankings}
-          distributionStats={distributionStats}
-        />
+      {/* 2. Primary KPI Cards (always immediately above the chart) */}
+      <KPICards
+        stats={stats}
+        engine={engine}
+        hasSelectedStudent={!!selectedStudentObj}
+      />
+
+      {/* 3. Progress Chart (directly visible without scrolling past walls of prose) */}
+      <InteractiveChart
+        sessionChartData={sessionChartData}
+        engine={engine}
+        fittedLookup={fittedLookup}
+        selectedStudentId={selectedStudentId}
+        selectedClassId={selectedClassId}
+        timeView={timeView}
+        setTimeView={setTimeView}
+        customRange={customRange}
+        setCustomRange={setCustomRange}
+        timePhases={combinedTimePhases}
+        selectedPhaseId={selectedPhaseId}
+        setSelectedPhaseId={setSelectedPhaseId}
+        onOpenPhaseModal={onOpenPhaseModal}
+        chartViewMode={chartViewMode}
+        setChartViewMode={setChartViewMode}
+        distributionStats={distributionStats}
+        selectedGradeTypeFilter={selectedGradeTypeFilter}
+        setSelectedGradeTypeFilter={setSelectedGradeTypeFilter}
+        selectedScoreBin={selectedScoreBin}
+        onSelectScoreBin={handleSelectScoreBin}
+        gradeTypesList={gradeTypesList}
+      />
+
+      {/* 4. Collapsible Deep Statistics & Pedagogical Commentary (closed by default) */}
+      <div className="space-y-4">
+        <button
+          type="button"
+          onClick={() => setShowDeepAnalysis((v) => !v)}
+          className="w-full bg-white hover:bg-slate-50 border-0 rounded-2xl px-5 py-3.5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] flex flex-wrap items-center justify-between gap-3 cursor-pointer transition text-left"
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-xs font-black uppercase tracking-wider text-slate-900">
+              Phân Tích Chuyên Sâu & Dự Đoán
+            </span>
+            {engine?.predicted_next != null && (
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-mono">
+                Dự đoán buổi tới: {engine.predicted_next}
+              </span>
+            )}
+            {engine?.ema_level != null && (
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-mono">
+                EMA {format1Dec(Number(engine.ema_level))}
+              </span>
+            )}
+            {engine?.rating_label && (
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                {engine.rating_label}
+              </span>
+            )}
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500">
+            <span>{showDeepAnalysis ? 'Thu gọn' : 'Xem chi tiết'}</span>
+            <ChevronDown
+              size={14}
+              className={`transition-transform duration-200 ${showDeepAnalysis ? 'rotate-180' : ''}`}
+            />
+          </span>
+        </button>
+
+        {showDeepAnalysis && (
+          <div className="space-y-4">
+            <SummaryStrip
+              engine={engine}
+              gradeTypesList={gradeTypesList}
+              hasSelectedStudent={!!selectedStudentObj}
+              chartViewMode={chartViewMode}
+              distributionStats={distributionStats}
+            />
+            <InsightCommentary
+              stats={stats}
+              engine={engine}
+              hasSelectedStudent={!!selectedStudentObj}
+              selectedStudentObj={selectedStudentObj}
+              selectedClassId={selectedClassId}
+              classes={classes}
+              filteredRankings={displayedRankings}
+              distributionStats={distributionStats}
+            />
+          </div>
+        )}
       </div>
 
-      {/* 3. FOUR/FIVE GLOWING KPI CARDS */}
-      <div className={selectedStudentObj ? "animate-cascade-3" : "animate-cascade-2"}>
-        <KPICards
-          stats={stats}
-          engine={engine}
-          hasSelectedStudent={!!selectedStudentObj}
-        />
-      </div>
-
-      {/* 4. INTERACTIVE CHART (WITH TIMELINE & SCORE DISTRIBUTION TOGGLE) */}
-      <div className={selectedStudentObj ? "animate-cascade-4" : "animate-cascade-3"}>
-        <InteractiveChart
-          sessionChartData={sessionChartData}
-          engine={engine}
-          fittedLookup={fittedLookup}
-          selectedStudentId={selectedStudentId}
-          selectedClassId={selectedClassId}
-          timeView={timeView}
-          setTimeView={setTimeView}
-          customRange={customRange}
-          setCustomRange={setCustomRange}
-          timePhases={combinedTimePhases}
-          selectedPhaseId={selectedPhaseId}
-          setSelectedPhaseId={setSelectedPhaseId}
-          onOpenPhaseModal={onOpenPhaseModal}
-          chartViewMode={chartViewMode}
-          setChartViewMode={setChartViewMode}
-          distributionStats={distributionStats}
-          selectedGradeTypeFilter={selectedGradeTypeFilter}
-          setSelectedGradeTypeFilter={setSelectedGradeTypeFilter}
-          selectedScoreBin={selectedScoreBin}
-          onSelectScoreBin={handleSelectScoreBin}
-          gradeTypesList={gradeTypesList}
-        />
-      </div>
-
-      {/* 5. SUMMARY STRIP (THẺ CÁC CHỈ SỐ DƯỚI GRAPH) */}
-      <div className={selectedStudentObj ? "animate-cascade-5" : "animate-cascade-4"}>
-        <SummaryStrip
-          engine={engine}
-          gradeTypesList={gradeTypesList}
-          hasSelectedStudent={!!selectedStudentObj}
-          chartViewMode={chartViewMode}
-          distributionStats={distributionStats}
-        />
-      </div>
-
-      {/* 6. STUDENT RANKINGS TABLE */}
-      <div className={selectedStudentObj ? 'animate-cascade-6' : 'animate-cascade-5'}>
+      {/* 5. Rankings Table (hidden when drilling into 1 student to eliminate vertical bloat) */}
+      {!selectedStudentObj && (
         <StudentRankingsTable
           loading={loading}
           classes={classes}
@@ -196,23 +226,21 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           filteredRankings={displayedRankings}
           studentSessionsMap={studentSessionsMap}
           onSelectRankingStudent={onSelectRankingStudent}
-          hasSelectedStudent={!!selectedStudentObj}
+          hasSelectedStudent={false}
           selectedScoreBin={selectedScoreBin}
           onClearScoreBin={() => setSelectedScoreBin(null)}
         />
-      </div>
+      )}
 
-      {/* 7. STUDENT GRADE HISTORY TABLE */}
-      <div className={selectedStudentObj ? 'animate-cascade-7' : 'animate-cascade-6'}>
-        <StudentGradeHistoryTable
-          loading={loading}
-          sessionRecords={activeSessionRecords.length > 0 ? activeSessionRecords : sessionRecords}
-          selectedStudentObj={selectedStudentObj}
-          stats={stats}
-          onOpenEditModal={onOpenEditModal}
-          hasSelectedStudent={!!selectedStudentObj}
-        />
-      </div>
+      {/* 6. Grade History Table */}
+      <StudentGradeHistoryTable
+        loading={loading}
+        sessionRecords={activeSessionRecords.length > 0 ? activeSessionRecords : sessionRecords}
+        selectedStudentObj={selectedStudentObj}
+        stats={stats}
+        onOpenEditModal={onOpenEditModal}
+        hasSelectedStudent={!!selectedStudentObj}
+      />
     </div>
   );
 };

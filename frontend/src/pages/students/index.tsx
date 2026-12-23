@@ -245,11 +245,14 @@ export function StudentsPage() {
 
       <div className="flex-1 min-h-0">
         <DataTable<Student>
+          tableId="students-table-v2"
           data={students}
           columns={columns}
           loading={loading}
           enableRowSelection={true}
           enableRowExpansion={true}
+          initialColumnVisibility={{ account: false, gender: false, dob: false, parents: false }}
+          onRowDoubleClick={handleOpenEdit}
           renderSubComponent={({ row }) => (
             <StudentDetailCard student={row.original} onEdit={() => handleOpenEdit(row.original)} />
           )}

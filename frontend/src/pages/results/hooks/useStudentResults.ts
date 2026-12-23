@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { api } from '../../../api';
 import { StudentResultRecord, StudentProfileSummary } from '../types';
 import { useOverviewStats } from '../../reports/hooks/useOverviewStats';
+import { getCurrentAcademicYear } from '../../reports/utils';
 import { GradeTypeFilterKey, DistributionScoreBin } from '../../reports/utils/distributionAnalytics';
 import { GradeTypeItem } from '../../../types';
 import { getCurrentUser } from '../../../utils/authUtils';
@@ -285,7 +286,7 @@ export function useStudentResults() {
     classes,
     selectedClassId: selectedClassId === 'all' ? '' : selectedClassId,
     selectedStudentId: selectedStudentId ? String(selectedStudentId) : '',
-    selectedAcademicYear: '2025-2026',
+    selectedAcademicYear: getCurrentAcademicYear(),
     sessionRecords: filteredRecords,
     studentRankings: rawRankings,
     filteredRankings: rawRankings,

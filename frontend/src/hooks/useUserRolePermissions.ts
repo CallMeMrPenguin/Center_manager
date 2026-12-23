@@ -27,25 +27,28 @@ export function useUserRolePermissions(currentUser: AuthUser | null) {
     if (isAdmin) return TAB_DEFINITIONS.map((t) => t.id);
     if (isStudent) return ['assignments', 'results'];
 
-    // Check configured permissions from DB
     const matched = rolePermissions.filter((p) => (p.role || '').toLowerCase() === userRoleKey);
     if (matched.length > 0) {
-      const allowed = matched.filter((p) => p.can_access === 1).map((p) => p.tab_id);
+      const allowed = matched
+        .filter((p) => p.can_access === 1)
+        .map((p) => p.tab_id)
+        .filter((id) => id !== 'results' && id !== 'ui-showcase');
       if ((userRoleKey === 'quản lý' || currentUser.role === 'manager') && !allowed.includes('schedule')) {
         allowed.push('schedule');
       }
       return allowed;
     }
 
-    // Role-based fallbacks while loading or unconfigured
     if (currentUser.role === 'manager' || userRoleKey === 'quản lý') {
-      return TAB_DEFINITIONS.map((t) => t.id).filter((id) => !['settings', 'ui-showcase'].includes(id));
+      return TAB_DEFINITIONS.map((t) => t.id).filter(
+        (id) => !['settings', 'ui-showcase', 'results', 'courses'].includes(id)
+      );
     }
-    if (currentUser.role === 'accountant') return ['dashboard', 'payments', 'invoices', 'reports'];
-    if (currentUser.role === 'assistant') return ['dashboard', 'students', 'classes', 'schedule', 'assignments', 'results', 'file-manager', 'reports'];
+    if (currentUser.role === 'assistant') {
+      return ['dashboard', 'students', 'classes', 'schedule', 'assignments', 'file-manager', 'reports'];
+    }
 
-    // Default for teachers/staff: hide admin-only pages
-    const restricted = ['payments', 'invoices', 'users-roles', 'settings', 'ui-showcase'];
+    const restricted = ['users-roles', 'settings', 'ui-showcase', 'results', 'courses'];
     return TAB_DEFINITIONS.map((t) => t.id).filter((id) => !restricted.includes(id));
   }, [currentUser, isAdmin, isStudent, userRoleKey, rolePermissions]);
 

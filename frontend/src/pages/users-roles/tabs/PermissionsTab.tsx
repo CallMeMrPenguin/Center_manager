@@ -41,7 +41,6 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
     'Giáo viên',
     'Trợ giảng',
     'Học sinh',
-    'Kế toán',
   ]);
   const [roleItems, setRoleItems] = useState<RoleItem[]>([]);
   const [localMap, setLocalMap] = useState<Record<string, boolean>>({});
@@ -51,12 +50,25 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
   const tableContainerRef = useRef<HTMLDivElement>(null);
   const confirm = useConfirm();
 
+  const configurableTabs = TAB_DEFINITIONS.filter((t) => !t.hiddenInSidebar && !t.studentOnlyInSidebar);
+
   const loadRoles = async () => {
     try {
       const list = await api.getRoles();
       if (Array.isArray(list) && list.length > 0) {
         setRoleItems(list);
-        setRoles(list.map((r: any) => r.role_name));
+        // Deduplicate case-insensitive duplicates (e.g. 'Quản Lý' vs 'Quản lý')
+        const seen = new Set<string>();
+        const uniqueNames: string[] = [];
+        list.forEach((r: any) => {
+          const name = String(r.role_name || '').trim();
+          const key = name.toLowerCase();
+          if (name && !seen.has(key)) {
+            seen.add(key);
+            uniqueNames.push(name);
+          }
+        });
+        setRoles(uniqueNames);
       }
     } catch {
       // Fallback
@@ -91,23 +103,15 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
     const map: Record<string, boolean> = {};
 
     TAB_DEFINITIONS.forEach((tab) => {
-      // Admin: full access
       map[`Quản trị viên__${tab.id}`] = true;
 
-      // Teacher defaults
-      const teacherRestricted = ['payments', 'invoices', 'users-roles', 'settings', 'ui-showcase'];
+      const teacherRestricted = ['users-roles', 'settings', 'ui-showcase', 'results', 'courses'];
       map[`Giáo viên__${tab.id}`] = !teacherRestricted.includes(tab.id);
 
-      // Teaching Assistant defaults
-      const assistantAllowed = ['dashboard', 'students', 'classes', 'schedule', 'assignments', 'results', 'file-manager', 'reports'];
+      const assistantAllowed = ['dashboard', 'students', 'classes', 'schedule', 'assignments', 'file-manager', 'reports'];
       map[`Trợ giảng__${tab.id}`] = assistantAllowed.includes(tab.id);
-
-      // Accountant defaults
-      const accountantAllowed = ['dashboard', 'payments', 'invoices', 'reports'];
-      map[`Kế toán__${tab.id}`] = accountantAllowed.includes(tab.id);
     });
 
-    // Override with saved DB permissions
     permissions.forEach((p) => {
       map[`${p.role}__${p.tab_id}`] = p.can_access === 1;
     });
@@ -117,8 +121,8 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
   }, [permissions]);
 
   const handleToggle = (role: string, tabId: string) => {
-    if (role === 'Quản trị viên' && (tabId === 'users' || tabId === 'roles')) {
-      showToast('Quản trị viên cần giữ quyền truy cập tài khoản để quản trị hệ thống', 'info');
+    if (role === 'Quản trị viên' && (tabId === 'users-roles' || tabId === 'settings')) {
+      showToast('Quản trị viên cần giữ quyền truy cập phân quyền và cấu hình hệ thống', 'info');
       return;
     }
     const key = `${role}__${tabId}`;
@@ -291,8 +295,8 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
                 })}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-white/5 text-xs">
-              {TAB_DEFINITIONS.map((tab, idx) => {
+            <tbody className="divide-y divide-slate-100 text-xs">
+              {configurableTabs.map((tab, idx) => {
                 const Icon = tab.icon;
                 return (
                   <tr

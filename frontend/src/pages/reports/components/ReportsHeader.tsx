@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useRef, useEffect } from 'react';
 import {
   ChevronRight,
   GraduationCap,
+  MoreVertical,
   RotateCcw,
 } from 'lucide-react';
 import { CustomSelect } from '../../../components/CustomSelect';
@@ -44,10 +45,21 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
   setSelectedClassId,
   setSelectedStudentId,
   classes,
-  loading,
-  loadAnalyticsData,
   onOpenResetModal,
 }) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    if (menuOpen) document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [menuOpen]);
+
   const tabMeta = useMemo(() => {
     switch (activeReportTab) {
       case 'deep':
@@ -102,29 +114,47 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
             <CustomSelect
               icon={<GraduationCap size={14} className="text-blue-600" />}
               value={selectedClassId}
-              onChange={(val) => { setSelectedClassId(String(val)); setSelectedStudentId(''); }}
+              onChange={(val) => {
+                setSelectedClassId(String(val));
+                setSelectedStudentId('');
+              }}
               options={[
                 { value: '', label: 'Tất cả lớp học' },
-                ...classes.map(c => ({ value: String(c.id), label: c.class_name }))
+                ...classes.map((c) => ({ value: String(c.id), label: c.class_name })),
               ]}
               className="w-44 shrink-0"
               triggerClassName="!bg-white hover:!bg-slate-50 text-slate-900"
             />
           )}
 
-          <Button
-            variant="danger"
-            size="sm"
-            type="button"
-            onClick={onOpenResetModal}
-            leftIcon={<RotateCcw size={14} className="shrink-0" />}
-            title="Đặt Lại Điểm Số"
-            className="group shrink-0"
-          >
-            <span className="max-w-0 opacity-0 group-hover:max-w-[140px] group-hover:opacity-100 transition-all duration-300 ease-in-out whitespace-nowrap overflow-hidden block">
-              Đặt Lại Điểm Số
-            </span>
-          </Button>
+          {/* Overflow menu for destructive admin tools */}
+          <div className="relative" ref={menuRef}>
+            <Button
+              variant="white"
+              size="icon-sm"
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              title="Tùy chọn nâng cao"
+            >
+              <MoreVertical size={15} className="text-slate-600" />
+            </Button>
+
+            {menuOpen && (
+              <div className="absolute right-0 top-full mt-2 z-50 w-48 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 animate-mac-dropdown">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenResetModal();
+                  }}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer border-0 text-left"
+                >
+                  <RotateCcw size={13} />
+                  <span>Đặt lại điểm số</span>
+                </button>
+              </div>
+            )}
+          </div>
         </>
       }
     />

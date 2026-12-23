@@ -1,5 +1,5 @@
-import React from 'react';
-import { FolderOpen } from 'lucide-react';
+import React, { useState } from 'react';
+import { FolderOpen, PanelLeft } from 'lucide-react';
 import { api } from '../../api';
 import { showToast } from '../../components/Toast';
 import { useDocumentManager } from './hooks/useDocumentManager';
@@ -11,6 +11,7 @@ import { DocumentModals } from './components/DocumentModals';
 
 export default function DocumentManager() {
   const dm = useDocumentManager();
+  const [showFolderTree, setShowFolderTree] = useState(true);
 
   return (
     <div className="h-full w-full overflow-y-auto p-4 sm:p-6 bg-[#f1f5f9] text-slate-900 select-none font-sans">
@@ -45,8 +46,19 @@ export default function DocumentManager() {
         onDeleteBatch={dm.handleBatchDelete}
       />
 
-      <div className="flex flex-col md:flex-row gap-5 items-start">
-        <div className="w-full md:w-64 shrink-0 bg-white border-0 rounded-2xl p-3 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
+      <div className="flex flex-col lg:flex-row gap-5 items-start">
+        <div className="lg:hidden">
+          <button
+            type="button"
+            onClick={() => setShowFolderTree((v) => !v)}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white text-slate-700 text-xs font-bold shadow-2xs border-0 cursor-pointer"
+          >
+            <PanelLeft size={14} />
+            <span>{showFolderTree ? 'Ẩn cây thư mục' : 'Hiện cây thư mục'}</span>
+          </button>
+        </div>
+
+        <div className={`${showFolderTree ? 'block' : 'hidden lg:block'} w-full lg:w-64 shrink-0 bg-white border-0 rounded-2xl p-3 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]`}>
           <FolderTree
             folderTree={dm.folderTree}
             selectedFolderId={dm.selectedFolderId}

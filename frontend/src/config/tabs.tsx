@@ -31,22 +31,19 @@ const ResultsPage = lazy(TAB_MODULE_LOADERS['results']);
 const AssignmentsPage = lazy(TAB_MODULE_LOADERS['assignments']);
 const UsersRolesPage = lazy(TAB_MODULE_LOADERS['users-roles']);
 
-
 export interface TabDefinition {
   id: string;
   label: string;
   icon: LucideIcon | React.ComponentType<any>;
-  section: 'none' | 'main' | 'assessments' | 'resources' | 'finance' | 'analytics' | 'settings';
-  render: (props: {
-    isActive?: boolean;
-  }) => React.ReactNode;
+  section: 'none' | 'main' | 'assessments' | 'resources' | 'settings';
+  collapsibleGroup?: 'tools';
+  hiddenInSidebar?: boolean;
+  studentOnlyInSidebar?: boolean;
+  render: (props: { isActive?: boolean }) => React.ReactNode;
 }
 
-// Auto-detect environment:
-// 1. If VITE_APP_MODE is explicitly set, honor it.
-// 2. Otherwise auto-detect: if domain is not localhost/127.0.0.1 (e.g. remote web domain), default to Web mode.
-const isRunningOnWeb = typeof window !== 'undefined' && 
-  window.location.hostname !== 'localhost' && 
+const isRunningOnWeb = typeof window !== 'undefined' &&
+  window.location.hostname !== 'localhost' &&
   window.location.hostname !== '127.0.0.1' &&
   !window.location.hostname.startsWith('192.168.');
 
@@ -60,126 +57,130 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
     label: 'Bảng Điều Khiển',
     icon: LayoutDashboard,
     section: 'none',
-    render: () => <DashboardPage />
+    render: () => <DashboardPage />,
   },
   {
     id: 'students',
     label: 'Học Sinh',
     icon: Users,
     section: 'main',
-    render: () => <StudentsPage />
+    render: () => <StudentsPage />,
   },
   {
     id: 'classes',
     label: 'Lớp Học',
     icon: GraduationCap,
     section: 'main',
-    render: () => <ClassesPage />
+    render: () => <ClassesPage />,
   },
   {
     id: 'schedule',
     label: 'Lịch Học',
     icon: CalendarCheck,
     section: 'main',
-    render: () => <SchedulePage />
+    render: () => <SchedulePage />,
   },
   {
     id: 'teachers',
     label: 'Nhân Sự',
     icon: UserCheck,
     section: 'main',
-    render: () => <TeachersPage />
+    render: () => <TeachersPage />,
   },
   {
     id: 'courses',
     label: 'Khóa Học',
     icon: Briefcase,
     section: 'main',
-    render: () => <CoursesPage />
+    hiddenInSidebar: true,
+    render: () => <CoursesPage />,
   },
   {
-    id: 'kiemtra',
-    label: 'Kiểm Tra & Quiz',
-    icon: FileCheck,
+    id: 'assignments',
+    label: 'Bài Tập Về Nhà',
+    icon: ClipboardList,
     section: 'assessments',
-    render: () => <KiemTraPage />
+    render: () => <AssignmentsPage />,
   },
-  // --- Local Desktop Only Tabs (Soạn đề & Tài nguyên offline) ---
   ...(isLocalMode ? [
     {
       id: 'formatter',
       label: 'Trình Tạo Đề Thi',
       icon: FileCode,
       section: 'assessments' as const,
-      render: () => <TestFormatter />
+      render: () => <TestFormatter />,
     },
   ] : []),
   {
-    id: 'assignments',
-    label: 'Bài Tập Về Nhà',
-    icon: ClipboardList,
+    id: 'reports',
+    label: 'Báo Cáo Thống Kê',
+    icon: BarChart3,
     section: 'assessments',
-    render: () => <AssignmentsPage />
+    render: () => <ReportsPage />,
   },
   {
     id: 'results',
     label: 'Kết Quả Học Tập',
     icon: Award,
     section: 'assessments',
-    render: () => <ResultsPage />
+    studentOnlyInSidebar: true,
+    render: () => <ResultsPage />,
   },
-  // --- Local Resources Only Tabs ---
   ...(isLocalMode ? [
     {
       id: 'file-manager',
       label: 'Tài Liệu',
       icon: FolderOpen,
       section: 'resources' as const,
-      render: () => <DocumentManager />
+      render: () => <DocumentManager />,
     },
   ] : []),
+  {
+    id: 'canvas-board',
+    label: 'Whiteboard',
+    icon: WhiteboardIcon,
+    section: 'resources',
+    collapsibleGroup: 'tools',
+    render: (props) => <CanvasBoardPage isActive={props.isActive} />,
+  },
+  {
+    id: 'kiemtra',
+    label: 'Kiểm Tra & Quiz',
+    icon: FileCheck,
+    section: 'resources',
+    collapsibleGroup: 'tools',
+    render: () => <KiemTraPage />,
+  },
   {
     id: 'word-editor',
     label: 'Trình Soạn Thảo',
     icon: FileText,
     section: 'resources',
-    render: (props) => <WordEditorPage isActive={props.isActive} />
+    collapsibleGroup: 'tools',
+    render: (props) => <WordEditorPage isActive={props.isActive} />,
   },
   {
     id: 'grid-editor',
     label: 'Bảng Tính (Excel)',
     icon: FileSpreadsheet,
     section: 'resources',
-    render: (props) => <GridEditorPage isActive={props.isActive} />
+    collapsibleGroup: 'tools',
+    render: (props) => <GridEditorPage isActive={props.isActive} />,
   },
   {
     id: 'pdf-editor',
     label: 'PDF Editor',
     icon: PdfIcon,
     section: 'resources',
-    render: (props) => <PDFEditorPage isActive={props.isActive} />
-  },
-  {
-    id: 'canvas-board',
-    label: 'Whiteboard',
-    icon: WhiteboardIcon,
-    section: 'resources',
-    render: (props) => <CanvasBoardPage isActive={props.isActive} />
-  },
-
-  {
-    id: 'reports',
-    label: 'Báo Cáo Thống Kê',
-    icon: BarChart3,
-    section: 'main',
-    render: () => <ReportsPage />
+    collapsibleGroup: 'tools',
+    render: (props) => <PDFEditorPage isActive={props.isActive} />,
   },
   {
     id: 'users-roles',
     label: 'Quyền & Vai Trò',
     icon: UserCog,
     section: 'settings',
-    render: () => <UsersRolesPage />
+    render: () => <UsersRolesPage />,
   },
   ...(isLocalMode ? [
     {
@@ -187,14 +188,15 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
       label: 'UI Showcase',
       icon: Sparkles,
       section: 'settings' as const,
-      render: () => <UIShowcasePage />
-    }
+      hiddenInSidebar: true,
+      render: () => <UIShowcasePage />,
+    },
   ] : []),
   {
     id: 'settings',
     label: 'Cấu Hình Hệ Thống',
     icon: SettingsIcon,
     section: 'settings',
-    render: () => <Settings />
-  }
+    render: () => <Settings />,
+  },
 ];

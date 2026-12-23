@@ -29,27 +29,19 @@ export const DebugSettingsCard: React.FC = () => {
   };
 
   return (
-    <div className="bg-white dark:bg-[#141417] rounded-2xl p-6 flex flex-col gap-4 shadow-sm dark:shadow-none border border-slate-200 dark:border-[#27272a]">
-      {/* Header */}
-      <div className="flex justify-between items-center border-b border-slate-200 dark:border-white/10 pb-3">
-        <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-          <Activity size={15} className="text-emerald-500" />
-          Chế Độ Gỡ Lỗi & Giám Sát FPS (Debug Mode)
+    <div className="bg-white rounded-2xl p-5 flex flex-col gap-4 border-0 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
+      <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+        <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+          Giám Sát FPS (Debug)
         </h3>
         <span className={`text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full ${
-          debugFps
-            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-            : 'bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400'
+          debugFps ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
         }`}>
           {debugFps ? 'ĐANG BẬT' : 'ĐANG TẮT'}
         </span>
       </div>
 
-      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-        Khi kích hoạt, ứng dụng sẽ hiển thị huy hiệu đo tốc độ khung hình (FPS) thời gian thực ở góc trên màn hình để kiểm tra giật lag. Khung hình lý tưởng là 60 FPS (xanh lá), chuyển sang vàng (40-54 FPS) hoặc đỏ (&lt;40 FPS) nếu phát hiện sụt giảm hiệu năng.
-      </p>
-
-      <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 dark:bg-[#0c0f1a] border border-slate-200/70 dark:border-white/5">
+      <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border-0">
         <div className="flex items-center gap-2.5">
           <ShieldCheck size={16} className={debugFps ? 'text-emerald-500' : 'text-slate-400'} />
           <span className="text-xs font-bold text-slate-900 dark:text-white">

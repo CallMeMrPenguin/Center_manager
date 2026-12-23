@@ -1,17 +1,16 @@
 import { useEffect } from 'react';
 
-/**
- * Reads a query parameter from the current window URL
- */
+export function getCurrentTabPath(): string {
+  if (typeof window === 'undefined') return '';
+  return window.location.pathname.replace(/^\//, '').split('/')[0].trim();
+}
+
 export function getUrlParam(key: string): string | null {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
   return params.get(key);
 }
 
-/**
- * Returns all query parameters as a key-value record
- */
 export function getAllUrlParams(): Record<string, string> {
   if (typeof window === 'undefined') return {};
   const params = new URLSearchParams(window.location.search);
@@ -23,14 +22,16 @@ export function getAllUrlParams(): Record<string, string> {
 }
 
 /**
- * Updates URL query parameters and pathname without page reload
- * Dispatches a custom 'app-url-changed' event so all listeners re-render
+ * Updates URL query parameters without page reload.
+ * When `expectedTab` is provided, silently no-ops if another tab is currently active
+ * so hidden keep-alive tabs never leak query parameters across routes.
  */
 export function setUrlParams(
   updates: Record<string, string | number | null | undefined>,
-  options: { replace?: boolean; pathname?: string } = {}
+  options: { replace?: boolean; pathname?: string; expectedTab?: string } = {}
 ) {
   if (typeof window === 'undefined') return;
+  if (options.expectedTab && getCurrentTabPath() !== options.expectedTab) return;
 
   const currentSearch = new URLSearchParams(window.location.search);
 
@@ -62,11 +63,13 @@ export function setUrlParams(
 }
 
 /**
- * React hook to listen to browser Back/Forward (popstate) and internal 'app-url-changed' events
+ * Listens to popstate and app-url-changed events.
+ * When `expectedTab` is provided, ignores URL events belonging to other tabs.
  */
-export function useUrlSync(callback: () => void) {
+export function useUrlSync(callback: () => void, expectedTab?: string) {
   useEffect(() => {
     const handleSync = () => {
+      if (expectedTab && getCurrentTabPath() !== expectedTab) return;
       callback();
     };
 
@@ -77,5 +80,5 @@ export function useUrlSync(callback: () => void) {
       window.removeEventListener('popstate', handleSync);
       window.removeEventListener('app-url-changed', handleSync);
     };
-  }, [callback]);
+  }, [callback, expectedTab]);
 }

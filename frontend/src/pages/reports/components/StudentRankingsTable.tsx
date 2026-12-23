@@ -1,7 +1,5 @@
 import React, { useCallback } from 'react';
-import { GraduationCap } from 'lucide-react';
 import { DataTable } from '../../../components/DataTable';
-import { CustomSelect } from '../../../components/CustomSelect';
 import { exportRankingsExcel } from '../utils/exportRankingsExcel';
 import { exportRankingsVisual } from '../utils/exportRankingsVisual';
 import { DistributionScoreBin } from '../utils/distributionAnalytics';
@@ -44,12 +42,12 @@ export const StudentRankingsTable: React.FC<StudentRankingsTableProps> = React.m
     let visibleColumnIds = info?.visibleColumnIds;
     if (!visibleColumnIds || visibleColumnIds.length === 0) {
       try {
-        const layout = localStorage.getItem('dt_layout_reports-rankings-table');
+        const layout = localStorage.getItem('dt_layout_reports-rankings-table-v2');
         if (layout) {
           const parsed = JSON.parse(layout);
           const vis = parsed.visibility || {};
           const ord: string[] = parsed.order || [];
-          const defaultCols = ['stt', 'full_name', 'class_name', 'present_count', 'avg_vocab', 'avg_grammar', 'avg_homework', 'avg_mock_test', 'trend_sparkline', 'rankTier', 'overallAvg'];
+          const defaultCols = ['stt', 'full_name', 'class_name', 'present_count', 'avg_vocab', 'avg_grammar', 'avg_homework', 'avg_mock_test', 'trend_sparkline', 'overallAvg'];
           const baseOrder = ord.length ? ord : defaultCols;
           visibleColumnIds = baseOrder.filter((id) => vis[id] !== false && defaultCols.includes(id));
         }
@@ -95,27 +93,8 @@ export const StudentRankingsTable: React.FC<StudentRankingsTableProps> = React.m
     <div className={`bg-white border-0 rounded-2xl flex flex-col shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden mb-8 ${hasSelectedStudent ? 'animate-cascade-4' : 'animate-cascade-3'}`}>
       <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
         <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
-          Bảng Xếp Hạng
+          Bảng Xếp Hạng ({filteredRankings.length})
         </h3>
-
-        <div className="flex items-center gap-3">
-          <CustomSelect
-            value={selectedClassId}
-            onChange={(val) => {
-              setSelectedClassId(val);
-              setSelectedStudentId('');
-            }}
-            options={[
-              { value: '', label: 'Tất cả lớp học' },
-              ...classes.map((c) => ({
-                value: String(c.id),
-                label: c.class_name,
-              })),
-            ]}
-            icon={<GraduationCap size={15} className="text-blue-600" />}
-            className="w-44"
-          />
-        </div>
       </div>
 
       {/* Active Histogram Score Bin Filter Bar */}
@@ -138,7 +117,7 @@ export const StudentRankingsTable: React.FC<StudentRankingsTableProps> = React.m
       )}
 
       <DataTable
-        tableId="reports-rankings-table"
+        tableId="reports-rankings-table-v2"
         exportFilename="bang_xep_hang_hoc_sinh"
         data={filteredRankings}
         columns={rankingColumns}

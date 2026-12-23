@@ -31,15 +31,26 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
   const [apiReportData, setApiReportData] = useState<any>(null);
   const cacheRef = useRef<Map<string, any>>(new Map());
 
-  const cacheKey = `${selectedClassId}_${selectedStudentId || 'all'}`;
+  const selectedStudent = useMemo(() => {
+    if (!selectedStudentId) return null;
+    return studentRankings.find(s => String(s.student_id) === String(selectedStudentId)) || null;
+  }, [selectedStudentId, studentRankings]);
+
+  // Auto-resolve class from selected student when viewing "All Classes" so student drill-down never hits an empty wall
+  const effectiveClassId = useMemo(() => {
+    if (selectedClassId && selectedClassId !== 'all') return selectedClassId;
+    if (selectedStudent?.class_id) return String(selectedStudent.class_id);
+    return '';
+  }, [selectedClassId, selectedStudent]);
+
+  const cacheKey = `${effectiveClassId}_${selectedStudentId || 'all'}`;
 
   const fetchSkillData = useCallback(async (force = false) => {
-    if (!selectedClassId || selectedClassId === 'all') {
+    if (!effectiveClassId) {
       setApiReportData(null);
       return;
     }
 
-    // Check cache first for 0ms instantaneous display
     if (!force && cacheRef.current.has(cacheKey)) {
       setApiReportData(cacheRef.current.get(cacheKey));
       return;
@@ -47,7 +58,7 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
 
     setLoading(true);
     try {
-      const cid = parseInt(selectedClassId);
+      const cid = parseInt(effectiveClassId);
       const sid = selectedStudentId ? parseInt(selectedStudentId) : undefined;
       const res = await api.getSkillBreakdown(cid, sid);
       cacheRef.current.set(cacheKey, res);
@@ -57,28 +68,23 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [selectedClassId, selectedStudentId, cacheKey]);
+  }, [effectiveClassId, selectedStudentId, cacheKey]);
 
   useEffect(() => {
     fetchSkillData();
   }, [fetchSkillData]);
 
   const reportData = useMemo(() => {
-    if (!selectedClassId || selectedClassId === 'all') return null;
+    if (!effectiveClassId) return null;
     return apiReportData || (cacheRef.current.has(cacheKey) ? cacheRef.current.get(cacheKey) : null);
-  }, [selectedClassId, apiReportData, cacheKey]);
-
-  const selectedStudent = useMemo(() => {
-    if (!selectedStudentId) return null;
-    return studentRankings.find(s => String(s.student_id) === String(selectedStudentId)) || null;
-  }, [selectedStudentId, studentRankings]);
+  }, [effectiveClassId, apiReportData, cacheKey]);
 
   const selectedClass = useMemo(() => {
-    if (!selectedClassId || selectedClassId === 'all') return null;
-    return classes.find(c => String(c.id) === String(selectedClassId)) || null;
-  }, [selectedClassId, classes]);
+    if (!effectiveClassId) return null;
+    return classes.find(c => String(c.id) === String(effectiveClassId)) || null;
+  }, [effectiveClassId, classes]);
 
-  if (loading && !reportData && selectedClassId && selectedClassId !== 'all') {
+  if (loading && !reportData && effectiveClassId) {
     return (
       <div className="py-24 text-center text-slate-500 dark:text-slate-400 text-xs font-bold flex flex-col items-center justify-center gap-3">
         <RefreshCw size={24} className="text-indigo-500 dark:text-indigo-400 animate-spin" />
@@ -147,7 +153,7 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
           <StudentWeaknessDiagnosisCard
             sessionRecords={sessionRecords}
             studentRankings={studentRankings}
-            selectedClassId={selectedClassId}
+            selectedClassId={effectiveClassId}
             selectedStudentId={selectedStudentId}
             heatmapStudents={heatmapStudents}
             onSelectStudent={(sid) => {

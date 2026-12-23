@@ -1,274 +1,148 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { TAB_DEFINITIONS } from '../config/tabs';
-import { SECTIONS } from './Sidebar';
+import React, { useState, useMemo } from 'react';
+import { MoreHorizontal, X } from 'lucide-react';
+import { TAB_DEFINITIONS, TabDefinition } from '../config/tabs';
 import { isRealMobileDevice } from '../utils/deviceUtils';
 
 interface MobileBottomDockProps {
   activeTab: string;
   setActiveTab: (id: string) => void;
   orderedTabIds: string[];
+  isStudent?: boolean;
   onPrefetchTab?: (id: string) => void;
 }
 
-// Canonical tab order matching the desktop visual SECTIONS hierarchy
-export function getVisualTabOrder(orderedTabIds: string[]): string[] {
-  const result: string[] = [];
-  SECTIONS.forEach((section) => {
-    orderedTabIds.forEach((tabId) => {
-      const item = TAB_DEFINITIONS.find((t) => t.id === tabId);
-      if (item && item.section === section.id && !result.includes(tabId)) {
-        result.push(tabId);
-      }
-    });
-  });
-  // Append any remaining tabs
-  orderedTabIds.forEach((tabId) => {
-    if (!result.includes(tabId)) {
-      result.push(tabId);
-    }
-  });
-  return result;
-}
+const PRIMARY_MOBILE_TAB_IDS = ['dashboard', 'classes', 'schedule', 'students'];
 
 export const MobileBottomDock: React.FC<MobileBottomDockProps> = ({
   activeTab,
   setActiveTab,
   orderedTabIds,
+  isStudent = false,
   onPrefetchTab,
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [isIdle, setIsIdle] = useState(false);
-  const idleTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const rafIdRef = useRef<number | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
 
-  // Track the tab currently closest to screen center in real time as user scrolls
-  const [scrolledCenterTabId, setScrolledCenterTabId] = useState<string>(activeTab);
-  const scrollSettleTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const isProgrammaticScrollRef = useRef<boolean>(false);
-  const programmaticTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const [isUserDragging, setIsUserDragging] = useState<boolean>(false);
-  const isUserDraggingRef = useRef<boolean>(false);
-
-  // Reorder tabs to strictly match desktop visual SECTIONS order
-  const canonicalTabs = useMemo(() => {
-    const sortedIds = getVisualTabOrder(orderedTabIds);
-    return sortedIds
+  const visibleDefs = useMemo(() => {
+    return orderedTabIds
       .map((id) => TAB_DEFINITIONS.find((t) => t.id === id))
-      .filter(Boolean) as typeof TAB_DEFINITIONS;
-  }, [orderedTabIds]);
+      .filter((t): t is TabDefinition => {
+        if (!t) return false;
+        if (t.hiddenInSidebar) return false;
+        if (t.studentOnlyInSidebar && !isStudent) return false;
+        return true;
+      });
+  }, [orderedTabIds, isStudent]);
 
-  const activeIndex = canonicalTabs.findIndex((t) => t.id === activeTab);
-  const activeTabObj = canonicalTabs[activeIndex] || TAB_DEFINITIONS.find((t) => t.id === activeTab);
-
-  // When not manually dragging, displayedTab is ALWAYS activeTab to prevent any flickering or jumping
-  const displayedTab = isUserDragging
-    ? canonicalTabs.find((t) => t.id === scrolledCenterTabId) || activeTabObj
-    : activeTabObj;
-
-  // Keep scrolled center in sync when activeTab changes from outside
-  useEffect(() => {
-    setScrolledCenterTabId(activeTab);
-  }, [activeTab]);
-
-  // Idle timer management (dims to translucent and shrinks dock when inactive for 2.5s)
-  const resetIdleTimer = useCallback(() => {
-    setIsIdle(false);
-    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
-    idleTimerRef.current = setTimeout(() => {
-      setIsIdle(true);
-    }, 2500);
-  }, []);
-
-  useEffect(() => {
-    resetIdleTimer();
-    return () => {
-      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
-      if (scrollSettleTimerRef.current) clearTimeout(scrollSettleTimerRef.current);
-      if (programmaticTimerRef.current) clearTimeout(programmaticTimerRef.current);
-      if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
-    };
-  }, [resetIdleTimer]);
-
-  // Center the active tab icon smoothly in the scroll view
-  const centerTab = useCallback((tabId: string, smooth = true) => {
-    if (!containerRef.current) return;
-    const btn = containerRef.current.querySelector<HTMLButtonElement>(`[data-dock-tab="${tabId}"]`);
-    if (btn) {
-      isProgrammaticScrollRef.current = true;
-      if (programmaticTimerRef.current) clearTimeout(programmaticTimerRef.current);
-      programmaticTimerRef.current = setTimeout(() => {
-        isProgrammaticScrollRef.current = false;
-      }, 600);
-
-      btn.scrollIntoView({
-        behavior: smooth ? 'smooth' : 'auto',
-        inline: 'center',
-        block: 'nearest',
+  const primaryTabs = useMemo(() => {
+    if (visibleDefs.length <= 4) return visibleDefs;
+    const picked = PRIMARY_MOBILE_TAB_IDS
+      .map((id) => visibleDefs.find((t) => t.id === id))
+      .filter((t): t is TabDefinition => Boolean(t));
+    if (picked.length < 4) {
+      visibleDefs.forEach((t) => {
+        if (picked.length < 4 && !picked.some((p) => p.id === t.id)) {
+          picked.push(t);
+        }
       });
     }
-  }, []);
+    return picked;
+  }, [visibleDefs]);
 
-  // When activeTab changes, auto-center it
-  useEffect(() => {
-    centerTab(activeTab, true);
-  }, [activeTab, centerTab]);
-
-  // Find the tab closest to center in real time during user manual scroll
-  const findClosestTabToCenter = useCallback(() => {
-    if (!containerRef.current) return;
-    const containerRect = containerRef.current.getBoundingClientRect();
-    const centerX = containerRect.left + containerRect.width / 2;
-    const buttons = Array.from(
-      containerRef.current.querySelectorAll<HTMLButtonElement>('[data-dock-tab]')
-    );
-
-    let closestId: string | null = null;
-    let minDistance = Infinity;
-
-    for (let i = 0; i < buttons.length; i++) {
-      const btn = buttons[i];
-      const rect = btn.getBoundingClientRect();
-      const btnCenter = rect.left + rect.width / 2;
-      const dist = Math.abs(btnCenter - centerX);
-      if (dist < minDistance) {
-        minDistance = dist;
-        closestId = btn.getAttribute('data-dock-tab');
-      }
-    }
-
-    if (closestId && closestId !== scrolledCenterTabId) {
-      setScrolledCenterTabId(closestId);
-    }
-  }, [scrolledCenterTabId]);
-
-  // Scroll listener: only updates preview when the user is ACTUALLY dragging with touch
-  const handleScroll = useCallback(() => {
-    resetIdleTimer();
-    if (isProgrammaticScrollRef.current || !isUserDraggingRef.current) {
-      return;
-    }
-
-    if (rafIdRef.current) cancelAnimationFrame(rafIdRef.current);
-    rafIdRef.current = requestAnimationFrame(() => {
-      findClosestTabToCenter();
-    });
-
-    if (scrollSettleTimerRef.current) clearTimeout(scrollSettleTimerRef.current);
-    scrollSettleTimerRef.current = setTimeout(() => {
-      setScrolledCenterTabId(activeTab);
-      centerTab(activeTab, true);
-    }, 1200);
-  }, [activeTab, centerTab, findClosestTabToCenter, resetIdleTimer]);
-
+  const overflowTabs = useMemo(() => {
+    const primaryIds = new Set(primaryTabs.map((t) => t.id));
+    return visibleDefs.filter((t) => !primaryIds.has(t.id));
+  }, [visibleDefs, primaryTabs]);
 
   if (!isRealMobileDevice()) return null;
 
+  const isOverflowActive = overflowTabs.some((t) => t.id === activeTab);
+
   return (
-    <div
-      className="fixed bottom-2 inset-x-0 z-40 flex flex-col items-center pointer-events-none md:hidden select-none"
-      onTouchStart={resetIdleTimer}
-      onTouchMove={resetIdleTimer}
-      onPointerDown={resetIdleTimer}
-      onMouseEnter={resetIdleTimer}
-    >
-      {/* Floating Active Tab Label Pill: Updates LIVE as user scrolls */}
-      {displayedTab && (
+    <>
+      {moreOpen && (
         <div
-          className={`pointer-events-none mb-1 px-3 py-0.5 rounded-full bg-white/95 dark:bg-[#0c0f1e]/95 text-slate-800 dark:text-white font-black text-[11px] shadow-md border-0 transition-all duration-200 ease-out ${
-            isIdle
-              ? 'opacity-0 -translate-y-1 scale-90'
-              : 'opacity-100 translate-y-0 scale-100'
-          }`}
+          className="fixed inset-0 z-50 bg-slate-900/50 flex items-end md:hidden"
+          onClick={() => setMoreOpen(false)}
         >
-          <span>{displayedTab.label}</span>
+          <div
+            className="w-full bg-white rounded-t-2xl p-4 pb-6 shadow-2xl space-y-3 max-h-[70vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <span className="text-xs font-black uppercase tracking-wider text-slate-700">
+                Thêm tính năng
+              </span>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                className="p-1.5 rounded-lg bg-slate-100 text-slate-600 border-0 cursor-pointer"
+                aria-label="Đóng"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {overflowTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isSelected = tab.id === activeTab;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      setMoreOpen(false);
+                    }}
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer border-0 text-left ${
+                      isSelected
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-50 text-slate-800 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Icon size={16} className={isSelected ? 'text-white shrink-0' : 'text-slate-500 shrink-0'} />
+                    <span className="truncate">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 
-      {/* Fisheye Dock Carousel Row (With Invisible Touch Buffer Zone to Prevent Browser Tab-Switch Swipes) */}
-      <div className="w-full relative pointer-events-auto py-2 touch-pan-x">
-        {/* Invisible Touch Shield Backdrop: Absorbs accidental edge swipes */}
-        <div
-          className="absolute inset-0 -top-3 -bottom-2 pointer-events-auto touch-pan-x"
-          onTouchStart={(e) => e.stopPropagation()}
-          onTouchMove={(e) => e.stopPropagation()}
-        />
+      <nav className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around select-none">
+        {primaryTabs.map((tab) => {
+          const Icon = tab.icon;
+          const isSelected = tab.id === activeTab;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onTouchStart={() => onPrefetchTab?.(tab.id)}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl min-w-[60px] transition cursor-pointer border-0 ${
+                isSelected ? 'text-blue-600 bg-blue-50 font-black' : 'text-slate-600 font-bold'
+              }`}
+            >
+              <Icon size={18} strokeWidth={isSelected ? 2.4 : 2} />
+              <span className="text-[10px] leading-tight truncate max-w-[68px]">{tab.label}</span>
+            </button>
+          );
+        })}
 
-        <div
-          ref={containerRef}
-          onScroll={handleScroll}
-          onTouchStart={(e) => {
-            e.stopPropagation();
-            resetIdleTimer();
-            isUserDraggingRef.current = true;
-            setIsUserDragging(true);
-          }}
-          onTouchMove={(e) => {
-            e.stopPropagation();
-            resetIdleTimer();
-          }}
-          onTouchEnd={() => {
-            setTimeout(() => {
-              isUserDraggingRef.current = false;
-              setIsUserDragging(false);
-            }, 400);
-          }}
-          onTouchCancel={() => {
-            isUserDraggingRef.current = false;
-            setIsUserDragging(false);
-          }}
-          className={`relative z-10 w-full max-w-full overflow-x-auto no-scrollbar scroll-smooth flex items-center py-2 px-[calc(50vw-22px)] gap-3.5 snap-x snap-mandatory pointer-events-auto bg-transparent transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
-            isIdle
-              ? 'opacity-35 scale-90 translate-y-1'
-              : 'opacity-100 scale-100 translate-y-0'
-          }`}
-          style={{ overscrollBehaviorX: 'contain', overscrollBehaviorY: 'contain', touchAction: 'pan-x' }}
-        >
-          {canonicalTabs.map((tab) => {
-            const Icon = tab.icon;
-            const isSelected = tab.id === activeTab;
-            const isCenterPreview = !isSelected && tab.id === scrolledCenterTabId;
-
-            let transformClasses = 'scale-95 opacity-80 translate-y-0';
-            if (isSelected) {
-              transformClasses = 'scale-120 opacity-100 z-20 translate-y-0';
-            } else if (isCenterPreview) {
-              transformClasses = 'scale-100 opacity-95 z-10 -translate-y-2';
-            }
-
-            return (
-              <button
-                key={tab.id}
-                data-dock-tab={tab.id}
-                type="button"
-                onTouchStart={() => onPrefetchTab?.(tab.id)}
-                onMouseEnter={() => onPrefetchTab?.(tab.id)}
-                onClick={() => {
-                  if (scrollSettleTimerRef.current) clearTimeout(scrollSettleTimerRef.current);
-                  isUserDraggingRef.current = false;
-                  setIsUserDragging(false);
-                  resetIdleTimer();
-                  setActiveTab(tab.id);
-                  setScrolledCenterTabId(tab.id);
-                  centerTab(tab.id, true);
-                }}
-                className={`relative snap-center shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition-all duration-200 ease-out cursor-pointer active:scale-95 border-0 before:absolute before:-inset-3 before:content-[''] before:rounded-full before:z-0 touch-manipulation ${transformClasses} ${
-                  isSelected
-                    ? 'bg-blue-600 text-white shadow-xl shadow-blue-600/35 font-bold'
-                    : 'bg-white/95 dark:bg-[#141724]/95 text-slate-700 dark:text-slate-300 shadow-md shadow-black/15 hover:text-blue-600 dark:hover:text-white'
-                }`}
-                title={tab.label}
-                aria-label={tab.label}
-              >
-                <Icon
-                  size={isSelected ? 20 : 18}
-                  strokeWidth={isSelected ? 2.5 : 2}
-                  className="shrink-0 transition-transform duration-200 relative z-10 pointer-events-none"
-                />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
+        {overflowTabs.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl min-w-[60px] transition cursor-pointer border-0 ${
+              isOverflowActive || moreOpen ? 'text-blue-600 bg-blue-50 font-black' : 'text-slate-600 font-bold'
+            }`}
+          >
+            <MoreHorizontal size={18} />
+            <span className="text-[10px] leading-tight">Thêm</span>
+          </button>
+        )}
+      </nav>
+    </>
   );
 };

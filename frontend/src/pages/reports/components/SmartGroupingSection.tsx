@@ -172,8 +172,8 @@ export const SmartGroupingSection: React.FC<SmartGroupingSectionProps> = ({
         </div>
       </div>
 
-      {/* 5 Group Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
+      {/* Responsive 2-3 column grid so student names & metrics never collide */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {smartGroups.map(g => (
           <GroupCardItem
             key={g.id}

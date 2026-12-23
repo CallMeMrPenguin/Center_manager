@@ -22,7 +22,7 @@ export default function KiemTraPage() {
 
   const handleSetStep = useCallback((newStep: 'import' | 'settings' | 'running' | 'results') => {
     setStep(newStep);
-    setUrlParams({ step: newStep });
+    setUrlParams({ step: newStep }, { expectedTab: 'kiemtra' });
   }, []);
 
   useUrlSync(() => {
@@ -30,7 +30,7 @@ export default function KiemTraPage() {
     if (s === 'settings' || s === 'running' || s === 'results' || s === 'import') {
       setStep(s);
     }
-  });
+  }, 'kiemtra');
   const [loading, setLoading] = useState(false);
   const [testData, setTestData] = useState<TestData | null>(null);
 

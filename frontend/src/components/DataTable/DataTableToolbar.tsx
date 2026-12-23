@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Search, X, Zap } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Table } from '@tanstack/react-table';
 import { ExportDropdown } from './ExportDropdown';
@@ -113,11 +113,6 @@ export function DataTableToolbar<TData>({
                   : 'bg-slate-50 dark:bg-[#1c1c21] border border-slate-200 dark:border-white/10 shadow-2xs'
               } text-slate-900 dark:text-white text-xs rounded-xl pl-8 pr-8 py-1.5 focus:outline-none focus:border-[#2563eb] focus:bg-white focus:ring-2 focus:ring-[#2563eb]/25 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-semibold transition`}
             />
-            {!globalFilter && !searchFocused && (
-              <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 rounded pointer-events-none select-none">
-                /
-              </span>
-            )}
             <AnimatePresence>
               {globalFilter && (
                 <motion.button
@@ -150,14 +145,6 @@ export function DataTableToolbar<TData>({
             >
               <X size={10} />
             </button>
-          </div>
-        )}
-
-        {/* Virtualizer badge */}
-        {useVirt && !loading && (
-          <div className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500/10 border-0 shadow-2xs text-amber-500 dark:text-amber-300 text-[10px] font-bold">
-            <Zap size={10} />
-            <span>Virtual</span>
           </div>
         )}
 

@@ -1,4 +1,4 @@
-import React, { memo, Suspense } from 'react';
+import React, { Suspense } from 'react';
 import { TabDefinition } from '../../config/tabs';
 
 export interface TabWrapperProps {
@@ -7,37 +7,29 @@ export interface TabWrapperProps {
 }
 
 /**
- * High-performance tab container with strict background render isolation.
- * Inactive tabs are hidden with display: none and completely skip React re-renders,
- * eliminating all background CPU/GPU overhead while preserving 100% of the session state.
+ * Tab container preserving state across visits without trapping React.lazy Suspense
+ * inside a custom memo bailout during initial chunk hydration.
  */
-export const TabWrapper = memo(
-  function TabWrapper({
-    tab,
-    isActive,
-  }: TabWrapperProps) {
-    return (
-      <div
-        className={`h-full w-full ${isActive && tab.id !== 'canvas-board' && tab.id !== 'whiteboard' ? 'animate-tab-enter' : ''} ${!isActive ? 'hidden' : ''}`}
-        style={!isActive ? { display: 'none' } : undefined}
+export const TabWrapper: React.FC<TabWrapperProps> = ({ tab, isActive }) => {
+  return (
+    <div
+      className={`h-full w-full ${
+        isActive && tab.id !== 'canvas-board' && tab.id !== 'whiteboard' ? 'animate-tab-enter' : ''
+      } ${!isActive ? 'hidden' : ''}`}
+      style={!isActive ? { display: 'none' } : undefined}
+      aria-hidden={!isActive}
+    >
+      <Suspense
+        fallback={
+          <div className="flex h-full w-full items-center justify-center bg-transparent">
+            <div className="w-7 h-7 rounded-full border-2 border-slate-300 border-t-blue-600 animate-spin" />
+          </div>
+        }
       >
-        <Suspense
-          fallback={
-            <div className="flex h-full w-full items-center justify-center bg-transparent">
-              <div className="w-7 h-7 rounded-full border-2 border-slate-300 border-t-blue-600 animate-spin" />
-            </div>
-          }
-        >
-          {tab.render({ isActive })}
-        </Suspense>
-      </div>
-    );
-  },
-  (prev, next) => {
-    // Zero-CPU optimization: If the tab is inactive in both previous and next render, skip re-render completely!
-    if (!prev.isActive && !next.isActive) return true;
-    return prev.isActive === next.isActive && prev.tab.id === next.tab.id;
-  }
-);
+        {tab.render({ isActive })}
+      </Suspense>
+    </div>
+  );
+};
 
 export default TabWrapper;

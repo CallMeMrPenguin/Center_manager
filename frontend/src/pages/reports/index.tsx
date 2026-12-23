@@ -68,7 +68,7 @@ export const ReportsPage: React.FC = () => {
 
   const handleTabChange = (tab: 'overview' | 'deep' | 'skills' | 'benchmark') => {
     setActiveReportTab(tab);
-    setUrlParams({ tab });
+    setUrlParams({ tab }, { expectedTab: 'reports' });
   };
 
   useUrlSync(() => {
@@ -76,7 +76,7 @@ export const ReportsPage: React.FC = () => {
     if (tab === 'deep' || tab === 'skills' || tab === 'benchmark' || tab === 'overview') {
       setActiveReportTab(tab);
     }
-  });
+  }, 'reports');
 
   const academicYears = useMemo(() => generateAcademicYears(sessionRecords), [sessionRecords]);
 

@@ -77,10 +77,12 @@ export const ClassDetailHeader: React.FC<ClassDetailHeaderProps> = ({
               <span>GV: {selectedClass.teacher_name || 'Chưa phân công'}</span>
             </span>
 
-            <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-              <MapPin size={12} className="text-amber-500 dark:text-amber-400 shrink-0" />
-              <span>Phòng: {selectedClass.room || 'Chưa xếp phòng'}</span>
-            </span>
+            {selectedClass.room && (
+              <span className="flex items-center gap-1 text-slate-500">
+                <MapPin size={12} className="text-amber-500 shrink-0" />
+                <span>Phòng: {selectedClass.room}</span>
+              </span>
+            )}
 
             {selectedClass.notes && (
               <span className="flex items-center gap-1 text-slate-400 dark:text-slate-500 italic max-w-xs truncate" title={selectedClass.notes}>
@@ -109,12 +111,10 @@ export const ClassDetailHeader: React.FC<ClassDetailHeaderProps> = ({
                 type="button"
                 onClick={onDeleteAttendanceDate}
                 leftIcon={<Trash2 size={13} className="shrink-0" />}
-                className="group"
+                className="shrink-0"
                 title={`Xóa buổi học và điểm danh ngày ${attendanceDate}`}
               >
-                <span className="max-w-0 opacity-0 group-hover:max-w-[130px] group-hover:opacity-100 transition-all duration-200 ease-in-out whitespace-nowrap overflow-hidden block">
-                  Xóa Buổi Này
-                </span>
+                Xóa Buổi
               </Button>
             )}
           </div>

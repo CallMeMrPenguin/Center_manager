@@ -113,7 +113,7 @@ export const TodaySessionsList: React.FC<TodaySessionsListProps> = ({
                     </div>
                     <div className="flex items-center gap-3 text-[11px] text-slate-500 font-semibold mt-0.5 flex-wrap">
                       <span>GV: {sess.teacher_name}</span>
-                      <span>Phòng: {sess.room}</span>
+                      {sess.room && sess.room !== 'Chưa xếp phòng' && <span>Phòng: {sess.room}</span>}
                       <span>{sess.duration} phút</span>
                     </div>
                   </div>

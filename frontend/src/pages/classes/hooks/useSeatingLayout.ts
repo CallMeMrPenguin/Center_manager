@@ -25,7 +25,7 @@ export function useSeatingLayout(
   const [mixingGA, setMixingGA] = useState(false);
   const [gradingPairsModal, setGradingPairsModal] = useState(false);
   const [gradingPairs, setGradingPairs] = useState<GradingPair[]>([]);
-  const [showUnassignedPanel, setShowUnassignedPanel] = useState(true);
+  const [showUnassignedPanel, setShowUnassignedPanel] = useState(false);
 
   const initEmptySeating = useCallback((cols: number, desks: number, studentsList: EnrolledStudent[]) => {
     const layout: SeatingCol[] = [];

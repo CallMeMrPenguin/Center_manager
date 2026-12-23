@@ -111,7 +111,7 @@ export default function ClassesPage() {
     setTestConfigModalOpen(true);
   }, [flushSaveAttendance]);
 
-  // Sync state from URL (Browser Back/Forward or direct links)
+  // Sync state from URL (only when /classes is active)
   const syncFromUrl = useCallback(() => {
     const urlClassId = getUrlParam('id') || getUrlParam('classId');
     const urlTab = getUrlParam('tab') || getUrlParam('subtab');
@@ -130,12 +130,12 @@ export default function ClassesPage() {
     }
   }, [classes, selectedClass, setSelectedClass]);
 
-  useUrlSync(syncFromUrl);
+  useUrlSync(syncFromUrl, 'classes');
 
   // Auto-restore or navigate to selected class on initial mount or event
   useEffect(() => {
     const urlClassId = getUrlParam('id') || getUrlParam('classId');
-    if (urlClassId && classes.length > 0) {
+    if (urlClassId && classes.length > 0 && window.location.pathname === '/classes') {
       const found = classes.find((c) => String(c.id) === urlClassId);
       if (found) {
         setSelectedClass(found);
@@ -149,18 +149,18 @@ export default function ClassesPage() {
         const found = classes.find((c) => c.id === Number(cid));
         if (found) {
           setSelectedClass(found);
-          setUrlParams({ id: String(found.id), tab: activeSubTab });
+          setUrlParams({ id: String(found.id), tab: activeSubTab }, { expectedTab: 'classes' });
         }
       }
     };
     window.addEventListener('navigate-to-class', handleNavigate);
 
     const storedClassId = sessionStorage.getItem('center_manager_last_class_id');
-    if (storedClassId && !selectedClass && classes.length > 0) {
+    if (storedClassId && !selectedClass && classes.length > 0 && window.location.pathname === '/classes') {
       const found = classes.find((c) => String(c.id) === storedClassId);
       if (found) {
         setSelectedClass(found);
-        setUrlParams({ id: String(found.id), tab: activeSubTab }, { replace: true });
+        setUrlParams({ id: String(found.id), tab: activeSubTab }, { replace: true, expectedTab: 'classes' });
       }
     }
     return () => window.removeEventListener('navigate-to-class', handleNavigate);
@@ -169,10 +169,10 @@ export default function ClassesPage() {
   const handleSelectClass = (cls: ClassItem | null) => {
     if (cls) {
       sessionStorage.setItem('center_manager_last_class_id', String(cls.id));
-      setUrlParams({ id: String(cls.id), tab: activeSubTab });
+      setUrlParams({ id: String(cls.id), tab: activeSubTab }, { expectedTab: 'classes' });
     } else {
       sessionStorage.removeItem('center_manager_last_class_id');
-      setUrlParams({ id: null, tab: null });
+      setUrlParams({ id: null, tab: null }, { expectedTab: 'classes' });
     }
     setSelectedClass(cls);
   };
@@ -183,7 +183,7 @@ export default function ClassesPage() {
     }
     setActiveSubTab(tab);
     if (selectedClass) {
-      setUrlParams({ tab });
+      setUrlParams({ tab }, { expectedTab: 'classes' });
     }
   };
 

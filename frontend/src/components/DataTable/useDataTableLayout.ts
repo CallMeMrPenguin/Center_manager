@@ -126,16 +126,16 @@ export function useDataTableLayout<TData>({
   const handleResetColumnWidths = useCallback(() => {
     setColumnSizing({});
     setColumnOrder([]);
-    setColumnAlignments({});
-    const defaultVis: VisibilityState = {};
+    setColumnAlignments({ ...(initialColumnAlignments || {}) });
+    const defaultVis: VisibilityState = { ...initialColumnVisibility };
     columns.forEach((col: any) => {
       const id = col.id || col.accessorKey;
-      if (id) defaultVis[id] = true;
+      if (id && defaultVis[id] === undefined) defaultVis[id] = true;
     });
     setColumnVisibility(defaultVis);
     if (storageKey) localStorage.removeItem(storageKey);
     showToast('Đã đặt lại giao diện cột về mặc định', 'info');
-  }, [columns, storageKey]);
+  }, [columns, storageKey, initialColumnVisibility, initialColumnAlignments]);
 
   const handleAutoFitSingleColumn = useCallback(
     (colId: string) => {

@@ -20,21 +20,15 @@ import { FpsOverlay } from './components/FpsOverlay';
 import { isRealMobileDevice } from './utils/deviceUtils';
 
 function AppContent() {
-  // Auto-detect and reload on new deployment
   useAutoDeploymentRefresh();
 
-  // Persistent Login session (auto-restores user on refresh / app reopening)
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => getCurrentUser());
-
-  // Background data cache warmup for 0ms instant tab switching
   useWarmupDataCache(currentUser);
-  // Helper to parse current URL path into valid tabId
+
   const getInitialTab = (): string => {
     const user = getCurrentUser();
     const isStudent = user?.role === 'student';
-    // 1. Check path first (/students -> students)
     const rawPath = window.location.pathname.replace(/^\//, '').split('/')[0].trim();
-    // 2. Check legacy hash fallback if someone opens old bookmark (/#/students -> students)
     const rawHash = window.location.hash.replace(/^#\/?/, '').trim();
     const candidate = rawPath || rawHash;
 
@@ -48,17 +42,21 @@ function AppContent() {
   };
 
   const [activeTab, setActiveTab] = useState<string>(() => getInitialTab());
-
-  // Track visited tabs to mount on-demand and keep alive for 0ms instant tab switching
-  const [visitedTabIds, setVisitedTabIds] = useState<Set<string>>(() => {
-    return new Set([getInitialTab()]);
-  });
-
+  const [visitedTabIds, setVisitedTabIds] = useState<Set<string>>(() => new Set([getInitialTab()]));
   const [navIndicator, setNavIndicator] = useState<'back' | 'forward' | null>(null);
   const historyIndexRef = useRef<number>(0);
   const navTimerRef = useRef<any>(null);
 
-  // Keep URL pathname in sync with browser navigation (Back/Forward buttons)
+  // Clean up initial root '/' or legacy hash URL once on mount
+  useEffect(() => {
+    const expectedPath = `/${activeTab}`;
+    if (window.location.pathname !== expectedPath || window.location.hash) {
+      const target = `${expectedPath}${window.location.search || ''}`;
+      window.history.replaceState({ tabId: activeTab, step: historyIndexRef.current }, '', target);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     const handlePopState = (e: PopStateEvent) => {
       const path = window.location.pathname.replace(/^\//, '').split('/')[0].trim();
@@ -66,7 +64,6 @@ function AppContent() {
       const newStep = e.state?.step ?? (prevStep > 0 ? prevStep - 1 : 0);
       historyIndexRef.current = newStep;
 
-      // Trigger flush edge navigation indicator
       const direction: 'back' | 'forward' = newStep <= prevStep ? 'back' : 'forward';
       setNavIndicator(direction);
       if (navTimerRef.current) clearTimeout(navTimerRef.current);
@@ -77,30 +74,23 @@ function AppContent() {
           return;
         }
         setActiveTab(path);
-        setVisitedTabIds((prev) => new Set([...prev, path]));
+        setVisitedTabIds((prev) => (prev.has(path) ? prev : new Set([...prev, path])));
       }
     };
     window.addEventListener('popstate', handlePopState);
-
-    // If on root '/' or using legacy '#', clean up URL to clean path without reload while preserving search params
-    const currentPath = window.location.pathname;
-    const expectedPath = `/${activeTab}`;
-    if (currentPath !== expectedPath || window.location.hash) {
-      const target = `${expectedPath}${window.location.search || ''}`;
-      window.history.replaceState({ tabId: activeTab, step: historyIndexRef.current }, '', target);
-    }
-
     return () => {
       window.removeEventListener('popstate', handlePopState);
       if (navTimerRef.current) clearTimeout(navTimerRef.current);
     };
-  }, [currentUser, activeTab]);
+  }, [currentUser]);
 
   const handleSelectTab = (tabId: string) => {
     const targetPath = `/${tabId}`;
-    if (window.location.pathname !== targetPath) {
+    // Always navigate to a clean tab path so query params never leak between tabs
+    if (window.location.pathname !== targetPath || window.location.search) {
       historyIndexRef.current += 1;
       window.history.pushState({ tabId, step: historyIndexRef.current }, '', targetPath);
+      window.dispatchEvent(new CustomEvent('app-url-changed', { detail: { newUrl: targetPath, pathname: targetPath, params: {} } }));
     }
     setActiveTab(tabId);
     setVisitedTabIds((prev) => {
@@ -110,6 +100,7 @@ function AppContent() {
       return next;
     });
   };
+
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
@@ -136,42 +127,6 @@ function AppContent() {
     });
   };
 
-  const [orderedTabIds, setOrderedTabIds] = useState<string[]>(() => {
-    const defaultIds = TAB_DEFINITIONS.map((t) => t.id);
-    const saved = localStorage.getItem('sidebar_menu_order_v2');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        const valid = parsed.filter((id: string) => defaultIds.includes(id));
-        const missing = defaultIds.filter((id) => !valid.includes(id));
-        return [...valid, ...missing];
-      } catch (e) {
-        console.error('Failed to parse sidebar order', e);
-      }
-    }
-    return defaultIds;
-  });
-
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-
-  const handleDragStart = (index: number) => {
-    setDraggedIndex(index);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-  };
-
-  const handleDrop = (targetIndex: number) => {
-    if (draggedIndex === null || draggedIndex === targetIndex) return;
-    const newIds = [...orderedTabIds];
-    const [draggedId] = newIds.splice(draggedIndex, 1);
-    newIds.splice(targetIndex, 0, draggedId);
-    setOrderedTabIds(newIds);
-    setDraggedIndex(null);
-    localStorage.setItem('sidebar_menu_order_v2', JSON.stringify(newIds));
-  };
-
   const handleLogout = () => {
     clearAuthUser();
     setCurrentUser(null);
@@ -181,7 +136,6 @@ function AppContent() {
     showToast('Đã đăng xuất tài khoản', 'success');
   };
 
-  // Auto-logout when session expires
   useEffect(() => {
     const handleExpired = () => {
       clearAuthUser();
@@ -211,13 +165,7 @@ function AppContent() {
   };
 
   const { isAdmin, isStudent, allowedTabIds } = useUserRolePermissions(currentUser);
-
-  const { prefetchTab } = useTabIdleWarmup({
-    currentUser,
-    allowedTabIds,
-    visitedTabIds,
-    setVisitedTabIds,
-  });
+  const { prefetchTab } = useTabIdleWarmup({ currentUser, allowedTabIds });
 
   useEffect(() => {
     const uname = currentUser?.username;
@@ -242,14 +190,12 @@ function AppContent() {
     return <LoginPage onLogin={handleLogin} />;
   }
 
-  const visibleTabIds = orderedTabIds.filter((id) => allowedTabIds.includes(id));
+  const visibleTabIds = TAB_DEFINITIONS.map((t) => t.id).filter((id) => allowedTabIds.includes(id));
   const visibleTabs = TAB_DEFINITIONS.filter((t) => allowedTabIds.includes(t.id));
-
   const isMobile = isRealMobileDevice();
 
   return (
-    <div className="relative flex flex-col h-full w-full bg-[#f1f5f9] dark:bg-[#09090b] text-slate-900 dark:text-slate-50 overflow-hidden font-sans select-none">
-      {/* Real-time FPS Debug Counter Overlay */}
+    <div className="relative flex flex-col h-full w-full bg-[#f1f5f9] text-slate-900 overflow-hidden font-sans select-none">
       <FpsOverlay />
 
       <AnimatePresence>
@@ -259,7 +205,7 @@ function AppContent() {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: navIndicator === 'back' ? -16 : 16, scale: 0.8 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className={`fixed ${navIndicator === 'back' ? 'left-3 md:left-68' : 'right-3 md:right-5'} top-1/2 -translate-y-1/2 z-[9999] flex items-center justify-center w-11 h-11 rounded-full bg-white/95 dark:bg-[#121626]/95 text-blue-600 dark:text-blue-400 shadow-2xl border border-slate-200/90 dark:border-white/10 ring-2 ring-blue-500/25 pointer-events-none`}
+            className={`fixed ${navIndicator === 'back' ? 'left-3 md:left-68' : 'right-3 md:right-5'} top-1/2 -translate-y-1/2 z-[9999] flex items-center justify-center w-11 h-11 rounded-full bg-white text-blue-600 shadow-lg border-0 pointer-events-none`}
             title={navIndicator === 'back' ? 'Quay lại tab trước' : 'Tiến tới tab sau'}
           >
             {navIndicator === 'back' ? <ChevronLeft size={24} strokeWidth={2.8} /> : <ChevronRight size={24} strokeWidth={2.8} />}
@@ -281,11 +227,6 @@ function AppContent() {
             activeTab={activeTab}
             setActiveTab={handleSelectTab}
             orderedTabIds={visibleTabIds}
-            handleDragStart={handleDragStart}
-            handleDragOver={handleDragOver}
-            handleDrop={handleDrop}
-            draggedIndex={draggedIndex}
-            setDraggedIndex={setDraggedIndex}
             profileOpen={profileOpen}
             setProfileOpen={setProfileOpen}
             profileRef={profileRef}
@@ -295,12 +236,10 @@ function AppContent() {
           />
         </div>
 
-        {/* MAIN BODY SKELETON */}
         <div className="flex-1 flex flex-col overflow-hidden bg-transparent w-full min-w-0">
-          <main className="flex-1 overflow-hidden bg-[#f1f5f9] dark:bg-[#09090b] relative w-full min-w-0 pb-0">
+          <main className="flex-1 overflow-hidden bg-[#f1f5f9] relative w-full min-w-0 pb-0">
             {visibleTabs.map((tab) => {
               if (!visitedTabIds.has(tab.id)) return null;
-
               return (
                 <TabWrapper
                   key={tab.id}
@@ -317,39 +256,9 @@ function AppContent() {
         activeTab={activeTab}
         setActiveTab={handleSelectTab}
         orderedTabIds={visibleTabIds}
+        isStudent={isStudent}
         onPrefetchTab={prefetchTab}
       />
-
-      <footer className={`${isMobile ? 'hidden md:flex' : 'flex'} h-7 sm:h-8 bg-white dark:bg-[#06070a] items-center justify-between px-3 sm:px-6 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 select-none shrink-0 font-semibold z-10 border-t border-slate-200 dark:border-white/[0.04]`}>
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block shrink-0" />
-          <span className="hidden sm:inline text-slate-500 dark:text-slate-400">Center Manager Desktop</span>
-        </div>
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <span className="text-slate-400 dark:text-slate-500">Đang đăng nhập:</span>
-          {(() => {
-            const roleLabel = isStudent ? 'Học sinh' : (currentUser.rawRole || (currentUser.role === 'admin' ? 'Quản trị viên' : 'Giáo viên'));
-            const isNameSameAsRole = (currentUser.name || '').trim().toLowerCase() === roleLabel.trim().toLowerCase();
-            const isAdmin = currentUser.role === 'admin' || currentUser.username === 'admin';
-
-            if (isAdmin || isNameSameAsRole) {
-              const adminName = currentUser.name && currentUser.name.toLowerCase() !== 'admin' ? currentUser.name : 'Quản Trị Viên';
-              return (
-                <strong className="text-indigo-600 dark:text-indigo-300 font-bold">{adminName}</strong>
-              );
-            }
-
-            return (
-              <>
-                <strong className="text-indigo-600 dark:text-indigo-300 font-bold">{currentUser.name || currentUser.username || 'Người dùng'}</strong>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full font-black ${isStudent ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'}`}>
-                  {roleLabel}
-                </span>
-              </>
-            );
-          })()}
-        </div>
-      </footer>
     </div>
   );
 }

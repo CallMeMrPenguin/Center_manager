@@ -202,11 +202,9 @@ export function ExportDropdown<TData>({
         onClick={() => setOpen((v) => !v)}
         leftIcon={<Download size={13} className="text-emerald-500 dark:text-emerald-400 shrink-0" />}
         title="Xuất dữ liệu"
-        className="group shrink-0"
+        className="shrink-0"
       >
-        <span className="max-w-0 opacity-0 group-hover:max-w-[80px] group-hover:opacity-100 xl:max-w-none xl:opacity-100 transition-all duration-200 ease-in-out whitespace-nowrap overflow-hidden inline-block">
-          Xuất
-        </span>
+        Xuất
       </Button>
 
       {open && (

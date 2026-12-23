@@ -294,11 +294,14 @@ export function TeachersPage() {
 
       <div className="flex-1 min-h-0">
         <DataTable<TeacherCM>
+          tableId="teachers-table-v2"
           data={teachers}
           columns={columns}
           loading={loading}
           enableRowSelection={true}
           enableRowExpansion={true}
+          initialColumnVisibility={{ account: false, dob: false }}
+          onRowDoubleClick={handleOpenEdit}
           renderSubComponent={({ row }) => (
             <TeacherDetailCard teacher={row.original} onEdit={() => handleOpenEdit(row.original)} />
           )}

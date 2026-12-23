@@ -1,11 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   MoreVertical,
-  SlidersHorizontal,
   ChevronLeft,
   ChevronRight,
-  AlignLeft,
-  AlignCenter,
   Maximize2,
   RotateCcw,
 } from 'lucide-react';
@@ -16,7 +13,7 @@ import { getColumnHeaderText } from './types';
 
 interface ColumnVisibilityDropdownProps<TData> {
   table: Table<TData>;
-  columnAlignments: Record<string, 'center' | 'left'>;
+  columnAlignments?: Record<string, 'center' | 'left'>;
   onToggleAlignment?: (colId: string) => void;
   onAutoFitColumnWidths?: () => void;
   onResetColumnWidths?: () => void;
@@ -25,14 +22,12 @@ interface ColumnVisibilityDropdownProps<TData> {
 
 export function ColumnVisibilityDropdown<TData>({
   table,
-  columnAlignments,
-  onToggleAlignment,
   onAutoFitColumnWidths,
   onResetColumnWidths,
   onMoveColumn,
 }: ColumnVisibilityDropdownProps<TData>) {
   const [open, setOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'visibility' | 'order' | 'align'>('visibility');
+  const [activeTab, setActiveTab] = useState<'visibility' | 'order'>('visibility');
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -60,44 +55,41 @@ export function ColumnVisibilityDropdown<TData>({
         size="icon-sm"
         type="button"
         onClick={() => setOpen((v) => !v)}
-        title={`Cài đặt cột (${visibleCount}/${allCols.length}): Hiện/ẩn, thứ tự, căn lề và độ rộng`}
+        title={`Cài đặt cột (${visibleCount}/${allCols.length})`}
       >
-        <MoreVertical size={15} className="text-slate-600 dark:text-slate-400 shrink-0" />
+        <MoreVertical size={15} className="text-slate-600 shrink-0" />
       </Button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 z-[60] w-72 bg-white dark:bg-[#181a20] rounded-2xl shadow-[0_16px_48px_rgba(15,23,42,0.22)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.95)] border border-slate-200 dark:border-white/10 p-3 space-y-2 animate-mac-dropdown">
-          {/* TAB SWITCHER */}
-          <SegmentedControl<'visibility' | 'order' | 'align'>
+        <div className="absolute right-0 top-full mt-2 z-[60] w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 space-y-2 animate-mac-dropdown">
+          <SegmentedControl<'visibility' | 'order'>
             value={activeTab}
             onChange={setActiveTab}
             options={[
               { value: 'visibility', label: 'Hiển Thị' },
               { value: 'order', label: 'Thứ Tự' },
-              { value: 'align', label: 'Căn Chỉnh' },
             ]}
             activeColor="bg-[#2563eb]"
             fit="fluid"
             size="xs"
           />
 
-          {/* TAB 1: VISIBILITY */}
           {activeTab === 'visibility' && (
             <div className="space-y-1">
-              <div className="text-[10px] font-black uppercase text-indigo-500 dark:text-indigo-400 tracking-wider border-b border-slate-200 dark:border-white/10 pb-1.5 mb-1 flex items-center justify-between">
+              <div className="text-[10px] font-black uppercase text-blue-600 tracking-wider border-b border-slate-100 pb-1.5 mb-1 flex items-center justify-between">
                 <span>Chọn cột hiển thị</span>
                 <div className="flex gap-1">
                   <button
                     type="button"
                     onClick={() => table.toggleAllColumnsVisible(true)}
-                    className="text-[9px] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 transition cursor-pointer"
+                    className="text-[10px] text-slate-600 hover:text-slate-900 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 transition cursor-pointer border-0"
                   >
                     Tất cả
                   </button>
                   <button
                     type="button"
                     onClick={() => table.toggleAllColumnsVisible(false)}
-                    className="text-[9px] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 transition cursor-pointer"
+                    className="text-[10px] text-slate-600 hover:text-slate-900 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 transition cursor-pointer border-0"
                   >
                     Ẩn hết
                   </button>
@@ -107,13 +99,13 @@ export function ColumnVisibilityDropdown<TData>({
                 {allCols.map((col) => (
                   <label
                     key={col.id}
-                    className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer hover:text-slate-900 dark:hover:text-white px-1.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-[#1c1c21] transition"
+                    className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer hover:text-slate-900 px-1.5 py-1 rounded-lg hover:bg-slate-100 transition"
                   >
                     <input
                       type="checkbox"
                       checked={col.getIsVisible()}
                       onChange={col.getToggleVisibilityHandler()}
-                      className="accent-indigo-500 rounded cursor-pointer w-3.5 h-3.5"
+                      className="accent-blue-600 rounded cursor-pointer w-3.5 h-3.5"
                     />
                     <span className="truncate">{getColumnHeaderText(col, table)}</span>
                   </label>
@@ -122,12 +114,10 @@ export function ColumnVisibilityDropdown<TData>({
             </div>
           )}
 
-          {/* TAB 2: COLUMN ORDER */}
           {activeTab === 'order' && (
             <div className="space-y-1">
-              <div className="text-[10px] font-black uppercase text-indigo-500 dark:text-indigo-400 tracking-wider border-b border-slate-200 dark:border-white/10 pb-1.5 mb-1 flex items-center justify-between">
+              <div className="text-[10px] font-black uppercase text-blue-600 tracking-wider border-b border-slate-100 pb-1.5 mb-1 flex items-center justify-between">
                 <span>Thứ tự các cột</span>
-                <span className="text-[9px] text-slate-500 dark:text-slate-400 font-normal">Kéo header hoặc bấm nút</span>
               </div>
               <div className="max-h-60 overflow-y-auto space-y-1 scrollbar-thin pr-1">
                 {allCols.map((col, idx) => {
@@ -137,13 +127,13 @@ export function ColumnVisibilityDropdown<TData>({
                   return (
                     <div
                       key={col.id}
-                      className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#18181b] border-0 shadow-2xs text-xs text-slate-800 dark:text-slate-200"
+                      className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-slate-50 border-0 text-xs text-slate-800"
                     >
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500 font-bold w-4">
+                        <span className="text-[10px] font-mono text-slate-400 font-bold w-4">
                           {idx + 1}.
                         </span>
-                        <span className="truncate font-semibold text-slate-800 dark:text-slate-200">
+                        <span className="truncate font-semibold text-slate-800">
                           {colName}
                         </span>
                       </div>
@@ -152,7 +142,7 @@ export function ColumnVisibilityDropdown<TData>({
                           type="button"
                           disabled={isFirst}
                           onClick={() => onMoveColumn?.(col.id, 'up')}
-                          className="p-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/15 text-slate-700 dark:text-slate-300 disabled:opacity-20 disabled:cursor-not-allowed transition cursor-pointer"
+                          className="p-1 rounded bg-white hover:bg-slate-200 text-slate-700 disabled:opacity-20 disabled:cursor-not-allowed transition cursor-pointer border-0"
                           title="Chuyển sang trái"
                         >
                           <ChevronLeft size={12} />
@@ -161,7 +151,7 @@ export function ColumnVisibilityDropdown<TData>({
                           type="button"
                           disabled={isLast}
                           onClick={() => onMoveColumn?.(col.id, 'down')}
-                          className="p-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/15 text-slate-700 dark:text-slate-300 disabled:opacity-20 disabled:cursor-not-allowed transition cursor-pointer"
+                          className="p-1 rounded bg-white hover:bg-slate-200 text-slate-700 disabled:opacity-20 disabled:cursor-not-allowed transition cursor-pointer border-0"
                           title="Chuyển sang phải"
                         >
                           <ChevronRight size={12} />
@@ -174,56 +164,7 @@ export function ColumnVisibilityDropdown<TData>({
             </div>
           )}
 
-          {/* TAB 3: ALIGNMENT */}
-          {activeTab === 'align' && (
-            <div className="space-y-1">
-              <div className="text-[10px] font-black uppercase text-indigo-500 dark:text-indigo-400 tracking-wider border-b border-slate-200 dark:border-white/10 pb-1.5 mb-1 flex items-center justify-between">
-                <span>Căn chỉnh lề nội dung</span>
-                <span className="text-[9px] text-slate-500 dark:text-slate-400 font-normal">Trái hoặc Giữa</span>
-              </div>
-              <div className="max-h-60 overflow-y-auto space-y-1 scrollbar-thin pr-1">
-                {allCols.map((col) => {
-                  const colName = getColumnHeaderText(col, table);
-                  const currentAlign = columnAlignments[col.id] || 'center';
-                  return (
-                    <div
-                      key={col.id}
-                      className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#18181b] border-0 shadow-2xs text-xs text-slate-800 dark:text-slate-200"
-                    >
-                      <span className="truncate font-semibold text-slate-800 dark:text-slate-200">
-                        {colName}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onToggleAlignment?.(col.id)}
-                        className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-black transition cursor-pointer ${
-                          currentAlign === 'center'
-                            ? 'bg-blue-600 text-white shadow-2xs'
-                            : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                        }`}
-                        title="Bấm để chuyển đổi giữa Căn giữa và Căn trái"
-                      >
-                        {currentAlign === 'center' ? (
-                          <>
-                            <AlignCenter size={11} />
-                            <span>Giữa</span>
-                          </>
-                        ) : (
-                          <>
-                            <AlignLeft size={11} />
-                            <span>Trái</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* AUTO-FIT & RESET BUTTONS */}
-          <div className="pt-2 border-t border-slate-200 dark:border-white/10 mt-1 space-y-1">
+          <div className="pt-2 border-t border-slate-100 mt-1 space-y-1">
             {onAutoFitColumnWidths && (
               <button
                 type="button"
@@ -231,11 +172,10 @@ export function ColumnVisibilityDropdown<TData>({
                   onAutoFitColumnWidths();
                   setOpen(false);
                 }}
-                className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 text-blue-600 dark:text-blue-300 border-0 shadow-2xs text-xs font-extrabold transition cursor-pointer"
-                title="Tự động căn chỉnh kích thước các cột theo nội dung"
+                className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border-0 text-xs font-extrabold transition cursor-pointer"
               >
                 <Maximize2 size={12} />
-                <span>Tự căn chỉnh kích thước cột</span>
+                <span>Tự căn chỉnh độ rộng</span>
               </button>
             )}
             {onResetColumnWidths && (
@@ -245,11 +185,10 @@ export function ColumnVisibilityDropdown<TData>({
                   onResetColumnWidths();
                   setOpen(false);
                 }}
-                className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border-0 shadow-2xs text-xs font-extrabold transition cursor-pointer"
-                title="Đặt lại độ rộng, thứ tự, căn chỉnh và hiển thị cột về mặc định"
+                className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border-0 text-xs font-extrabold transition cursor-pointer"
               >
                 <RotateCcw size={12} />
-                <span>Đặt lại giao diện cột</span>
+                <span>Đặt lại mặc định</span>
               </button>
             )}
           </div>

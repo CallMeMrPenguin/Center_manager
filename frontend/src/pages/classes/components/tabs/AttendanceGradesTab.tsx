@@ -57,7 +57,7 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
     let visibleColumnIds = info?.visibleColumnIds;
     if (!visibleColumnIds || visibleColumnIds.length === 0) {
       try {
-        const layout = localStorage.getItem('dt_layout_classes-attendance-table');
+        const layout = localStorage.getItem('dt_layout_classes-attendance-table-v2');
         if (layout) {
           const parsed = JSON.parse(layout);
           const vis = parsed.visibility || {};
@@ -152,9 +152,10 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
       {/* 3. DESKTOP ONLY: UNIFIED ATTENDANCE & GRADES DATATABLE */}
       <div className="hidden md:block bg-white dark:bg-[#0d1018] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
         <DataTable
-          tableId="classes-attendance-table"
+          tableId="classes-attendance-table-v2"
           data={attendanceRecords}
           columns={attendanceColumns}
+          initialColumnVisibility={{ homework_2: false, score_discrepancy: false }}
           onRowDoubleClick={(row) => {
             const enrolled = enrolledStudents.find((s) => s.id === row.student_id);
             onOpenStudentActionModal(
@@ -168,20 +169,18 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
           onExportPdf={handleExportPdf}
           onExportDocx={onExportDocx}
           toolbarRight={
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap">
               {onOpenTestConfigModal && (
                 <Button
                   variant="white"
                   size="sm"
                   type="button"
                   onClick={onOpenTestConfigModal}
-                  leftIcon={<Layers size={13} className="text-blue-500 dark:text-blue-400 shrink-0" />}
-                  className="group shrink-0"
-                  title="Cấu Hình Điểm (Check 1 & Check 2)"
+                  leftIcon={<Layers size={13} className="text-blue-600 shrink-0" />}
+                  className="shrink-0"
+                  title="Cấu hình đầu điểm Check 1 & Check 2"
                 >
-                  <span className="max-w-0 opacity-0 group-hover:max-w-[160px] group-hover:opacity-100 2xl:max-w-none 2xl:opacity-100 transition-all duration-200 ease-in-out whitespace-nowrap overflow-hidden inline-block">
-                    Cấu Hình Điểm
-                  </span>
+                  Cấu Hình Điểm
                 </Button>
               )}
 
@@ -191,27 +190,25 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
                   size="sm"
                   type="button"
                   onClick={onCircularSwap}
-                  leftIcon={<FileCheck2 size={13} className="text-purple-500 dark:text-purple-400 shrink-0" />}
-                  className="group shrink-0"
+                  leftIcon={<FileCheck2 size={13} className="text-purple-600 shrink-0" />}
+                  className="shrink-0"
                   title="Sơ đồ chấm bài giữa các học sinh"
                 >
-                  <span className="max-w-0 opacity-0 group-hover:max-w-[150px] group-hover:opacity-100 xl:max-w-none xl:opacity-100 transition-all duration-200 ease-in-out whitespace-nowrap overflow-hidden inline-block">
-                    Sơ Đồ Chấm Bài
-                  </span>
+                  Sơ Đồ Chấm
                 </Button>
               )}
 
               {autoSaveStatus === 'saving' && (
-                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[11px] font-bold shrink-0">
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-bold shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                  <span className="hidden sm:inline">Đang lưu...</span>
+                  <span>Đang lưu...</span>
                 </div>
               )}
 
               {autoSaveStatus === 'saved' && (
-                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold shrink-0">
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span className="hidden sm:inline">Đã tự động lưu</span>
+                  <span>Đã lưu</span>
                 </div>
               )}
 
@@ -223,12 +220,9 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
                   onClick={onSaveAttendance}
                   disabled={savingAttendance}
                   leftIcon={<Save size={13} className="shrink-0" />}
-                  className="group shrink-0"
-                  title="Lưu"
+                  className="shrink-0"
                 >
-                  <span className="max-w-0 opacity-0 group-hover:max-w-[140px] group-hover:opacity-100 lg:max-w-none lg:opacity-100 transition-all duration-200 ease-in-out whitespace-nowrap overflow-hidden inline-block">
-                    {savingAttendance ? 'Đang lưu...' : 'Lưu'}
-                  </span>
+                  {savingAttendance ? 'Đang lưu...' : 'Lưu'}
                 </Button>
               )}
             </div>

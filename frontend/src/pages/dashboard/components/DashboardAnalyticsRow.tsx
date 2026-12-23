@@ -59,7 +59,8 @@ export const DashboardAnalyticsRow: React.FC<DashboardAnalyticsRowProps> = ({
         {/* Interactive Bar Chart */}
         <div className="grid grid-cols-7 gap-2 items-end h-[142px] pt-4 px-1">
           {weeklyLoad.map((day, idx) => {
-            const heightPct = day.count > 0 ? Math.max(18, Math.round((day.count / maxDayCount) * 100)) : 6;
+            const scaleMax = Math.max(2, maxDayCount);
+            const heightPct = day.count > 0 ? Math.max(28, Math.round((day.count / scaleMax) * 100)) : 5;
             const isSelected = idx === (activeDay ? weeklyLoad.indexOf(activeDay) : -1);
             return (
               <button
@@ -75,12 +76,14 @@ export const DashboardAnalyticsRow: React.FC<DashboardAnalyticsRowProps> = ({
                       ? 'text-blue-600'
                       : isSelected
                       ? 'text-slate-900'
-                      : 'text-slate-400'
+                      : day.count > 0
+                      ? 'text-slate-600'
+                      : 'text-slate-300'
                   }`}
                 >
                   {day.count}
                 </span>
-                <div className="w-full max-w-[32px] h-[84px] flex items-end justify-center bg-slate-100/80 rounded-xl overflow-hidden p-0.5">
+                <div className="w-full max-w-[30px] h-[84px] flex items-end justify-center">
                   <div
                     style={{ height: `${heightPct}%` }}
                     className={`w-full rounded-lg transition-all duration-200 ${
@@ -90,7 +93,7 @@ export const DashboardAnalyticsRow: React.FC<DashboardAnalyticsRowProps> = ({
                         ? 'bg-blue-600'
                         : isSelected
                         ? 'bg-blue-400'
-                        : 'bg-slate-400/70 group-hover:bg-blue-400'
+                        : 'bg-slate-300 group-hover:bg-blue-400'
                     }`}
                   />
                 </div>
