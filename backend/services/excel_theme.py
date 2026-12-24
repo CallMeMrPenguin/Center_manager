@@ -1,0 +1,202 @@
+from typing import List, Dict, Any, Optional, Tuple
+import openpyxl
+from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
+from openpyxl.utils import get_column_letter
+
+FONT_NAME = "Segoe UI"
+
+COLORS = {
+    "ink": "0F172A",
+    "body": "1E293B",
+    "muted": "64748B",
+    "accent": "2563EB",
+    "header_bg": "F1F5F9",
+    "header_border": "CBD5E1",
+    "row_divider": "E2E8F0",
+    "zebra_bg": "F8FAFC",
+    "white": "FFFFFF",
+    "summary_bg": "F8FAFC",
+    "emerald_bg": "ECFDF5",
+    "emerald_text": "047857",
+    "blue_bg": "EFF6FF",
+    "blue_text": "1D4ED8",
+    "amber_bg": "FFFBEB",
+    "amber_text": "B45309",
+    "rose_bg": "FFF1F2",
+    "rose_text": "BE123C",
+    "slate_bg": "F1F5F9",
+    "slate_text": "475569",
+}
+
+
+def solid_fill(hex_color: str) -> PatternFill:
+    return PatternFill(start_color=hex_color, end_color=hex_color, fill_type="solid")
+
+
+def make_font(size: int = 10, bold: bool = False, color: str = COLORS["body"]) -> Font:
+    return Font(name=FONT_NAME, size=size, bold=bold, color=color)
+
+
+BOTTOM_HAIRLINE = Border(bottom=Side(style="thin", color=COLORS["row_divider"]))
+HEADER_BORDER = Border(
+    top=Side(style="thin", color=COLORS["header_border"]),
+    bottom=Side(style="medium", color=COLORS["header_border"]),
+)
+ACCENT_BOTTOM = Border(bottom=Side(style="medium", color=COLORS["accent"]))
+KPI_TOP = Border(top=Side(style="thin", color=COLORS["row_divider"]))
+KPI_BOTTOM = Border(bottom=Side(style="thin", color=COLORS["row_divider"]))
+
+
+def configure_minimal_sheet(ws, freeze_row: int):
+    ws.views.sheetView[0].showGridLines = False
+    ws.freeze_panes = f"A{freeze_row + 1}"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
+
+
+def write_title_banner(ws, title: str, subtitle: str, num_cols: int) -> int:
+    safe_cols = max(1, num_cols)
+    last_col = get_column_letter(safe_cols)
+
+    if safe_cols > 1:
+        ws.merge_cells(f"A1:{last_col}1")
+    c1 = ws["A1"]
+    c1.value = title
+    c1.font = make_font(15, True, COLORS["ink"])
+    c1.alignment = Alignment(horizontal="left", vertical="center")
+    ws.row_dimensions[1].height = 30
+
+    if safe_cols > 1:
+        ws.merge_cells(f"A2:{last_col}2")
+    c2 = ws["A2"]
+    c2.value = subtitle
+    c2.font = make_font(10, False, COLORS["muted"])
+    c2.alignment = Alignment(horizontal="left", vertical="center")
+    ws.row_dimensions[2].height = 20
+
+    for col in range(1, safe_cols + 1):
+        ws.cell(row=2, column=col).border = ACCENT_BOTTOM
+
+    ws.row_dimensions[3].height = 10
+    return 4
+
+
+def write_kpi_strip(ws, start_row: int, items: List[Dict[str, Any]], num_cols: int) -> int:
+    if not items:
+        return start_row
+    ws.row_dimensions[start_row].height = 18
+    ws.row_dimensions[start_row + 1].height = 24
+
+    span = max(1, num_cols // len(items))
+    for idx, item in enumerate(items):
+        c_start = idx * span + 1
+        c_end = max(c_start, num_cols) if idx == len(items) - 1 else min(num_cols, c_start + span - 1)
+        if c_start > num_cols:
+            break
+        if c_end > c_start:
+            ws.merge_cells(start_row=start_row, start_column=c_start, end_row=start_row, end_column=c_end)
+            ws.merge_cells(start_row=start_row + 1, start_column=c_start, end_row=start_row + 1, end_column=c_end)
+
+        bg = item.get("bg", COLORS["summary_bg"])
+        lbl = ws.cell(row=start_row, column=c_start, value=str(item["label"]).upper())
+        lbl.font = make_font(8, True, COLORS["muted"])
+        lbl.alignment = Alignment(horizontal="left", vertical="bottom", indent=1)
+
+        val = ws.cell(row=start_row + 1, column=c_start, value=item["value"])
+        val.font = make_font(12, True, item.get("color", COLORS["ink"]))
+        val.alignment = Alignment(horizontal="left", vertical="top", indent=1)
+
+        for col in range(c_start, c_end + 1):
+            ws.cell(row=start_row, column=col).fill = solid_fill(bg)
+            ws.cell(row=start_row + 1, column=col).fill = solid_fill(bg)
+            ws.cell(row=start_row, column=col).border = KPI_TOP
+            ws.cell(row=start_row + 1, column=col).border = KPI_BOTTOM
+
+    ws.row_dimensions[start_row + 2].height = 10
+    return start_row + 3
+
+
+def style_score_cell(cell, val: float, row_bg_fill: PatternFill):
+    cell.border = BOTTOM_HAIRLINE
+    cell.alignment = Alignment(horizontal="center", vertical="center")
+    if val > 0:
+        cell.value = val
+        cell.number_format = "0.0"
+        if val >= 8.0:
+            cell.fill, cell.font = solid_fill(COLORS["emerald_bg"]), make_font(10, True, COLORS["emerald_text"])
+        elif val >= 6.5:
+            cell.fill, cell.font = solid_fill(COLORS["blue_bg"]), make_font(10, True, COLORS["blue_text"])
+        elif val >= 5.0:
+            cell.fill, cell.font = solid_fill(COLORS["amber_bg"]), make_font(10, True, COLORS["amber_text"])
+        else:
+            cell.fill, cell.font = solid_fill(COLORS["rose_bg"]), make_font(10, True, COLORS["rose_text"])
+    else:
+        cell.value = "-"
+        cell.font = make_font(10, False, COLORS["muted"])
+        cell.fill = row_bg_fill
+
+
+def export_test_questions_excel(filepath: str, headers: List[str], rows: List[List[Any]], title: str = "DANH SÁCH CÂU HỎI & ĐÁP ÁN ĐỀ THI"):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "CauHoi"
+    num_cols = max(1, len(headers))
+
+    header_row = write_title_banner(
+        ws,
+        title,
+        f"Tổng số câu hỏi: {len(rows)} câu   ·   Xuất định dạng chuẩn có đáp án",
+        num_cols,
+    )
+
+    ws.row_dimensions[header_row].height = 28
+    left_cols = {2, 3, 5, 6, 7, 8}
+    for c_idx, h in enumerate(headers, 1):
+        cell = ws.cell(row=header_row, column=c_idx, value=h)
+        cell.font = make_font(10, True, COLORS["body"])
+        cell.fill = solid_fill(COLORS["header_bg"])
+        cell.border = HEADER_BORDER
+        cell.alignment = Alignment(horizontal="left" if c_idx in left_cols else "center", vertical="center", wrap_text=True)
+
+    white_fill = solid_fill(COLORS["white"])
+    zebra_fill = solid_fill(COLORS["zebra_bg"])
+    ans_fill = solid_fill(COLORS["emerald_bg"])
+    type_fill = solid_fill(COLORS["blue_bg"])
+
+    for r_idx, r_vals in enumerate(rows, 1):
+        curr = header_row + r_idx
+        bg = white_fill if r_idx % 2 == 1 else zebra_fill
+        max_len = max((len(str(v or "")) for v in r_vals), default=0)
+        ws.row_dimensions[curr].height = 42 if max_len > 90 else (30 if max_len > 45 else 24)
+
+        for c_idx, val in enumerate(r_vals, 1):
+            cell = ws.cell(row=curr, column=c_idx, value=val)
+            cell.fill = bg
+            cell.border = BOTTOM_HAIRLINE
+            cell.alignment = Alignment(horizontal="left" if c_idx in left_cols else "center", vertical="center", wrap_text=True)
+
+            if c_idx == 1:
+                cell.font = make_font(10, False, COLORS["muted"])
+            elif c_idx == 3:
+                cell.font = make_font(10, True, COLORS["ink"])
+            elif c_idx == 4:
+                cell.fill = type_fill
+                cell.font = make_font(9, True, COLORS["blue_text"])
+            elif c_idx == num_cols:
+                cell.fill = ans_fill
+                cell.font = make_font(10, True, COLORS["emerald_text"])
+            else:
+                cell.font = make_font(10, False, COLORS["body"])
+
+    if rows:
+        ws.auto_filter.ref = f"A{header_row}:{get_column_letter(num_cols)}{header_row + len(rows)}"
+
+    default_widths = [7, 24, 46, 16, 22, 22, 22, 22, 16]
+    for c_idx in range(1, num_cols + 1):
+        ws.column_dimensions[get_column_letter(c_idx)].width = default_widths[c_idx - 1] if c_idx <= len(default_widths) else 18
+
+    configure_minimal_sheet(ws, header_row)
+    wb.save(filepath)

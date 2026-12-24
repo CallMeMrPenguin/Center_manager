@@ -1,4 +1,5 @@
 import { trunc1Dec } from '../../../utils';
+import { computeStudentOverallScore } from '../utils';
 
 export function computeSmartGroups({
   studentRankings,
@@ -13,16 +14,14 @@ export function computeSmartGroups({
   if (!hasSpecificClass) {
     pool = [];
   } else {
-    pool = pool.filter(s => String(s.class_id) === selectedClassId);
+    pool = pool.filter((s) => String(s.class_id) === selectedClassId);
   }
 
   const getStudentScore = (s: any) => {
+    const overall = computeStudentOverallScore(s);
+    if (overall > 0) return overall;
     if (s.ema_level && Number(s.ema_level) > 0) return Number(s.ema_level);
-    const c1 = Number(s.avg_check_1 || 0);
-    const c2 = Number(s.avg_check_2 || 0);
-    const hw = Number(s.avg_homework || 0);
-    const valid = [c1, c2, hw].filter(v => v > 0);
-    return valid.length > 0 ? valid.reduce((a, b) => a + b, 0) / valid.length : 0.0;
+    return 0.0;
   };
 
   const calcGroupStats = (studentsList: any[]) => {
@@ -45,7 +44,7 @@ export function computeSmartGroups({
   const gYeu: any[] = [];
   const gKem: any[] = [];
 
-  pool.forEach(s => {
+  pool.forEach((s) => {
     const score = getStudentScore(s);
     if (score >= 8.0) gGioi.push(s);
     else if (score >= 6.5) gKha.push(s);
@@ -64,55 +63,55 @@ export function computeSmartGroups({
     {
       id: 'tier-gioi',
       title: 'Giỏi',
-      subtitle: 'Năng Lực Vượt Trội (≥ 8.0đ)',
+      subtitle: '≥ 8.0 điểm',
       pedagogyAdvice: 'Luyện đề phân hóa chuyên sâu & nâng cao tư duy.',
-      borderCls: '',
-      headerBg: 'bg-emerald-500/10 dark:bg-[#102419]',
-      badgeCls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+      accentColor: '#059669',
+      pillBg: 'bg-emerald-50 text-emerald-700',
+      badgeCls: 'bg-emerald-50 text-emerald-700',
       ...calcGroupStats(gGioi),
       students: gGioi,
     },
     {
       id: 'tier-kha',
       title: 'Khá',
-      subtitle: 'Đạt Chuẩn Tiến Độ (6.5 – 7.9đ)',
-      pedagogyAdvice: 'Rèn luyện tốc độ & củng cố kiến thức vững chắc.',
-      borderCls: '',
-      headerBg: 'bg-blue-500/10 dark:bg-[#101b2e]',
-      badgeCls: 'bg-blue-500/15 text-blue-700 dark:text-blue-300',
+      subtitle: '6.5 – 7.9 điểm',
+      pedagogyAdvice: 'Rèn tốc độ giải đề & củng cố kiến thức vững chắc.',
+      accentColor: '#2563eb',
+      pillBg: 'bg-blue-50 text-blue-700',
+      badgeCls: 'bg-blue-50 text-blue-700',
       ...calcGroupStats(gKha),
       students: gKha,
     },
     {
       id: 'tier-tb',
       title: 'Trung Bình',
-      subtitle: 'Cần Củng Cố (5.0 – 6.4đ)',
-      pedagogyAdvice: 'Sửa lỗi sai cơ bản & tăng cường làm bài tập.',
-      borderCls: '',
-      headerBg: 'bg-amber-500/10 dark:bg-[#201810]',
-      badgeCls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+      subtitle: '5.0 – 6.4 điểm',
+      pedagogyAdvice: 'Sửa lỗi sai cơ bản & tăng cường bài tập nền tảng.',
+      accentColor: '#d97706',
+      pillBg: 'bg-amber-50 text-amber-700',
+      badgeCls: 'bg-amber-50 text-amber-700',
       ...calcGroupStats(gTB),
       students: gTB,
     },
     {
       id: 'tier-yeu',
       title: 'Yếu',
-      subtitle: 'Cần Hỗ Trợ (3.5 – 4.9đ)',
-      pedagogyAdvice: 'Giảng lại lý thuyết căn bản & phụ đạo sát sao 1-1.',
-      borderCls: '',
-      headerBg: 'bg-orange-500/10 dark:bg-[#241712]',
-      badgeCls: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
+      subtitle: '3.5 – 4.9 điểm',
+      pedagogyAdvice: 'Giảng lại lý thuyết cốt lõi & kèm sát từng buổi.',
+      accentColor: '#ea580c',
+      pillBg: 'bg-orange-50 text-orange-700',
+      badgeCls: 'bg-orange-50 text-orange-700',
       ...calcGroupStats(gYeu),
       students: gYeu,
     },
     {
       id: 'tier-kem',
       title: 'Kém',
-      subtitle: 'Báo Động (< 3.5đ)',
-      pedagogyAdvice: 'Liên hệ phụ huynh & xây dựng kế hoạch bổ sung kiến thức khẩn cấp.',
-      borderCls: '',
-      headerBg: 'bg-rose-500/10 dark:bg-[#241216]',
-      badgeCls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+      subtitle: '< 3.5 điểm',
+      pedagogyAdvice: 'Trao đổi phụ huynh & lên lộ trình phụ đạo khẩn cấp.',
+      accentColor: '#e11d48',
+      pillBg: 'bg-rose-50 text-rose-700',
+      badgeCls: 'bg-rose-50 text-rose-700',
       ...calcGroupStats(gKem),
       students: gKem,
     },

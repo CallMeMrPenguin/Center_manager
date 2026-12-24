@@ -1,6 +1,21 @@
 import { getStudentTier } from '../types';
-import { format1Dec, formatExportTimestamp } from '../../../utils';
+import { format1Dec, trunc1Dec, formatExportTimestamp } from '../../../utils';
 import { computeStudentOverallScore } from '../utils';
+import {
+  EXCEL_FONT,
+  EXCEL_COLORS,
+  solidFill,
+  bottomHairline,
+  configureMinimalSheet,
+  writeTitleBanner,
+  writeKpiStrip,
+  styleTableHeaderRow,
+  applyScoreCellStyle,
+  applySemanticTextStyle,
+  applyTrendCellStyle,
+  autoFitColumns,
+  downloadExcelWorkbook,
+} from '../../../utils/excelTheme';
 
 export const RANKINGS_COLUMN_ALIASES: Record<string, string> = {
   stt: 'stt',
@@ -36,6 +51,116 @@ export const RANKINGS_COLUMN_ALIASES: Record<string, string> = {
   eval: 'overallAvg',
 };
 
+type ColKind = 'index' | 'name' | 'text' | 'pct' | 'score' | 'trend' | 'tier';
+
+interface RankingColSpec {
+  id: string;
+  header: string;
+  kind: ColKind;
+  getValue: (r: any, idx: number) => any;
+}
+
+const ALL_COLS: Record<string, RankingColSpec> = {
+  stt: { id: 'stt', header: 'STT', kind: 'index', getValue: (_r, idx) => idx + 1 },
+  full_name: {
+    id: 'full_name',
+    header: 'Họ và Tên',
+    kind: 'name',
+    getValue: (r) => `${r.full_name}${r.nickname ? ` (${r.nickname})` : ''}`,
+  },
+  class_name: { id: 'class_name', header: 'Lớp', kind: 'text', getValue: (r) => r.class_name || '-' },
+  sessions_count: {
+    id: 'sessions_count',
+    header: 'Buổi Học',
+    kind: 'text',
+    getValue: (r) => `${r.present_count ?? 0}/${r.total_sessions ?? 0}`,
+  },
+  present_count: {
+    id: 'present_count',
+    header: 'Chuyên Cần',
+    kind: 'pct',
+    getValue: (r) => {
+      const total = r.total_sessions ?? 0;
+      const present = r.present_count ?? 0;
+      return total > 0 ? `${Math.round((present / total) * 100)}%` : '100%';
+    },
+  },
+  avg_vocab: {
+    id: 'avg_vocab',
+    header: 'Từ Vựng',
+    kind: 'score',
+    getValue: (r) => {
+      const v = Number(r.avg_vocab ?? r.avg_check_1 ?? 0);
+      return v > 0 ? trunc1Dec(v) : '-';
+    },
+  },
+  avg_grammar: {
+    id: 'avg_grammar',
+    header: 'Ngữ Pháp',
+    kind: 'score',
+    getValue: (r) => {
+      const v = Number(r.avg_grammar ?? r.avg_check_2 ?? 0);
+      return v > 0 ? trunc1Dec(v) : '-';
+    },
+  },
+  avg_homework: {
+    id: 'avg_homework',
+    header: 'BTVN',
+    kind: 'score',
+    getValue: (r) => {
+      const v = Number(r.avg_homework ?? r.avg_homework_1 ?? 0);
+      return v > 0 ? trunc1Dec(v) : '-';
+    },
+  },
+  avg_homework_2: {
+    id: 'avg_homework_2',
+    header: 'BTVN 2',
+    kind: 'score',
+    getValue: (r) => {
+      const v = Number(r.avg_homework_2 ?? 0);
+      return v > 0 ? trunc1Dec(v) : '-';
+    },
+  },
+  avg_mock_test: {
+    id: 'avg_mock_test',
+    header: 'Luyện Đề',
+    kind: 'score',
+    getValue: (r) => {
+      const v = Number(r.avg_mock_test ?? 0);
+      return v > 0 ? trunc1Dec(v) : '-';
+    },
+  },
+  trend_sparkline: {
+    id: 'trend_sparkline',
+    header: 'Xu Hướng',
+    kind: 'trend',
+    getValue: (r) => {
+      const s = Number(r.trend_slope || 0);
+      return s > 0 ? `+${format1Dec(s)}/buổi` : `${format1Dec(s)}/buổi`;
+    },
+  },
+  overallAvg: {
+    id: 'overallAvg',
+    header: 'Tổng Điểm',
+    kind: 'score',
+    getValue: (r) => {
+      const avg = computeStudentOverallScore(r);
+      return avg > 0 ? trunc1Dec(avg) : '-';
+    },
+  },
+  rankTier: {
+    id: 'rankTier',
+    header: 'Xếp Hạng',
+    kind: 'tier',
+    getValue: (r) => {
+      const avg = computeStudentOverallScore(r);
+      if (avg <= 0) return 'Chưa xếp hạng';
+      const t = getStudentTier(avg);
+      return `${t.name} (${t.title})`;
+    },
+  },
+};
+
 export async function exportRankingsExcel({
   classes,
   selectedClassId,
@@ -53,143 +178,124 @@ export async function exportRankingsExcel({
     const ExcelJS = (await import('exceljs')).default;
     const workbook = new ExcelJS.Workbook();
 
-    const ALL_COLS: Record<string, { header: string; getValue: (r: any, idx: number) => any }> = {
-      stt: { header: 'STT', getValue: () => ({ formula: 'ROW()-1' }) },
-      full_name: { header: 'Họ và Tên', getValue: (r) => `${r.full_name}${r.nickname ? ` (${r.nickname})` : ''}` },
-      class_name: { header: 'Lớp Học', getValue: (r) => r.class_name || 'Lớp học' },
-      sessions_count: { header: 'Buổi Học', getValue: (r) => `${r.present_count ?? 0}/${r.total_sessions ?? 0} buổi` },
-      present_count: {
-        header: 'Điểm Danh %',
-        getValue: (r) => {
-          const total = r.total_sessions ?? 0;
-          const present = r.present_count ?? 0;
-          return total > 0 ? `${Math.round((present / total) * 100)}%` : '100%';
-        },
-      },
-      avg_vocab: {
-        header: 'Từ Vựng',
-        getValue: (r) => {
-          const v = Number(r.avg_vocab ?? r.avg_check_1 ?? 0);
-          return v > 0 ? format1Dec(v) : '-';
-        },
-      },
-      avg_grammar: {
-        header: 'Ngữ Pháp',
-        getValue: (r) => {
-          const v = Number(r.avg_grammar ?? r.avg_check_2 ?? 0);
-          return v > 0 ? format1Dec(v) : '-';
-        },
-      },
-      avg_homework: {
-        header: 'BTVN 1',
-        getValue: (r) => {
-          const v = Number(r.avg_homework ?? r.avg_homework_1 ?? 0);
-          return v > 0 ? format1Dec(v) : '-';
-        },
-      },
-      avg_homework_2: {
-        header: 'BTVN 2',
-        getValue: (r) => {
-          const v = Number(r.avg_homework_2 ?? 0);
-          return v > 0 ? format1Dec(v) : '-';
-        },
-      },
-      avg_mock_test: {
-        header: 'Luyện Đề',
-        getValue: (r) => {
-          const v = Number(r.avg_mock_test ?? 0);
-          return v > 0 ? format1Dec(v) : '-';
-        },
-      },
-      trend_sparkline: {
-        header: 'Xu Hướng',
-        getValue: (r) =>
-          Number(r.trend_slope || 0) > 0
-            ? `+${format1Dec(Number(r.trend_slope))}/buổi`
-            : `${format1Dec(Number(r.trend_slope || 0))}/buổi`,
-      },
-      rankTier: {
-        header: 'Hạng',
-        getValue: (r) => {
-          const avg = computeStudentOverallScore(r);
-          return avg > 0 ? `${getStudentTier(avg).name} (${getStudentTier(avg).title})` : 'Chưa xếp hạng';
-        },
-      },
-      overallAvg: {
-        header: 'Đánh Giá',
-        getValue: (r) => {
-          const avg = computeStudentOverallScore(r);
-          return avg > 0 ? `${getStudentTier(avg).title} (${format1Dec(avg)})` : 'Chưa có điểm';
-        },
-      },
-    };
-
-    // Filter strictly by visible columns and preserve their exact order
-    let activeColDefs: Array<{ header: string; getValue: (r: any, idx: number) => any }> = [];
+    let activeCols: RankingColSpec[] = [];
     if (visibleColumnIds && visibleColumnIds.length > 0) {
       visibleColumnIds.forEach((id) => {
         const canonical = RANKINGS_COLUMN_ALIASES[id.toLowerCase().trim()] || id;
-        if (ALL_COLS[canonical] && !activeColDefs.includes(ALL_COLS[canonical])) {
-          activeColDefs.push(ALL_COLS[canonical]);
+        if (ALL_COLS[canonical] && !activeCols.includes(ALL_COLS[canonical])) {
+          activeCols.push(ALL_COLS[canonical]);
         }
       });
+      if (activeCols.some((c) => c.id === 'overallAvg') && !activeCols.some((c) => c.id === 'rankTier')) {
+        activeCols.push(ALL_COLS.rankTier);
+      }
     }
 
-    if (activeColDefs.length === 0) {
-      const defaultOrder = ['stt', 'full_name', 'class_name', 'present_count', 'avg_vocab', 'avg_grammar', 'avg_homework', 'avg_mock_test', 'trend_sparkline', 'rankTier', 'overallAvg'];
-      activeColDefs = defaultOrder.map((id) => ALL_COLS[id]).filter(Boolean);
+    if (activeCols.length === 0) {
+      const defaultOrder = [
+        'stt', 'full_name', 'class_name', 'present_count',
+        'avg_vocab', 'avg_grammar', 'avg_homework', 'avg_mock_test',
+        'trend_sparkline', 'overallAvg', 'rankTier',
+      ];
+      activeCols = defaultOrder.map((id) => ALL_COLS[id]).filter(Boolean);
     }
 
-    const headers = activeColDefs.map((c) => c.header);
+    const headers = activeCols.map((c) => c.header);
+    const leftCols = new Set<number>();
+    activeCols.forEach((c, idx) => {
+      if (c.kind === 'name') leftCols.add(idx + 1);
+    });
+
+    const nowStr = new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
     const addClassSheet = (sheetName: string, items: any[]) => {
-      const safeName = sheetName.replace(/[\*\?:\/\\\[\]]/g, '').slice(0, 31) || 'Lớp';
-      const worksheet = workbook.addWorksheet(safeName);
+      const safeName = sheetName.replace(/[\*\?:\/\\\[\]]/g, '').slice(0, 31) || 'Bảng Xếp Hạng';
+      const ws = workbook.addWorksheet(safeName);
+      const colCount = activeCols.length;
 
-      const rows = items.map((r, idx) => activeColDefs.map((c) => c.getValue(r, idx)));
+      const scored = items.map((r) => computeStudentOverallScore(r)).filter((v) => v > 0);
+      const avgAll = scored.length > 0 ? trunc1Dec(scored.reduce((a, b) => a + b, 0) / scored.length) : 0;
+      const excelCount = scored.filter((v) => v >= 8.0).length;
+      const passCount = scored.filter((v) => v >= 5.0).length;
+      const riskCount = scored.filter((v) => v < 5.0).length;
 
-      if (rows.length > 0) {
-        worksheet.addTable({
-          name: `Table_${safeName.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '')}_${Math.floor(Math.random() * 10000)}`,
-          ref: 'A1',
-          headerRow: true,
-          totalsRow: false,
-          style: { theme: 'TableStyleMedium13', showRowStripes: true },
-          columns: headers.map((h) => ({ name: h, filterButton: true })),
-          rows: rows.map((r) =>
-            r.map((val) => {
-              if (val === null || val === undefined) return '';
-              if (typeof val === 'object' && (val as any).formula) return val;
-              if (typeof val === 'number') return val;
-              const num = Number(val);
-              if (!isNaN(num) && String(val).trim() === String(num)) return num;
-              return val;
-            })
-          ),
+      const kpiStart = writeTitleBanner(
+        ws,
+        `BẢNG XẾP HẠNG HỌC SINH — ${sheetName.toUpperCase()}`,
+        `Ngày xuất: ${nowStr}   ·   Trọng số hiện hành: Từ Vựng, Ngữ Pháp, BTVN & Luyện Đề`,
+        colCount
+      );
+
+      const headerRowNum = writeKpiStrip(
+        ws,
+        kpiStart,
+        [
+          { label: 'Tổng học sinh', value: `${items.length} HS`, color: EXCEL_COLORS.ink },
+          { label: 'Điểm TB chung', value: avgAll > 0 ? `${format1Dec(avgAll)} / 10` : '-', color: EXCEL_COLORS.blueText, bg: EXCEL_COLORS.blueBg },
+          { label: 'Giỏi (≥ 8.0)', value: `${excelCount} HS (${scored.length ? Math.round((excelCount / scored.length) * 100) : 0}%)`, color: EXCEL_COLORS.emeraldText, bg: EXCEL_COLORS.emeraldBg },
+          { label: 'Đạt chuẩn (≥ 5.0)', value: `${scored.length ? Math.round((passCount / scored.length) * 100) : 0}%`, color: EXCEL_COLORS.body },
+          { label: 'Cần bổ trợ (< 5.0)', value: `${riskCount} HS`, color: riskCount > 0 ? EXCEL_COLORS.roseText : EXCEL_COLORS.muted, bg: riskCount > 0 ? EXCEL_COLORS.roseBg : EXCEL_COLORS.summaryBg },
+        ],
+        colCount
+      );
+
+      const hRow = ws.getRow(headerRowNum);
+      headers.forEach((h, i) => { hRow.getCell(i + 1).value = h; });
+      styleTableHeaderRow(hRow, colCount, leftCols);
+
+      const rowsData = items.map((r, idx) => activeCols.map((c) => c.getValue(r, idx)));
+
+      rowsData.forEach((rowVals, rIdx) => {
+        const row = ws.getRow(headerRowNum + 1 + rIdx);
+        row.height = 24;
+        const rowBg = rIdx % 2 === 1 ? EXCEL_COLORS.zebraBg : EXCEL_COLORS.white;
+
+        rowVals.forEach((val, cIdx) => {
+          const spec = activeCols[cIdx];
+          const cell = row.getCell(cIdx + 1);
+          cell.value = val;
+          cell.fill = solidFill(rowBg);
+          cell.border = bottomHairline();
+          cell.font = {
+            name: EXCEL_FONT,
+            size: 10,
+            bold: spec.kind === 'name',
+            color: { argb: spec.kind === 'name' ? EXCEL_COLORS.ink : spec.kind === 'index' ? EXCEL_COLORS.muted : EXCEL_COLORS.body },
+          };
+          cell.alignment = { vertical: 'middle', horizontal: spec.kind === 'name' ? 'left' : 'center' };
+
+          if (spec.kind === 'score' && typeof val === 'number' && val > 0) {
+            applyScoreCellStyle(cell, val);
+          } else if (spec.kind === 'pct') {
+            const pct = parseFloat(String(val));
+            if (!isNaN(pct)) {
+              cell.fill = solidFill(pct >= 90 ? EXCEL_COLORS.emeraldBg : pct >= 75 ? EXCEL_COLORS.amberBg : EXCEL_COLORS.roseBg);
+              cell.font = {
+                name: EXCEL_FONT,
+                size: 10,
+                bold: true,
+                color: { argb: pct >= 90 ? EXCEL_COLORS.emeraldText : pct >= 75 ? EXCEL_COLORS.amberText : EXCEL_COLORS.roseText },
+              };
+            }
+          } else if (spec.kind === 'trend') {
+            applyTrendCellStyle(cell, String(val));
+          } else if (spec.kind === 'tier') {
+            applySemanticTextStyle(cell, String(val));
+          }
         });
+      });
 
-        worksheet.eachRow((row, rowNumber) => {
-          const isHeader = rowNumber === 1;
-          row.height = isHeader ? 26 : 28;
-          row.eachCell((cell) => {
-            cell.font = { name: 'Times New Roman', size: 13, bold: isHeader };
-            cell.alignment = { vertical: 'middle', horizontal: 'center' };
-            if (typeof cell.value === 'number' && !Number.isInteger(cell.value)) cell.numFmt = '0.0';
-          });
-        });
-
-        worksheet.columns.forEach((col, colIdx) => {
-          let maxLen = String(headers[colIdx] || '').length;
-          rows.forEach((r) => {
-            const cellVal = String(r[colIdx] ?? '');
-            if (cellVal.length > maxLen) maxLen = cellVal.length;
-          });
-          col.width = Math.max(maxLen + 5, 14);
-        });
+      if (rowsData.length > 0) {
+        ws.autoFilter = {
+          from: { row: headerRowNum, column: 1 },
+          to: { row: headerRowNum + rowsData.length, column: colCount },
+        };
       }
+      autoFitColumns(ws, headers, rowsData, 10, 32);
+      configureMinimalSheet(ws, headerRowNum);
     };
 
-    if (!selectedClassId) {
+    if (!selectedClassId || selectedClassId === 'all') {
       addClassSheet('Tất Cả Lớp', studentRankings);
       const groups: Record<string, any[]> = {};
       studentRankings.forEach((r) => {
@@ -200,19 +306,10 @@ export async function exportRankingsExcel({
       Object.keys(groups).sort().forEach((cName) => addClassSheet(cName, groups[cName]));
     } else {
       const selClassObj = classes.find((c) => String(c.id) === selectedClassId);
-      const name = selClassObj?.class_name || 'Bảng Xếp Hạng';
-      addClassSheet(name, filteredRankings);
+      addClassSheet(selClassObj?.class_name || 'Bảng Xếp Hạng', filteredRankings);
     }
 
-    const buffer = await workbook.xlsx.writeBuffer();
-    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    const timestamp = formatExportTimestamp();
-    a.download = `bang_xep_hang_hoc_sinh_${timestamp}.xlsx`;
-    a.click();
-    URL.revokeObjectURL(url);
+    await downloadExcelWorkbook(workbook, `bang_xep_hang_hoc_sinh_${formatExportTimestamp()}.xlsx`);
   } catch (err: any) {
     console.error('Lỗi xuất Excel xếp hạng:', err);
   }

@@ -1,14 +1,25 @@
 import os
-import re
 from datetime import datetime
 from typing import Dict, Any, List, Optional
 import openpyxl
-from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
+from openpyxl.styles import Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
 from config.settings import get_setting
 from database.db_manager import get_classes, get_class_attendance_grades
 from database.utils import trunc_1_dec
+from services.excel_theme import (
+    COLORS,
+    BOTTOM_HAIRLINE,
+    HEADER_BORDER,
+    solid_fill,
+    make_font,
+    configure_minimal_sheet,
+    write_title_banner,
+    write_kpi_strip,
+    style_score_cell,
+)
+
 
 def export_class_excel(
     class_id: int,
@@ -28,6 +39,7 @@ def export_class_excel(
     cls_list = get_classes()
     cls_info = next((c for c in cls_list if c["id"] == class_id), None)
     class_name = cls_info["class_name"] if cls_info else f"Class_{class_id}"
+    teacher_name = (cls_info.get("teacher_name") or "").strip() if cls_info else ""
 
     attendance = records if records is not None else get_class_attendance_grades(class_id, date_str)
 
@@ -39,12 +51,14 @@ def export_class_excel(
     c1_content = fmt_check(session_cfg.get("check_1") if session_cfg else None)
     c2_content = fmt_check(session_cfg.get("check_2") if session_cfg else None)
 
-    # Pre-calculate class averages and thresholds
-    c1_vals = [c_num(r.get("check_1")) for r in attendance if c_num(r.get("check_1")) > 0 and str(r.get("status")) != "Vắng mặt"]
-    c2_vals = [c_num(r.get("check_2")) for r in attendance if c_num(r.get("check_2")) > 0 and str(r.get("status")) != "Vắng mặt"]
-    hw1_vals = [c_num(r.get("homework")) for r in attendance if c_num(r.get("homework")) > 0 and str(r.get("status")) != "Vắng mặt"]
-    hw2_vals = [c_num(r.get("homework_2")) for r in attendance if c_num(r.get("homework_2")) > 0 and str(r.get("status")) != "Vắng mặt"]
-    mt_vals = [c_num(r.get("mock_test")) for r in attendance if c_num(r.get("mock_test")) > 0 and str(r.get("status")) != "Vắng mặt"]
+    present_rows = [r for r in attendance if str(r.get("status")) != "Vắng mặt"]
+    absent_count = len(attendance) - len(present_rows)
+
+    c1_vals = [c_num(r.get("check_1")) for r in present_rows if c_num(r.get("check_1")) > 0]
+    c2_vals = [c_num(r.get("check_2")) for r in present_rows if c_num(r.get("check_2")) > 0]
+    hw1_vals = [c_num(r.get("homework")) for r in present_rows if c_num(r.get("homework")) > 0]
+    hw2_vals = [c_num(r.get("homework_2")) for r in present_rows if c_num(r.get("homework_2")) > 0]
+    mt_vals = [c_num(r.get("mock_test")) for r in present_rows if c_num(r.get("mock_test")) > 0]
 
     calc_avg_1 = trunc_1_dec(sum(c1_vals) / len(c1_vals)) if c1_vals else 0.0
     calc_avg_2 = trunc_1_dec(sum(c2_vals) / len(c2_vals)) if c2_vals else 0.0
@@ -53,8 +67,9 @@ def export_class_excel(
     calc_avg_mt = trunc_1_dec(sum(mt_vals) / len(mt_vals)) if mt_vals else 0.0
 
     th = thresholds or {}
+
     def _pick_thresh(key: str, calc_val: float) -> float:
-        if key in th and th[key] is not None and str(th[key]).strip() != '':
+        if key in th and th[key] is not None and str(th[key]).strip() != "":
             try:
                 v = float(th[key])
                 if v > 0:
@@ -69,179 +84,51 @@ def export_class_excel(
     t_hw2 = _pick_thresh("homework_2", calc_avg_hw2)
     t_mt = _pick_thresh("mock_test", calc_avg_mt)
 
-    check_avgs = [a for a in (t_c1, t_c2) if a > 0]
-    check_combined = sum(check_avgs) / len(check_avgs) if check_avgs else 0.0
-    avg_diff = trunc_1_dec(abs(t_hw1 - check_combined)) if (t_hw1 > 0 and check_combined > 0) else 0.0
+    inclass_avgs = [a for a in (t_c1, t_c2, t_mt) if a > 0]
+    inclass_combined = sum(inclass_avgs) / len(inclass_avgs) if inclass_avgs else 0.0
+    avg_diff = trunc_1_dec(abs(t_hw1 - inclass_combined)) if (t_hw1 > 0 and inclass_combined > 0) else 0.0
 
-    # Styles
-    thin_border = Border(
-        left=Side(style='thin', color='CBD5E1'),
-        right=Side(style='thin', color='CBD5E1'),
-        top=Side(style='thin', color='CBD5E1'),
-        bottom=Side(style='thin', color='CBD5E1')
-    )
-    header_fill = PatternFill(start_color="2563EB", end_color="2563EB", fill_type="solid")
-    header_font = Font(name="Times New Roman", color="FFFFFF", bold=True, size=12)
-    data_font = Font(name="Times New Roman", size=12)
-    name_font = Font(name="Times New Roman", size=12, bold=True, color="0F172A")
-
-    zebra_fill = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
-    white_fill = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
-    fill_8 = PatternFill(start_color="DCFCE7", end_color="DCFCE7", fill_type="solid")
-    font_8 = Font(name="Times New Roman", size=12, color="15803D", bold=True)
-    fill_65 = PatternFill(start_color="E0F2FE", end_color="E0F2FE", fill_type="solid")
-    font_65 = Font(name="Times New Roman", size=12, color="0369A1", bold=True)
-    fill_5 = PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid")
-    font_5 = Font(name="Times New Roman", size=12, color="B45309", bold=True)
-    fill_under5 = PatternFill(start_color="FFE4E6", end_color="FFE4E6", fill_type="solid")
-    font_under5 = Font(name="Times New Roman", size=12, color="BE123C", bold=True)
-    fill_abs = PatternFill(start_color="F1F5F9", end_color="F1F5F9", fill_type="solid")
-    font_abs = Font(name="Times New Roman", size=12, color="64748B", bold=True)
-
-    def _render_score_cell(cell, val, row_bg):
-        cell.border = thin_border
-        cell.alignment = Alignment(horizontal="center", vertical="center")
-        if val > 0:
-            cell.value = val
-            cell.number_format = '0.0'
-            if val >= 8.0:
-                cell.fill, cell.font = fill_8, font_8
-            elif val >= 6.5:
-                cell.fill, cell.font = fill_65, font_65
-            elif val >= 5.0:
-                cell.fill, cell.font = fill_5, font_5
-            else:
-                cell.fill, cell.font = fill_under5, font_under5
-        else:
-            cell.value = "-"
-            cell.font = data_font
-            cell.fill = row_bg
-
+    white_fill = solid_fill(COLORS["white"])
+    zebra_fill = solid_fill(COLORS["zebra_bg"])
     c1_hdr = f"Check 1\n({c1_content})" if c1_content else "Check 1"
     c2_hdr = f"Check 2\n({c2_content})" if c2_content else "Check 2"
 
     ALL_COLUMNS_CONFIG = {
-        "stt": {
-            "id": "stt",
-            "header": "STT",
-            "width": 8,
-            "render_cell": lambda cell, ctx: _render_cell_val(cell, ctx["idx"], data_font, ctx["row_bg"], thin_border),
-            "avg_value": "",
-        },
-        "student_name": {
-            "id": "student_name",
-            "header": "Họ và Tên",
-            "width": 26,
-            "render_cell": lambda cell, ctx: _render_cell_val(cell, ctx["st_name"], name_font, ctx["row_bg"], thin_border),
-            "avg_value": "Điểm trung bình (Average)",
-        },
-        "status": {
-            "id": "status",
-            "header": "Điểm Danh",
-            "width": 14,
-            "render_cell": lambda cell, ctx: _render_cell_val(cell, ctx["status_val"], data_font, ctx["row_bg"], thin_border),
-            "avg_value": "",
-        },
-        "check_1": {
-            "id": "check_1",
-            "header": c1_hdr,
-            "width": 35 if c1_content else 14,
-            "render_cell": lambda cell, ctx: _render_score_cell(cell, ctx["c1"], ctx["row_bg"]),
-            "avg_value": t_c1 if t_c1 > 0 else "-",
-        },
-        "check_2": {
-            "id": "check_2",
-            "header": c2_hdr,
-            "width": 35 if c2_content else 14,
-            "render_cell": lambda cell, ctx: _render_score_cell(cell, ctx["c2"], ctx["row_bg"]),
-            "avg_value": t_c2 if t_c2 > 0 else "-",
-        },
-        "homework": {
-            "id": "homework",
-            "header": "BTVN 1",
-            "width": 13,
-            "render_cell": lambda cell, ctx: _render_score_cell(cell, ctx["hw1"], ctx["row_bg"]),
-            "avg_value": t_hw1 if t_hw1 > 0 else "-",
-        },
-        "homework_2": {
-            "id": "homework_2",
-            "header": "BTVN 2",
-            "width": 13,
-            "render_cell": lambda cell, ctx: _render_score_cell(cell, ctx["hw2"], ctx["row_bg"]),
-            "avg_value": t_hw2 if t_hw2 > 0 else "-",
-        },
-        "mock_test": {
-            "id": "mock_test",
-            "header": "Luyện Đề",
-            "width": 13,
-            "render_cell": lambda cell, ctx: _render_score_cell(cell, ctx["mt"], ctx["row_bg"]),
-            "avg_value": t_mt if t_mt > 0 else "-",
-        },
-        "score_discrepancy": {
-            "id": "score_discrepancy",
-            "header": "Độ Lệch",
-            "width": 15,
-            "render_cell": lambda cell, ctx: _render_diff_cell(cell, ctx["diff_val"], ctx["row_bg"], thin_border, data_font, fill_under5, font_under5, fill_5, font_5, fill_8, font_8),
-            "avg_value": avg_diff if avg_diff > 0 else "-",
-        },
-        "need_improvement": {
-            "id": "need_improvement",
-            "header": "Cần Cố Gắng (Dưới TB)",
-            "width": 48,
-            "render_cell": lambda cell, ctx: _render_eval_cell(cell, ctx, thin_border, fill_abs, font_abs, fill_under5, font_under5, fill_8, font_8),
-            "avg_value": "Đã tính TB lớp",
-        },
+        "stt": {"id": "stt", "header": "STT", "width": 7, "align": "center", "avg_value": ""},
+        "student_name": {"id": "student_name", "header": "Họ và Tên", "width": 27, "align": "left", "avg_value": "Trung bình buổi học"},
+        "status": {"id": "status", "header": "Điểm Danh", "width": 14, "align": "center", "avg_value": f"{len(present_rows)}/{len(attendance)}"},
+        "check_1": {"id": "check_1", "header": c1_hdr, "width": 30 if c1_content else 13, "align": "center", "avg_value": t_c1 if t_c1 > 0 else "-"},
+        "check_2": {"id": "check_2", "header": c2_hdr, "width": 30 if c2_content else 13, "align": "center", "avg_value": t_c2 if t_c2 > 0 else "-"},
+        "homework": {"id": "homework", "header": "BTVN", "width": 12, "align": "center", "avg_value": t_hw1 if t_hw1 > 0 else "-"},
+        "homework_2": {"id": "homework_2", "header": "BTVN 2", "width": 12, "align": "center", "avg_value": t_hw2 if t_hw2 > 0 else "-"},
+        "mock_test": {"id": "mock_test", "header": "Luyện Đề", "width": 13, "align": "center", "avg_value": t_mt if t_mt > 0 else "-"},
+        "score_discrepancy": {"id": "score_discrepancy", "header": "Độ Lệch", "width": 13, "align": "center", "avg_value": avg_diff if avg_diff > 0 else "-"},
+        "need_improvement": {"id": "need_improvement", "header": "Đánh Giá Buổi Học", "width": 38, "align": "left", "avg_value": "Chuẩn TB lớp"},
     }
 
     COLUMN_ALIASES = {
-        "stt": "stt",
-        "student_name": "student_name",
-        "full_name": "student_name",
-        "name": "student_name",
-        "status": "status",
-        "attendance": "status",
-        "check_1": "check_1",
-        "vocab": "check_1",
-        "check_2": "check_2",
-        "grammar": "check_2",
-        "homework": "homework",
-        "homework_1": "homework",
-        "btvn_1": "homework",
-        "btvn1": "homework",
-        "hw1": "homework",
-        "homework_2": "homework_2",
-        "btvn_2": "homework_2",
-        "btvn2": "homework_2",
-        "hw2": "homework_2",
-        "mock_test": "mock_test",
-        "luyen_de": "mock_test",
-        "mock": "mock_test",
-        "score_discrepancy": "score_discrepancy",
-        "do_lech": "score_discrepancy",
-        "divergence": "score_discrepancy",
-        "diff": "score_discrepancy",
-        "need_improvement": "need_improvement",
-        "can_co_gang": "need_improvement",
-        "evaluation": "need_improvement",
+        "stt": "stt", "student_name": "student_name", "full_name": "student_name", "name": "student_name",
+        "status": "status", "attendance": "status",
+        "check_1": "check_1", "vocab": "check_1",
+        "check_2": "check_2", "grammar": "check_2",
+        "homework": "homework", "homework_1": "homework", "btvn_1": "homework", "btvn1": "homework", "hw1": "homework",
+        "homework_2": "homework_2", "btvn_2": "homework_2", "btvn2": "homework_2", "hw2": "homework_2",
+        "mock_test": "mock_test", "luyen_de": "mock_test", "mock": "mock_test",
+        "score_discrepancy": "score_discrepancy", "do_lech": "score_discrepancy", "divergence": "score_discrepancy", "diff": "score_discrepancy",
+        "need_improvement": "need_improvement", "can_co_gang": "need_improvement", "evaluation": "need_improvement",
     }
 
     active_columns = []
     if visible_columns:
         for cid in visible_columns:
-            clean_id = str(cid).lower().strip()
-            canonical_id = COLUMN_ALIASES.get(clean_id)
-            if canonical_id and canonical_id in ALL_COLUMNS_CONFIG:
-                cfg = ALL_COLUMNS_CONFIG[canonical_id]
+            canonical = COLUMN_ALIASES.get(str(cid).lower().strip())
+            if canonical and canonical in ALL_COLUMNS_CONFIG:
+                cfg = ALL_COLUMNS_CONFIG[canonical]
                 if cfg not in active_columns:
                     active_columns.append(cfg)
-
-    # Fallback to default full order if empty or not provided
     if not active_columns:
-        default_order = [
-            "stt", "student_name", "status", "check_1", "check_2",
-            "homework", "homework_2", "mock_test", "score_discrepancy", "need_improvement"
-        ]
-        active_columns = [ALL_COLUMNS_CONFIG[k] for k in default_order if k in ALL_COLUMNS_CONFIG]
+        default_order = ["stt", "student_name", "status", "check_1", "check_2", "homework", "mock_test", "need_improvement"]
+        active_columns = [ALL_COLUMNS_CONFIG[k] for k in default_order]
 
     num_cols = len(active_columns)
     last_col_letter = get_column_letter(num_cols)
@@ -250,162 +137,174 @@ def export_class_excel(
     ws = wb.active
     ws.title = "DiemDanh"
 
-    # Row 1: Master Header
-    if num_cols > 1:
-        ws.merge_cells(f"A1:{last_col_letter}1")
-    ws["A1"] = f"BÁO CÁO ĐIỂM DANH & ĐIỂM BÀI HỌC - {class_name.upper()} ({date_str})"
-    ws["A1"].font = Font(name="Times New Roman", size=14, bold=True, color="FFFFFF")
-    ws["A1"].fill = PatternFill(start_color="1D4ED8", end_color="1D4ED8", fill_type="solid")
-    ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
-    ws.row_dimensions[1].height = 38
-
-    # Row 2: Topic subtitle strip
-    info_parts = []
+    # Title + Metadata subtitle
+    meta_parts = [f"Ngày học: {date_str}"]
+    if teacher_name:
+        meta_parts.append(f"GV: {teacher_name}")
     if c1_content:
-        info_parts.append(f"Check 1: {c1_content}")
+        meta_parts.append(f"Check 1: {c1_content}")
     if c2_content:
-        info_parts.append(f"Check 2: {c2_content}")
+        meta_parts.append(f"Check 2: {c2_content}")
 
-    if info_parts:
-        if num_cols > 1:
-            ws.merge_cells(f"A2:{last_col_letter}2")
-        ws["A2"] = "Nội dung kiểm tra: " + "   —   ".join(info_parts)
-        ws["A2"].font = Font(name="Times New Roman", size=11, bold=True, color="1E40AF")
-        ws["A2"].fill = PatternFill(start_color="EFF6FF", end_color="EFF6FF", fill_type="solid")
-        ws["A2"].alignment = Alignment(horizontal="center", vertical="center")
-        ws.row_dimensions[2].height = 26
-    else:
-        ws.cell(row=2, column=1, value="")
+    kpi_start = write_title_banner(
+        ws,
+        f"BÁO CÁO ĐIỂM DANH & ĐIỂM BÀI HỌC — {class_name.upper()}",
+        "   ·   ".join(meta_parts),
+        num_cols,
+    )
 
-    # Row 3: Headers
+    kpi_items = [
+        {"label": "Sĩ số có mặt", "value": f"{len(present_rows)}/{len(attendance)} HS", "color": COLORS["emerald_text"], "bg": COLORS["emerald_bg"]},
+        {"label": "Vắng mặt", "value": f"{absent_count} HS", "color": COLORS["rose_text"] if absent_count > 0 else COLORS["muted"], "bg": COLORS["rose_bg"] if absent_count > 0 else COLORS["summary_bg"]},
+        {"label": "TB Check 1", "value": f"{t_c1:.1f}" if t_c1 > 0 else "-", "color": COLORS["blue_text"], "bg": COLORS["blue_bg"]},
+        {"label": "TB Check 2", "value": f"{t_c2:.1f}" if t_c2 > 0 else "-", "color": COLORS["blue_text"], "bg": COLORS["blue_bg"]},
+        {"label": "TB BTVN", "value": f"{t_hw1:.1f}" if t_hw1 > 0 else "-", "color": COLORS["emerald_text"], "bg": COLORS["summary_bg"]},
+    ]
+    if t_mt > 0 or len(mt_vals) > 0:
+        kpi_items.append({"label": "TB Luyện Đề", "value": f"{t_mt:.1f}" if t_mt > 0 else "-", "color": COLORS["amber_text"], "bg": COLORS["amber_bg"]})
+
+    header_row = write_kpi_strip(ws, kpi_start, kpi_items, num_cols)
+
+    # Table Header
     max_topic_len = max(len(c1_content or ""), len(c2_content or ""))
-    ws.row_dimensions[3].height = 64 if max_topic_len > 35 else (52 if max_topic_len > 0 else 32)
+    ws.row_dimensions[header_row].height = 46 if max_topic_len > 30 else (38 if max_topic_len > 0 else 28)
+    for col_idx, cfg in enumerate(active_columns, 1):
+        cell = ws.cell(row=header_row, column=col_idx, value=cfg["header"])
+        cell.fill = solid_fill(COLORS["header_bg"])
+        cell.font = make_font(10, True, COLORS["body"])
+        cell.alignment = Alignment(horizontal=cfg["align"], vertical="center", wrap_text=True)
+        cell.border = HEADER_BORDER
 
-    for col_idx, col_cfg in enumerate(active_columns, 1):
-        cell = ws.cell(row=3, column=col_idx, value=col_cfg["header"])
-        cell.fill = header_fill
-        cell.font = header_font
-        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-        cell.border = thin_border
-
-    start_row = 4
-    end_row = start_row + len(attendance) - 1 if len(attendance) > 0 else start_row
-    avg_row_idx = end_row + 1
-
-    # Render student rows
+    start_row = header_row + 1
     for idx, r in enumerate(attendance, 1):
         curr_row = start_row + idx - 1
         st_name = str(r.get("student_name", ""))
         status_val = str(r.get("status", "Có mặt"))
-        c1 = c_num(r.get("check_1"))
-        c2 = c_num(r.get("check_2"))
-        hw1 = c_num(r.get("homework"))
-        hw2 = c_num(r.get("homework_2"))
+        c1, c2 = c_num(r.get("check_1")), c_num(r.get("check_2"))
+        hw1, hw2 = c_num(r.get("homework")), c_num(r.get("homework_2"))
         mt = c_num(r.get("mock_test"))
 
         ws.row_dimensions[curr_row].height = 24
-        row_bg = white_fill if (idx % 2 == 1) else zebra_fill
+        row_bg = white_fill if idx % 2 == 1 else zebra_fill
 
         diff_val = None
         if status_val != "Vắng mặt" and hw1 > 0:
-            c_scores = [s for s in (c1, c2) if s > 0]
+            c_scores = [s for s in (c1, c2, mt) if s > 0]
             if c_scores:
-                c_avg = sum(c_scores) / len(c_scores)
-                diff_val = trunc_1_dec(abs(hw1 - c_avg))
+                diff_val = trunc_1_dec(abs(hw1 - sum(c_scores) / len(c_scores)))
 
         below_subs = []
-        # Điểm > 8.0 dù thấp hơn trung bình vẫn là đạt yêu cầu
         if c1 > 0 and t_c1 > 0 and c1 < t_c1 and c1 <= 8.0:
             below_subs.append("Check 1")
         if c2 > 0 and t_c2 > 0 and c2 < t_c2 and c2 <= 8.0:
             below_subs.append("Check 2")
         if hw1 > 0 and t_hw1 > 0 and hw1 < t_hw1 and hw1 <= 8.0:
-            below_subs.append("BTVN 1")
+            below_subs.append("BTVN")
         if hw2 > 0 and t_hw2 > 0 and hw2 < t_hw2 and hw2 <= 8.0:
             below_subs.append("BTVN 2")
         if mt > 0 and t_mt > 0 and mt < t_mt and mt <= 8.0:
             below_subs.append("Luyện Đề")
 
-        ctx = {
-            "idx": idx,
-            "st_name": st_name,
-            "status_val": status_val,
-            "c1": c1,
-            "c2": c2,
-            "hw1": hw1,
-            "hw2": hw2,
-            "mt": mt,
-            "diff_val": diff_val,
-            "below_subs": below_subs,
-            "row_bg": row_bg,
-        }
-
-        for col_idx, col_cfg in enumerate(active_columns, 1):
+        for col_idx, cfg in enumerate(active_columns, 1):
+            cid = cfg["id"]
             cell = ws.cell(row=curr_row, column=col_idx)
-            col_cfg["render_cell"](cell, ctx)
+            if cid == "stt":
+                cell.value, cell.fill, cell.border = idx, row_bg, BOTTOM_HAIRLINE
+                cell.font = make_font(10, False, COLORS["muted"])
+                cell.alignment = Alignment(horizontal="center", vertical="center")
+            elif cid == "student_name":
+                cell.value, cell.fill, cell.border = st_name, row_bg, BOTTOM_HAIRLINE
+                cell.font = make_font(10, True, COLORS["ink"])
+                cell.alignment = Alignment(horizontal="left", vertical="center")
+            elif cid == "status":
+                _render_status_cell(cell, status_val)
+            elif cid == "check_1":
+                style_score_cell(cell, c1, row_bg)
+            elif cid == "check_2":
+                style_score_cell(cell, c2, row_bg)
+            elif cid == "homework":
+                style_score_cell(cell, hw1, row_bg)
+            elif cid == "homework_2":
+                style_score_cell(cell, hw2, row_bg)
+            elif cid == "mock_test":
+                style_score_cell(cell, mt, row_bg)
+            elif cid == "score_discrepancy":
+                _render_diff_cell(cell, diff_val, row_bg)
+            elif cid == "need_improvement":
+                _render_eval_cell(cell, status_val, below_subs)
 
-    # Auto Filter on Header (Row 3)
-    if len(attendance) > 0:
-        ws.auto_filter.ref = f"A3:{last_col_letter}{end_row}"
+    end_row = start_row + len(attendance) - 1 if attendance else start_row
+    if attendance:
+        ws.auto_filter.ref = f"A{header_row}:{last_col_letter}{end_row}"
 
-    # Average / Threshold Row
-    avg_fill = PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid")
-    avg_font = Font(name="Times New Roman", bold=True, size=12, color="92400E")
+    # Clean Average Row
+    avg_row_idx = end_row + 1
+    avg_border = Border(
+        top=Side(style="medium", color=COLORS["header_border"]),
+        bottom=Side(style="medium", color=COLORS["header_border"]),
+    )
     ws.row_dimensions[avg_row_idx].height = 26
-
-    for col_idx, col_cfg in enumerate(active_columns, 1):
-        val = col_cfg["avg_value"]
+    for col_idx, cfg in enumerate(active_columns, 1):
+        val = cfg["avg_value"]
         cell = ws.cell(row=avg_row_idx, column=col_idx, value=val)
         if isinstance(val, (int, float)) and val > 0:
-            cell.number_format = '0.0'
-        cell.font = avg_font
-        cell.fill = avg_fill
-        cell.border = thin_border
-        cell.alignment = Alignment(horizontal="center", vertical="center")
+            cell.number_format = "0.0"
+        cell.font = make_font(10, True, COLORS["blue_text"])
+        cell.fill = solid_fill(COLORS["blue_bg"])
+        cell.border = avg_border
+        cell.alignment = Alignment(horizontal=cfg["align"], vertical="center")
 
-    # Spacing row
-    ws.row_dimensions[avg_row_idx + 1].height = 12
+    # Below-Threshold Summary Block
+    ws.row_dimensions[avg_row_idx + 1].height = 14
+    summary_header_row = avg_row_idx + 2
+    if num_cols > 1:
+        ws.merge_cells(f"A{summary_header_row}:{last_col_letter}{summary_header_row}")
+    sh = ws.cell(row=summary_header_row, column=1, value="DANH SÁCH CẦN LƯU Ý (DƯỚI CHUẨN BUỔI HỌC)")
+    sh.font = make_font(10, True, COLORS["ink"])
+    sh.alignment = Alignment(horizontal="left", vertical="center")
+    ws.row_dimensions[summary_header_row].height = 22
 
-    # Summary rows (Below Average Lists - Điểm > 8.0 dù thấp hơn TB vẫn là Đạt)
     candidate_labels = [
-        ("Check 1", t_c1, [r.get("student_name") for r in attendance if c_num(r.get("check_1")) > 0 and c_num(r.get("check_1")) < t_c1 and c_num(r.get("check_1")) <= 8.0 and str(r.get("status")) != "Vắng mặt"]),
-        ("Check 2", t_c2, [r.get("student_name") for r in attendance if c_num(r.get("check_2")) > 0 and c_num(r.get("check_2")) < t_c2 and c_num(r.get("check_2")) <= 8.0 and str(r.get("status")) != "Vắng mặt"]),
-        ("BTVN", t_hw1, [r.get("student_name") for r in attendance if c_num(r.get("homework")) > 0 and c_num(r.get("homework")) < t_hw1 and c_num(r.get("homework")) <= 8.0 and str(r.get("status")) != "Vắng mặt"]),
+        ("Check 1", t_c1, [r.get("student_name") for r in present_rows if 0 < c_num(r.get("check_1")) < t_c1 and c_num(r.get("check_1")) <= 8.0]),
+        ("Check 2", t_c2, [r.get("student_name") for r in present_rows if 0 < c_num(r.get("check_2")) < t_c2 and c_num(r.get("check_2")) <= 8.0]),
+        ("BTVN", t_hw1, [r.get("student_name") for r in present_rows if 0 < c_num(r.get("homework")) < t_hw1 and c_num(r.get("homework")) <= 8.0]),
     ]
-    if t_hw2 > 0 or len(hw2_vals) > 0:
-        candidate_labels.append(("BTVN 2", t_hw2, [r.get("student_name") for r in attendance if c_num(r.get("homework_2")) > 0 and c_num(r.get("homework_2")) < t_hw2 and c_num(r.get("homework_2")) <= 8.0 and str(r.get("status")) != "Vắng mặt"]))
-    if t_mt > 0 or len(mt_vals) > 0:
-        candidate_labels.append(("Luyện Đề", t_mt, [r.get("student_name") for r in attendance if c_num(r.get("mock_test")) > 0 and c_num(r.get("mock_test")) < t_mt and c_num(r.get("mock_test")) <= 8.0 and str(r.get("status")) != "Vắng mặt"]))
+    if t_hw2 > 0 or hw2_vals:
+        candidate_labels.append(("BTVN 2", t_hw2, [r.get("student_name") for r in present_rows if 0 < c_num(r.get("homework_2")) < t_hw2 and c_num(r.get("homework_2")) <= 8.0]))
+    if t_mt > 0 or mt_vals:
+        candidate_labels.append(("Luyện Đề", t_mt, [r.get("student_name") for r in present_rows if 0 < c_num(r.get("mock_test")) < t_mt and c_num(r.get("mock_test")) <= 8.0]))
 
-    for idx, (m_label, thresh_val, below_list) in enumerate(candidate_labels):
-        r_idx = avg_row_idx + 2 + idx
-        ws.row_dimensions[r_idx].height = 28
-        title_text = f"{m_label} dưới TB (< {thresh_val})" if thresh_val > 0 else m_label
-        names_text = ", ".join([str(n) for n in below_list if n]) if below_list else "Không có (Tất cả đạt)"
+    for offset, (m_label, thresh_val, below_list) in enumerate(candidate_labels):
+        r_idx = summary_header_row + 1 + offset
+        ws.row_dimensions[r_idx].height = 24
+        title_text = f"{m_label} (< {thresh_val:.1f})" if thresh_val > 0 else m_label
+        has_below = bool(below_list)
+        names_text = ", ".join(str(n) for n in below_list if n) if has_below else "Tất cả đạt chuẩn"
 
         if num_cols >= 3:
             ws.merge_cells(f"A{r_idx}:B{r_idx}")
-            sum_title = ws.cell(row=r_idx, column=1, value=title_text)
-            sum_title.font = Font(name="Times New Roman", bold=True, color="7F1D1D", size=12)
-            sum_title.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
-            sum_title.border = thin_border
-            ws.cell(row=r_idx, column=2).border = thin_border
+            t_cell = ws.cell(row=r_idx, column=1, value=title_text)
+            t_cell.font = make_font(10, True, COLORS["rose_text"] if has_below else COLORS["emerald_text"])
+            t_cell.fill = solid_fill(COLORS["rose_bg"] if has_below else COLORS["emerald_bg"])
+            t_cell.alignment = Alignment(horizontal="left", vertical="center", indent=1)
+            t_cell.border = BOTTOM_HAIRLINE
+            ws.cell(row=r_idx, column=2).fill = solid_fill(COLORS["rose_bg"] if has_below else COLORS["emerald_bg"])
+            ws.cell(row=r_idx, column=2).border = BOTTOM_HAIRLINE
 
             ws.merge_cells(f"C{r_idx}:{last_col_letter}{r_idx}")
-            val_cell = ws.cell(row=r_idx, column=3, value=names_text)
-            val_cell.font = Font(name="Times New Roman", bold=True, color="1E1E2F", size=12)
-            val_cell.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+            v_cell = ws.cell(row=r_idx, column=3, value=names_text)
+            v_cell.font = make_font(10, has_below, COLORS["body"] if has_below else COLORS["muted"])
+            v_cell.fill = white_fill
+            v_cell.alignment = Alignment(horizontal="left", vertical="center", indent=1, wrap_text=True)
             for cn in range(3, num_cols + 1):
-                ws.cell(row=r_idx, column=cn).border = thin_border
-        elif num_cols == 2:
-            ws.cell(row=r_idx, column=1, value=title_text).border = thin_border
-            ws.cell(row=r_idx, column=2, value=names_text).border = thin_border
+                ws.cell(row=r_idx, column=cn).border = BOTTOM_HAIRLINE
         else:
-            ws.cell(row=r_idx, column=1, value=f"{title_text}: {names_text}").border = thin_border
+            ws.cell(row=r_idx, column=1, value=f"{title_text}: {names_text}").font = make_font(10, False, COLORS["body"])
 
-    # Set column widths
-    for col_idx, col_cfg in enumerate(active_columns, 1):
-        ws.column_dimensions[get_column_letter(col_idx)].width = col_cfg["width"]
+    for col_idx, cfg in enumerate(active_columns, 1):
+        ws.column_dimensions[get_column_letter(col_idx)].width = cfg["width"]
+
+    configure_minimal_sheet(ws, header_row)
 
     files_dir = get_setting("files_dir")
     if not files_dir or not os.path.exists(files_dir):
@@ -416,41 +315,46 @@ def export_class_excel(
     wb.save(filepath)
     return {"status": "success", "filename": filename, "filepath": filepath}
 
-def _render_cell_val(cell, val, font, fill, border):
-    cell.value = val
-    cell.font = font
-    cell.fill = fill
-    cell.border = border
-    cell.alignment = Alignment(horizontal="center", vertical="center")
 
-def _render_diff_cell(cell, diff_val, row_bg, border, data_font, fill_under5, font_under5, fill_5, font_5, fill_8, font_8):
-    cell.border = border
+def _render_status_cell(cell, status_val: str):
+    cell.value = status_val
+    cell.border = BOTTOM_HAIRLINE
+    cell.alignment = Alignment(horizontal="center", vertical="center")
+    if status_val == "Vắng mặt":
+        cell.fill, cell.font = solid_fill(COLORS["rose_bg"]), make_font(10, True, COLORS["rose_text"])
+    elif "muộn" in status_val.lower():
+        cell.fill, cell.font = solid_fill(COLORS["amber_bg"]), make_font(10, True, COLORS["amber_text"])
+    else:
+        cell.fill, cell.font = solid_fill(COLORS["emerald_bg"]), make_font(10, True, COLORS["emerald_text"])
+
+
+def _render_diff_cell(cell, diff_val, row_bg):
+    cell.border = BOTTOM_HAIRLINE
     cell.alignment = Alignment(horizontal="center", vertical="center")
     if diff_val is not None:
         cell.value = diff_val
-        cell.number_format = '0.0'
+        cell.number_format = "0.0"
         if diff_val >= 2.0:
-            cell.fill, cell.font = fill_under5, font_under5
+            cell.fill, cell.font = solid_fill(COLORS["rose_bg"]), make_font(10, True, COLORS["rose_text"])
         elif diff_val >= 1.0:
-            cell.fill, cell.font = fill_5, font_5
+            cell.fill, cell.font = solid_fill(COLORS["amber_bg"]), make_font(10, True, COLORS["amber_text"])
         else:
-            cell.fill, cell.font = fill_8, font_8
+            cell.fill, cell.font = solid_fill(COLORS["emerald_bg"]), make_font(10, True, COLORS["emerald_text"])
     else:
         cell.value = "-"
-        cell.font = data_font
+        cell.font = make_font(10, False, COLORS["muted"])
         cell.fill = row_bg
 
-def _render_eval_cell(cell, ctx, border, fill_abs, font_abs, fill_under5, font_under5, fill_8, font_8):
-    cell.border = border
-    cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-    if ctx["status_val"] == "Vắng mặt":
+
+def _render_eval_cell(cell, status_val: str, below_subs: List[str]):
+    cell.border = BOTTOM_HAIRLINE
+    cell.alignment = Alignment(horizontal="left", vertical="center", indent=1, wrap_text=True)
+    if status_val == "Vắng mặt":
         cell.value = "Vắng mặt"
-        cell.fill, cell.font = fill_abs, font_abs
+        cell.fill, cell.font = solid_fill(COLORS["slate_bg"]), make_font(10, True, COLORS["slate_text"])
+    elif below_subs:
+        cell.value = f"Cần cố gắng ({', '.join(below_subs)})"
+        cell.fill, cell.font = solid_fill(COLORS["rose_bg"]), make_font(10, True, COLORS["rose_text"])
     else:
-        below_subs = ctx["below_subs"]
-        if below_subs:
-            cell.value = f"Cần cố gắng ({', '.join(below_subs)})"
-            cell.fill, cell.font = fill_under5, font_under5
-        else:
-            cell.value = "Đạt yêu cầu"
-            cell.fill, cell.font = fill_8, font_8
+        cell.value = "Đạt yêu cầu"
+        cell.fill, cell.font = solid_fill(COLORS["emerald_bg"]), make_font(10, True, COLORS["emerald_text"])

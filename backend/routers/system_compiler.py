@@ -459,11 +459,10 @@ def api_export_test_excel_csv(req: ExportTestExcelCsvRequest):
 
     if req.format == "xlsx":
         try:
-            import pandas as pd
-            df = pd.DataFrame(flattened_rows, columns=headers)
-            df.to_excel(filepath, index=False)
+            from services.excel_theme import export_test_questions_excel
+            export_test_questions_excel(filepath, headers, flattened_rows)
         except Exception:
-            # Fallback to CSV if pandas/openpyxl is unavailable
+            # Fallback to CSV if openpyxl is unavailable
             with open(filepath, "w", newline="", encoding="utf-8-sig") as f:
                 writer = csv.writer(f)
                 writer.writerow(headers)
