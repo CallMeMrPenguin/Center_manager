@@ -48,14 +48,12 @@ export const ScoreFluctuationsSection: React.FC<ScoreFluctuationsSectionProps> =
       const getSessionScore = (r: any) => {
         const c1 = Number(r.check_1 || 0);
         const c2 = Number(r.check_2 || 0);
-        const hw = Number(r.homework || 0);
         const mt = Number(r.mock_test || 0);
         let wSum = 0;
         let wTot = 0;
         if (c1 > 0) { wSum += c1 * 0.30; wTot += 0.30; }
         if (c2 > 0) { wSum += c2 * 0.30; wTot += 0.30; }
-        if (hw > 0) { wSum += hw * 0.05; wTot += 0.05; }
-        if (mt > 0) { wSum += mt * 0.35; wTot += 0.35; }
+        if (mt > 0) { wSum += mt * 0.40; wTot += 0.40; }
         return wTot > 0 ? wSum / wTot : 0;
       };
 

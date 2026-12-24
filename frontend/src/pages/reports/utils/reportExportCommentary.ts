@@ -57,7 +57,6 @@ export function buildRankingsCommentary(
   const pillars = [
     { name: 'Từ Vựng', score: c1 },
     { name: 'Ngữ Pháp', score: c2 },
-    { name: 'BTVN', score: hw },
     { name: 'Luyện Đề', score: mt },
   ].filter((p) => p.score > 0);
   const sortedPillars = [...pillars].sort((a, b) => b.score - a.score);
@@ -79,11 +78,11 @@ export function buildRankingsCommentary(
     const listStr = pillars.map((p) => `${p.name} ${format1Dec(p.score)}`).join(', ');
     const gap = best && weak ? trunc1Dec(best.score - weak.score) : 0;
     out.push({
-      label: 'Cân bằng 4 kỹ năng',
+      label: 'Cơ cấu năng lực',
       text:
         best && weak && gap >= 0.8
-          ? `Điểm từng phần: ${listStr}. Mảng mạnh nhất là ${best.name} (${format1Dec(best.score)}đ), mảng cần cải thiện ưu tiên là ${weak.name} (${format1Dec(weak.score)}đ).`
-          : `Điểm từng phần: ${listStr}. Các kỹ năng đang phát triển đồng đều.`,
+          ? `Điểm năng lực: ${listStr}. Mảng mạnh nhất là ${best.name} (${format1Dec(best.score)}đ), mảng cần ưu tiên cải thiện là ${weak.name} (${format1Dec(weak.score)}đ).`
+          : `Điểm năng lực: ${listStr}. Các mảng kiểm tra đang phát triển đồng đều.`,
       tone: 'blue',
     });
   }
@@ -100,9 +99,10 @@ export function buildRankingsCommentary(
       : avgSlope < -0.15
       ? `xu hướng điểm có dấu hiệu giảm nhẹ (${format1Dec(avgSlope)}đ/buổi)`
       : 'phong độ duy trì ổn định';
+  const hwNote = hw > 0 ? `, BTVN trung bình ${format1Dec(hw)}đ` : '';
   out.push({
-    label: 'Mức độ đồng đều & Chuyên cần',
-    text: `${spreadText} Tỷ lệ đi học đạt ${attendancePct}%, ${trendText}.`,
+    label: 'Chuyên cần & Độ đồng đều',
+    text: `${spreadText} Chuyên cần: tỷ lệ đi học đạt ${attendancePct}%${hwNote}; ${trendText}.`,
     tone: avgSlope < -0.15 || sd > 1.8 ? 'amber' : 'emerald',
   });
 

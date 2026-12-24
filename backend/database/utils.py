@@ -21,12 +21,12 @@ def clean_num(val: Any) -> float:
         return 0.0
 
 def get_grade_weights() -> Dict[str, float]:
-    """Retrieves fractional weight map {grade_key: fraction_weight} from database app_settings."""
+    """Retrieves academic mastery fractional weight map (excludes BTVN/homework)."""
     try:
         from database.crud_settings import get_db_grade_weights
         return get_db_grade_weights()
     except Exception:
-        return {"check_1": 0.30, "check_2": 0.30, "homework": 0.05, "mock_test": 0.35}
+        return {"check_1": 0.30, "check_2": 0.30, "homework": 0.0, "mock_test": 0.40}
 
 _get_grade_weights = get_grade_weights
 

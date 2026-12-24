@@ -33,15 +33,21 @@ export interface ExportClassReportPngParams {
   };
 }
 
-export async function exportClassReportPng({
+export interface ClassReportCanvasResult {
+  canvas: HTMLCanvasElement;
+  width: number;
+  totalH: number;
+  baseName: string;
+}
+
+export async function renderClassReportCanvas({
   classItem,
   attendanceDate,
   records,
   testConfig,
   visibleColumns,
-  asPdf = false,
   thresholds,
-}: ExportClassReportPngParams): Promise<void> {
+}: ExportClassReportPngParams): Promise<ClassReportCanvasResult | null> {
   const className = classItem?.class_name || `Lop_${classItem.id}`;
 
   let cfg = testConfig;
@@ -155,7 +161,7 @@ export async function exportClassReportPng({
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     showToast('Trình duyệt không hỗ trợ Canvas để xuất ảnh', 'error');
-    return;
+    return null;
   }
   ctx.scale(scale, scale);
 
@@ -306,6 +312,25 @@ export async function exportClassReportPng({
 
   const vnDate = formatVnDateForFilename(attendanceDate);
   const baseName = buildTimestampedExportFilename(`Báo Cáo Buổi Học (${vnDate})`, className, '');
+  return { canvas, width, totalH, baseName };
+}
+
+export async function buildClassReportJpgDataUrl(
+  params: ExportClassReportPngParams
+): Promise<{ dataUrl: string; baseName: string } | null> {
+  const rendered = await renderClassReportCanvas(params);
+  if (!rendered) return null;
+  return {
+    dataUrl: rendered.canvas.toDataURL('image/jpeg', 0.94),
+    baseName: rendered.baseName,
+  };
+}
+
+export async function exportClassReportPng(params: ExportClassReportPngParams): Promise<void> {
+  const { classItem, attendanceDate, asPdf = false } = params;
+  const rendered = await renderClassReportCanvas(params);
+  if (!rendered) return;
+  const { canvas, width, totalH, baseName } = rendered;
 
   // 3. Save as PDF or PNG/JPG
   if (asPdf) {
@@ -314,7 +339,7 @@ export async function exportClassReportPng({
     const imgData = canvas.toDataURL('image/jpeg', 0.96);
     pdf.addImage(imgData, 'JPEG', 0, 0, width, totalH);
     pdf.save(`${baseName}.pdf`);
-    showToast(`Đã xuất và tải xuống tài liệu PDF: ${baseName}.pdf`, 'success');
+    showToast(`Đã xuất PDF: ${baseName}.pdf`, 'success');
   } else {
     const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
     const filename = `${baseName}.jpg`;
@@ -338,6 +363,6 @@ export async function exportClassReportPng({
         await navigator.clipboard.write([new (window as any).ClipboardItem({ 'image/png': new Blob([bytes], { type: 'image/png' }) })]);
       } catch {}
     }
-    showToast(`Đã xuất và tải xuống ảnh JPG: ${savedName}`, 'success');
+    showToast(`Đã xuất JPG: ${savedName}`, 'success');
   }
 }

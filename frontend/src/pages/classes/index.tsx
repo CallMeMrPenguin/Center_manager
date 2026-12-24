@@ -35,6 +35,7 @@ export default function ClassesPage() {
     attendanceDate,
     setAttendanceDate,
     attendanceRecords,
+    sessionBaseline,
     savingAttendance,
     autoSaveStatus,
     selectedClassWeeklyDays,
@@ -251,9 +252,9 @@ export default function ClassesPage() {
             value={activeSubTab}
             onChange={handleChangeSubTab}
             tabs={[
-              { value: 'grades', label: 'Điểm Danh & Điểm', badge: enrolledStudents.length },
-              { value: 'seating', label: 'Sơ Đồ Lớp' },
-              { value: 'relationships', label: 'Nhóm Bạn & Xung Đột' },
+              { value: 'grades', label: 'Điểm danh & Điểm', badge: enrolledStudents.length },
+              { value: 'seating', label: 'Sơ đồ lớp' },
+              { value: 'relationships', label: 'Nhóm bạn' },
             ]}
             size="md"
             className="w-full"
@@ -266,6 +267,7 @@ export default function ClassesPage() {
               enrolledStudents={enrolledStudents}
               attendanceDate={attendanceDate}
               attendanceRecords={attendanceRecords}
+              sessionBaseline={sessionBaseline}
               autoSaveStatus={autoSaveStatus}
               onUpdateRecord={handleUpdateRecord}
               parseAndFormatScore={parseAndFormatScore}

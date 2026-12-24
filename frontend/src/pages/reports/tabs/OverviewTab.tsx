@@ -163,7 +163,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         >
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-xs font-black uppercase tracking-wider text-slate-900">
-              Phân Tích Chuyên Sâu & Dự Đoán
+              Chi tiết & Dự báo
             </span>
             {engine?.predicted_next != null && (
               <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-mono">

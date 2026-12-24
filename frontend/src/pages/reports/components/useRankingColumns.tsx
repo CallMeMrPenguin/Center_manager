@@ -28,14 +28,12 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
         .map((sess) => {
           const c1 = Number(sess.check_1 || 0);
           const c2 = Number(sess.check_2 || 0);
-          const hw = Number(sess.homework || 0);
           const mt = Number(sess.mock_test || 0);
           let wSum = 0;
           let wTot = 0;
           if (c1 > 0) { wSum += c1 * 0.30; wTot += 0.30; }
           if (c2 > 0) { wSum += c2 * 0.30; wTot += 0.30; }
-          if (hw > 0) { wSum += hw * 0.05; wTot += 0.05; }
-          if (mt > 0) { wSum += mt * 0.35; wTot += 0.35; }
+          if (mt > 0) { wSum += mt * 0.40; wTot += 0.40; }
           return wTot > 0 ? wSum / wTot : 0;
         })
         .filter((v) => v > 0);
@@ -85,14 +83,15 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
       id: 'present_count',
       size: 96,
       accessorFn: (r) => (r.total_sessions > 0 ? (r.present_count / r.total_sessions) * 100 : 100),
-      header: () => <div className="text-center w-full">Chuyên Cần</div>,
+      header: () => <div className="text-center w-full">Chuyên cần</div>,
       meta: {
-        headerText: 'Chuyên Cần',
+        headerText: 'Chuyên cần',
         exportValue: (r: any) => {
           const total = r.total_sessions || 0;
           const present = r.present_count || 0;
           const pct = total > 0 ? Math.round((present / total) * 100) : 100;
-          return `${pct}% (${present}/${total} buổi)`;
+          const hw = Number(r.avg_homework || 0);
+          return hw > 0 ? `${pct}% (${present}/${total}, BTVN ${format1Dec(hw)})` : `${pct}% (${present}/${total})`;
         },
       },
       cell: ({ row }) => {
@@ -100,6 +99,8 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
         const total = r.total_sessions || 0;
         const present = r.present_count || 0;
         const pct = total > 0 ? Math.round((present / total) * 100) : 100;
+        const hw = Number(r.avg_homework || 0);
+        const dilLabel = r.diligence_label || '';
 
         let pctColor = 'text-emerald-700';
         if (total > 0) {
@@ -109,7 +110,10 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
         }
 
         return (
-          <div className="text-center leading-tight" title={`${present}/${total} buổi có mặt`}>
+          <div
+            className="text-center leading-tight"
+            title={`Đi học ${present}/${total} buổi (${pct}%)${hw > 0 ? ` — BTVN TB ${format1Dec(hw)}đ` : ''}${dilLabel ? ` — ${dilLabel}` : ''}`}
+          >
             <div className={`font-mono font-extrabold text-sm ${pctColor}`}>{pct}%</div>
             <div className="text-[10px] font-mono font-semibold text-slate-400">
               {present}/{total}
@@ -238,9 +242,9 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
     {
       id: 'overallAvg',
       size: 176,
-      header: () => <div className="text-center w-full">Tổng Điểm</div>,
+      header: () => <div className="text-center w-full">Năng lực</div>,
       meta: {
-        headerText: 'Tổng Điểm',
+        headerText: 'Năng lực',
         exportValue: (r: any) => {
           const avg = computeStudentOverallScore(r);
           if (avg === 0) return 'Chưa có điểm';

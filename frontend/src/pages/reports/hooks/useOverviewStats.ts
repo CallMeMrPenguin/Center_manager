@@ -150,7 +150,7 @@ export const useOverviewStats = ({
       selectedDates = dates.slice(-limit);
     }
 
-    const { w1, w2, whw, wmt } = resolveGradeWeights(gradeTypesList);
+    const { w1, w2, wmt } = resolveGradeWeights(gradeTypesList);
 
     const result = selectedDates.map((d) => {
       const item = dateMap[d];
@@ -163,7 +163,6 @@ export const useOverviewStats = ({
       let wActive = 0;
       if (item.check1.length > 0) { wSum += avg1 * w1; wActive += w1; }
       if (item.check2.length > 0) { wSum += avg2 * w2; wActive += w2; }
-      if (item.hw.length > 0) { wSum += avghw * whw; wActive += whw; }
       if (item.mockTest.length > 0) { wSum += avgmt * wmt; wActive += wmt; }
       const avgOverall = wActive > 0 ? wSum / wActive : 0;
 
@@ -228,7 +227,7 @@ export const useOverviewStats = ({
       else if (selectedGradeTypeFilter === 'homework') sc = Number(r.avg_homework || 0);
       else if (selectedGradeTypeFilter === 'mock_test') sc = Number(r.avg_mock_test ?? r.mock_test ?? 0);
       else {
-        sc = Number(r.overallAvg) || Number(r.ema_level) || (Number(r.avg_vocab ?? r.avg_check_1 ?? 0) * 0.30 + Number(r.avg_grammar ?? r.avg_check_2 ?? 0) * 0.30 + Number(r.avg_homework || 0) * 0.05 + Number(r.avg_mock_test ?? r.mock_test ?? 0) * 0.35);
+        sc = Number(r.overallAvg) || Number(r.ema_level) || (Number(r.avg_vocab ?? r.avg_check_1 ?? 0) * 0.30 + Number(r.avg_grammar ?? r.avg_check_2 ?? 0) * 0.30 + Number(r.avg_mock_test ?? r.mock_test ?? 0) * 0.40);
       }
       return sc >= selectedScoreBin.minScore && (selectedScoreBin.maxScore === 10 ? sc <= 10 : sc < selectedScoreBin.maxScore);
     });

@@ -91,10 +91,15 @@ export function generateAcademicInsights(params: {
   const pillars: SkillPillar[] = [
     { id: 'check_1', label: labelOf('check_1', 'Từ Vựng'), score: c1, ema: emaC1, sd: sdC1, pred: predC1, weight: weightOf('check_1', 30), color: '#2563eb' },
     { id: 'check_2', label: labelOf('check_2', 'Ngữ Pháp'), score: c2, ema: emaC2, sd: sdC2, pred: predC2, weight: weightOf('check_2', 30), color: '#7c3aed' },
-    { id: 'homework', label: labelOf('homework', 'BTVN'), score: hw, ema: emaHw, sd: sdHw, pred: predHw, weight: weightOf('homework', 5), color: '#059669' },
-    { id: 'mock_test', label: labelOf('mock_test', 'Luyện Đề'), score: mt, ema: emaMt, sd: sdMt, pred: predMt, weight: weightOf('mock_test', 35), color: '#d97706' },
+    { id: 'mock_test', label: labelOf('mock_test', 'Luyện Đề'), score: mt, ema: emaMt, sd: sdMt, pred: predMt, weight: weightOf('mock_test', 40), color: '#d97706' },
   ];
   const weightLabel = pillars.map((p) => `${p.weight}% ${p.label}`).join(' + ');
+  const floorScore = trunc1Dec(n(engine?.score_floor));
+  const ceilScore = trunc1Dec(n(engine?.score_ceil));
+  const predLow = trunc1Dec(n(engine?.pred_low));
+  const predHigh = trunc1Dec(n(engine?.pred_high));
+  const diligencePct = stats?.diligencePct ?? Math.round(hw > 0 ? attPct * 0.6 + hw * 10 * 0.4 : attPct);
+  const diligenceLabel = stats?.diligenceLabel ?? (diligencePct >= 85 ? 'Tốt' : diligencePct >= 70 ? 'Khá' : diligencePct >= 55 ? 'Cần nhắc' : 'Thấp');
 
   const selectedClass = classes.find((c) => String(c.id) === String(selectedClassId));
   const className = selectedClass?.class_name ?? 'Lớp Học';
@@ -133,26 +138,26 @@ export function generateAcademicInsights(params: {
       tooltipImpact: 'EMA phản ứng nhạy hơn trung bình cộng khi học sinh thay đổi phong độ.',
     });
 
-    // 2. Hồ sơ 4 trụ cột kỹ năng (Từ Vựng · Ngữ Pháp · BTVN · Luyện Đề)
+    // 2. Hồ sơ năng lực (3 đầu điểm kiểm tra: Từ Vựng · Ngữ Pháp · Luyện Đề — không tính BTVN)
     if (activePillars.length > 0) {
       const scoreList = activePillars.map((p) => `${p.label} ${format1Dec(p.score)}`).join(', ');
       const gap = best && weak ? trunc1Dec(best.score - weak.score) : 0;
-      let pillarText = `Hồ sơ kỹ năng: ${scoreList}. `;
+      let pillarText = `Năng lực kiểm tra: ${scoreList}. `;
       if (best && weak && gap >= 1.0) {
-        pillarText += `Điểm sáng là ${best.label} (${format1Dec(best.score)}đ), trong khi ${weak.label} đang thấp hơn ${format1Dec(gap)}đ (${format1Dec(weak.score)}đ) — đây là mảng có dư địa kéo tổng điểm tăng nhanh nhất.`;
+        pillarText += `Điểm mạnh là ${best.label} (${format1Dec(best.score)}đ), trong khi ${weak.label} thấp hơn ${format1Dec(gap)}đ (${format1Dec(weak.score)}đ) — ưu tiên cải thiện mảng này để tăng điểm nhanh nhất.`;
       } else {
-        pillarText += 'Các đầu điểm đồng đều, không bị lệch kỹ năng rõ rệt.';
+        pillarText += 'Các kỹ năng kiểm tra đồng đều, không bị lệch mảng.';
       }
 
       metrics.push({
         id: 'student_pillars',
-        label: 'Hồ sơ 4 trụ cột kỹ năng',
+        label: 'Hồ sơ năng lực',
         dotColor: '#2563eb',
         text: pillarText,
-        tooltipTitle: 'Cân Bằng 4 Trụ Cột Điểm',
-        tooltipDesc: 'Đánh giá toàn diện Từ Vựng, Ngữ Pháp, BTVN và Luyện Đề để khoanh vùng điểm mạnh và điểm nghẽn chính xác.',
-        tooltipFormula: 'Biên độ lệch = Trụ cột cao nhất − Trụ cột thấp nhất',
-        tooltipImpact: 'Tập trung cải thiện đúng trụ cột yếu mang lại hiệu quả nhanh nhất.',
+        tooltipTitle: 'Năng lực thuần kiểm tra',
+        tooltipDesc: 'Tính riêng từ Từ Vựng, Ngữ Pháp và Luyện Đề; BTVN được tách sang phần Chuyên cần.',
+        tooltipFormula: weightLabel,
+        tooltipImpact: 'Phản ánh đúng năng lực làm bài độc lập của học sinh.',
       });
     }
 
@@ -198,51 +203,61 @@ export function generateAcademicInsights(params: {
       });
     }
 
-    // 4. Đà tiến bộ & Độ ổn định phong độ
+    // 4. Đà tiến bộ & Độ ổn định (#6 numbers + evaluation directly inside comment)
     const volatilePillar = [...activePillars].filter((p) => p.sd > 0).sort((a, b) => b.sd - a.sd)[0];
+    const rangeDetail = floorScore > 0 && ceilScore > floorScore
+      ? `biên độ 4 buổi gần nhất ${format1Dec(floorScore)}–${format1Dec(ceilScore)}đ`
+      : floorScore > 0
+      ? `mức sàn gần nhất ${format1Dec(floorScore)}đ`
+      : '';
+    const forecastBand = predHigh > 0 && predLow > 0
+      ? `, vùng dự báo buổi tới ${format1Dec(predLow)}–${format1Dec(predHigh)}đ`
+      : '';
+    const stabilityBracket = [
+      `σ = ${format1Dec(sd)}`,
+      rangeDetail,
+    ].filter(Boolean).join(', ');
+
     let momentumText = '';
     if (trend >= 0.15 && sd <= 1.2) {
-      momentumText = `Đà tiến bộ vững chắc (+${format1Dec(trend)}đ/buổi) đi kèm độ ổn định tốt (σ = ${format1Dec(sd)}): Học sinh tiếp thu chắc chắn và ít mắc lỗi bất thường.`;
+      momentumText = `Tiến bộ vững (+${format1Dec(trend)}đ/buổi) và ổn định (${stabilityBracket}${forecastBand}): kết quả chắc chắn, ít rủi ro hụt điểm bất thường.`;
     } else if (trend >= 0.15 && sd > 1.2) {
-      momentumText = `Xu hướng chung đang tăng (+${format1Dec(trend)}đ/buổi) nhưng điểm số còn dao động mạnh (σ = ${format1Dec(sd)}${volatilePillar ? `, biến động nhất ở ${volatilePillar.label} σ = ${format1Dec(volatilePillar.sd)}` : ''}): Cần giữ nhịp ôn tập đều thay vì học dồn.`;
+      momentumText = `Xu hướng tăng (+${format1Dec(trend)}đ/buổi) nhưng dao động cao (${stabilityBracket}${forecastBand}${volatilePillar ? `, biến động nhất ở ${volatilePillar.label} σ = ${format1Dec(volatilePillar.sd)}` : ''}): cần ôn đều tay thay vì học dồn.`;
     } else if (trend <= -0.15) {
-      momentumText = `Xu hướng đang giảm (${format1Dec(trend)}đ/buổi, σ = ${format1Dec(sd)}${volatilePillar ? `, trồi sụt nhiều nhất ở ${volatilePillar.label}` : ''}): Cần sớm rà soát lại phần kiến thức mới bị hổng trong 2–3 buổi gần đây.`;
+      momentumText = `Xu hướng giảm (${format1Dec(trend)}đ/buổi, ${stabilityBracket}${forecastBand}${volatilePillar ? `, trồi sụt ở ${volatilePillar.label}` : ''}): cần rà soát lại phần kiến thức mới bị hổng trong 2–3 buổi gần đây.`;
     } else if (sd > 1.5) {
-      momentumText = `Điểm trung bình đi ngang (${format1Dec(trend)}đ/buổi) nhưng phong độ trồi sụt cao (σ = ${format1Dec(sd)}${volatilePillar ? `, tập trung ở ${volatilePillar.label}` : ''}): Kết quả phụ thuộc mạnh vào từng dạng bài cụ thể.`;
+      momentumText = `Điểm trung bình đi ngang (${format1Dec(trend)}đ/buổi) nhưng phong độ dao động cao (${stabilityBracket}${forecastBand}${volatilePillar ? `, mạnh nhất ở ${volatilePillar.label}` : ''}): kết quả phụ thuộc nhiều vào dạng bài hoặc tâm lý làm bài, dễ tụt về mức sàn ${format1Dec(floorScore)}đ khi gặp đề lạ.`;
     } else {
-      momentumText = `Phong độ duy trì đều đặn (tốc độ ${trend >= 0 ? `+${format1Dec(trend)}` : format1Dec(trend)}đ/buổi, độ lệch chuẩn σ = ${format1Dec(sd)}).`;
+      momentumText = `Phong độ ổn định (${trend >= 0 ? `+${format1Dec(trend)}` : format1Dec(trend)}đ/buổi, ${stabilityBracket}${forecastBand}).`;
     }
 
     metrics.push({
       id: 'student_momentum',
-      label: 'Đà tiến bộ & Độ ổn định',
+      label: 'Độ ổn định & Xu hướng',
       dotColor: trend <= -0.15 ? '#e11d48' : sd > 1.5 ? '#f59e0b' : '#7c3aed',
       text: momentumText,
-      tooltipTitle: 'Đà Tăng Trưởng & Độ Ổn Định (Slope + SD)',
-      tooltipDesc: 'Đánh giá đồng thời tốc độ thay đổi điểm qua mỗi buổi và mức độ nhất quán phong độ của từng đầu điểm.',
-      tooltipFormula: 'Slope (đ/buổi) + Độ lệch chuẩn dư σ',
-      tooltipImpact: 'Phân biệt giữa học sinh tiến bộ bền vững và học sinh điểm số thất thường.',
+      tooltipTitle: 'Độ ổn định & Biên độ dự báo',
+      tooltipDesc: 'Đánh giá mức trồi sụt điểm số, biên độ 4 buổi gần nhất và khoảng dự báo buổi tới.',
+      tooltipFormula: 'σ (độ lệch chuẩn dư) + Biên độ 4 buổi + Dự báo ± σ',
+      tooltipImpact: 'Phân biệt học sinh điểm đều chắc với học sinh điểm trồi sụt rủi ro.',
     });
 
-    // 5. Chuyên cần & Dự báo buổi tới
+    // 5. Phần 2: Chuyên cần (Đi học + BTVN) & Dự báo
     const predParts = pillars
       .filter((p) => p.pred > 0)
       .map((p) => `${p.label} ${format1Dec(p.pred)}`);
-    const attStatus = attPct >= 95
-      ? `Chuyên cần xuất sắc (${attPct}%, ${sessions} buổi)`
-      : attPct >= 85
-      ? `Chuyên cần khá tốt (${attPct}%, ${sessions} buổi)`
-      : `Chuyên cần thấp (${attPct}%, ${sessions} buổi — nghỉ học đang làm gián đoạn nhịp ôn tập)`;
+    const hwPart = hw > 0 ? `, BTVN ${format1Dec(hw)}đ` : ', chưa có điểm BTVN';
+    const attStatus = `Chuyên cần mức ${diligenceLabel} (${diligencePct}% — đi học ${attPct}% qua ${sessions} buổi${hwPart})`;
 
     metrics.push({
       id: 'student_attendance_forecast',
       label: 'Chuyên cần & Dự báo',
-      dotColor: attPct < 85 ? '#e11d48' : '#059669',
-      text: `${attStatus}.${predNext > 0 ? ` Mô hình ${predModel} dự báo buổi tới đạt khoảng ${format1Dec(predNext)}đ${predParts.length > 0 ? ` (${predParts.join(', ')})` : ''}.` : ''}`,
-      tooltipTitle: 'Tác Động Chuyên Cần & Dự Báo',
-      tooltipDesc: 'Đánh giá tính liên tục khi tham gia lớp và ước lượng điểm buổi học kế tiếp trên từng đầu điểm đang hoạt động.',
-      tooltipFormula: `Mô hình ${predModel} kết hợp chuyên cần (%)`,
-      tooltipImpact: 'Giúp đặt mục tiêu cụ thể cho buổi học kế tiếp.',
+      dotColor: diligencePct < 70 || attPct < 85 ? '#e11d48' : '#059669',
+      text: `${attStatus}.${predNext > 0 ? ` Dự báo buổi tới khoảng ${format1Dec(predNext)}đ${predParts.length > 0 ? ` (${predParts.join(', ')})` : ''}.` : ''}`,
+      tooltipTitle: 'Chuyên cần (Đi học + BTVN) & Dự báo',
+      tooltipDesc: 'Đánh giá riêng thói quen đi học và làm BTVN, tách biệt khỏi điểm năng lực.',
+      tooltipFormula: 'Chuyên cần = 60% Đi học + 40% BTVN',
+      tooltipImpact: 'Nhận rõ học sinh thiếu kiến thức hay thiếu thói quen học tập.',
     });
 
     // Check 3-consecutive-test recovery override on individual pillars

@@ -137,8 +137,7 @@ def get_class_student_predictions(class_id: int, target_date: Optional[str] = No
     gw = get_grade_weights()
     w_c1 = gw.get("check_1", 0.30)
     w_c2 = gw.get("check_2", 0.30)
-    w_hw = gw.get("homework", 0.05)
-    w_mt = gw.get("mock_test", 0.35)
+    w_mt = gw.get("mock_test", 0.40)
 
     predictions: Dict[int, Dict[str, Any]] = {}
     all_class_scores = [float(r["check_1"]) for r in rows if r.get("check_1") is not None]
@@ -227,11 +226,6 @@ def get_class_student_predictions(class_id: int, target_date: Optional[str] = No
                 if c2 is not None:
                     w_sum += c2 * w_c2
                     w_tot += w_c2
-
-            # Homework 0 is skipped; only hw > 0 is included in session overall
-            if hw is not None and hw > 0:
-                w_sum += hw * w_hw
-                w_tot += w_hw
 
             if mt is not None and w_mt > 0:
                 w_sum += mt * w_mt
@@ -335,7 +329,9 @@ def get_class_attendance_with_predictions(class_id: int, date_str: str) -> Dict[
         r["predicted_next"] = p.get("predicted_next")
         r["prediction_model"] = p.get("prediction_model")
 
-    return {"date": date_str, "records": rows}
+    from services.session_difficulty_service import get_class_session_baseline
+    session_baseline = get_class_session_baseline(class_id, date_str)
+    return {"date": date_str, "records": rows, "session_baseline": session_baseline}
 
 
 def get_prediction_accuracy_stats() -> Dict[str, Any]:
@@ -387,16 +383,14 @@ def get_prediction_accuracy_stats() -> Dict[str, Any]:
             hw = float(r["homework"]) if r.get("homework") is not None else None
             mt = float(r["mock_test"]) if r.get("mock_test") is not None else None
 
-            # Actual session overall score (weights: 30 / 30 / 5 / 35)
+            # Actual session academic mastery score (30 / 30 / 40, excludes BTVN)
             weights = []
             if c1 is not None:
                 weights.append((c1, 0.30))
             if c2 is not None:
                 weights.append((c2, 0.30))
-            if hw is not None and hw > 0:
-                weights.append((hw, 0.05))
             if mt is not None:
-                weights.append((mt, 0.35))
+                weights.append((mt, 0.40))
             actual_ov = sum(s * w for s, w in weights) / sum(w for _, w in weights) if weights else None
 
             pairs = [

@@ -24,7 +24,9 @@ from routers import (
     users,
     word_documents,
     sync,
-    holidays
+    holidays,
+    zalo,
+    excel_enhance
 )
 
 # Initialize Database schema, tables, migrations, and performance indexes
@@ -94,6 +96,8 @@ app.include_router(users.router)
 app.include_router(word_documents.router)
 app.include_router(sync.router)
 app.include_router(holidays.router)
+app.include_router(zalo.router)
+app.include_router(excel_enhance.router)
 try:
     from routers import documents
     app.include_router(documents.router)

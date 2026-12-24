@@ -36,13 +36,11 @@ const scoreOf = (r: any): number => {
   if (explicit > 0) return explicit;
   const c1 = Number(r.avg_vocab ?? r.avg_check_1 ?? 0);
   const c2 = Number(r.avg_grammar ?? r.avg_check_2 ?? 0);
-  const hw = Number(r.avg_homework ?? 0);
   const mt = Number(r.avg_mock_test ?? r.mock_test ?? 0);
   let ws = 0, wt = 0;
   if (c1 > 0) { ws += c1 * 0.30; wt += 0.30; }
   if (c2 > 0) { ws += c2 * 0.30; wt += 0.30; }
-  if (hw > 0) { ws += hw * 0.05; wt += 0.05; }
-  if (mt > 0) { ws += mt * 0.35; wt += 0.35; }
+  if (mt > 0) { ws += mt * 0.40; wt += 0.40; }
   return wt > 0 ? trunc1Dec(ws / wt) : 0;
 };
 
@@ -104,13 +102,13 @@ export function buildGroupInsights(ctx: GroupInsightContext): AcademicInsightRep
 
     metrics.push({
       id: 'group_pillars',
-      label: 'Cân bằng 4 trụ cột',
+      label: 'Cơ cấu năng lực',
       dotColor: '#2563eb',
       text: skillComment,
-      tooltipTitle: 'Phân Tích 4 Trụ Cột Kỹ Năng',
-      tooltipDesc: 'So sánh đồng thời Từ Vựng, Ngữ Pháp, BTVN và Luyện Đề để nhận diện chính xác nội dung cần tăng cường trên lớp.',
-      tooltipFormula: 'Chênh lệch = Kỹ năng mạnh nhất − Kỹ năng yếu nhất',
-      tooltipImpact: 'Giúp giáo viên phân bổ thời lượng ôn tập vào đúng mảng yếu.',
+      tooltipTitle: 'Cơ cấu 3 mảng năng lực',
+      tooltipDesc: 'So sánh Từ Vựng, Ngữ Pháp và Luyện Đề (tách riêng BTVN sang Chuyên cần) để nhận diện mảng cần ôn.',
+      tooltipFormula: 'Chênh lệch = Mảng mạnh nhất − Mảng yếu nhất',
+      tooltipImpact: 'Giúp phân bổ thời lượng ôn tập vào đúng mảng yếu.',
     });
   }
 

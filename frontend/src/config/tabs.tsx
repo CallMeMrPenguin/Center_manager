@@ -56,7 +56,7 @@ export const isLocalMode = import.meta.env.VITE_APP_MODE === 'local'
 export const TAB_DEFINITIONS: TabDefinition[] = [
   {
     id: 'dashboard',
-    label: 'Bảng Điều Khiển',
+    label: 'Tổng quan',
     icon: LayoutDashboard,
     section: 'none',
     render: (props) => <DashboardPage isActive={props.isActive} />,
@@ -99,7 +99,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
   },
   {
     id: 'assignments',
-    label: 'Bài Tập Về Nhà',
+    label: 'Bài tập',
     icon: ClipboardList,
     section: 'assessments',
     render: () => <AssignmentsPage />,
@@ -107,7 +107,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
   ...(isLocalMode ? [
     {
       id: 'formatter',
-      label: 'Trình Tạo Đề Thi',
+      label: 'Tạo đề thi',
       icon: FileCode,
       section: 'assessments' as const,
       render: () => <TestFormatter />,
@@ -115,14 +115,14 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
   ] : []),
   {
     id: 'reports',
-    label: 'Báo Cáo Thống Kê',
+    label: 'Báo cáo',
     icon: BarChart3,
     section: 'assessments',
     render: () => <ReportsPage />,
   },
   {
     id: 'results',
-    label: 'Kết Quả Học Tập',
+    label: 'Kết quả',
     icon: Award,
     section: 'assessments',
     studentOnlyInSidebar: true,
@@ -146,7 +146,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
   },
   {
     id: 'kiemtra',
-    label: 'Kiểm Tra & Quiz',
+    label: 'Kiểm tra',
     icon: FileCheck,
     section: 'resources',
     collapsibleGroup: 'tools',
@@ -154,7 +154,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
   },
   {
     id: 'word-editor',
-    label: 'Trình Soạn Thảo',
+    label: 'Soạn thảo',
     icon: FileText,
     section: 'resources',
     collapsibleGroup: 'tools',
@@ -162,7 +162,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
   },
   {
     id: 'grid-editor',
-    label: 'Bảng Tính (Excel)',
+    label: 'Bảng tính',
     icon: FileSpreadsheet,
     section: 'resources',
     collapsibleGroup: 'tools',
@@ -170,7 +170,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
   },
   {
     id: 'pdf-editor',
-    label: 'PDF Editor',
+    label: 'PDF',
     icon: PdfIcon,
     section: 'resources',
     collapsibleGroup: 'tools',
@@ -178,7 +178,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
   },
   {
     id: 'users-roles',
-    label: 'Quyền & Vai Trò',
+    label: 'Phân quyền',
     icon: UserCog,
     section: 'settings',
     render: (props) => <UsersRolesPage isActive={props.isActive} />,
@@ -195,7 +195,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
   ] : []),
   {
     id: 'settings',
-    label: 'Cấu Hình Hệ Thống',
+    label: 'Cài đặt',
     icon: SettingsIcon,
     section: 'settings',
     render: () => <Settings />,

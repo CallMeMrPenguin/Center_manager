@@ -20,6 +20,8 @@ import { buildRankingsCommentary } from '../pages/reports/utils/reportExportComm
 import { buildDistributionEvaluation } from '../pages/reports/utils/distributionEvaluation';
 import { computeWeaknessRemedialList } from '../pages/reports/utils/computeWeaknessRemedial';
 import { resolveDataTableColumnWidths } from '../components/DataTable/useDataTableLayout';
+import { computeStudentOverallScore, computeStudentDiligence } from '../pages/reports/utils';
+import { buildInteractiveStudentCardRows } from '../pages/reports/utils/buildStudentExcelSummary';
 import {
   appendRankingsSheet,
   appendGroupingSheet,
@@ -324,5 +326,20 @@ describe('Modern ExcelJS theme & workbook generation', () => {
     const narrow = resolveDataTableColumnWidths(cols, {}, explicit, 480);
     expect(narrow.needsHorizontalScroll).toBe(true);
     expect(narrow.tableMinWidth).toBeGreaterThan(480);
+  });
+
+  it('excludes BTVN from Năng lực total and builds plain student summary with volatility numbers', () => {
+    const lowHw = { full_name: 'An', avg_vocab: 8.0, avg_grammar: 8.0, avg_homework: 1.0, avg_mock_test: 8.0, present_count: 8, total_sessions: 10, std_dev: 1.9, score_floor: 5.5, score_ceil: 9.5, pred_low: 6.1, pred_high: 9.5, volatility_eval: 'Dao động cao' };
+    const highHw = { ...lowHw, avg_homework: 10.0 };
+
+    expect(computeStudentOverallScore(lowHw)).toBe(8.0);
+    expect(computeStudentOverallScore(highHw)).toBe(8.0);
+    expect(computeStudentDiligence(highHw).score).toBeGreaterThan(computeStudentDiligence(lowHw).score);
+
+    const cards = buildInteractiveStudentCardRows([lowHw]);
+    expect(cards).toHaveLength(1);
+    expect(cards[0].nang_luc).toBe('8.0 / 10');
+    expect(cards[0].comment).toContain('5.5–9.5đ');
+    expect(cards[0].comment).toContain('Dao động cao');
   });
 });

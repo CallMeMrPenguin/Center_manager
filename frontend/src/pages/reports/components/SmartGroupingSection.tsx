@@ -128,7 +128,7 @@ export const SmartGroupingSection: React.FC<SmartGroupingSectionProps> = ({
               className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold transition cursor-pointer border-0 shadow-none"
             >
               <FileSpreadsheet size={14} className="text-emerald-600" />
-              <span>Xuất Excel</span>
+              <span>Excel</span>
             </button>
           </div>
         </div>

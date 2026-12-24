@@ -77,9 +77,10 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
     return <DistributionSummaryStrip distributionStats={distributionStats} />;
   }
 
-  const weightFormula = gradeTypesList.length > 0
-    ? gradeTypesList.map((gt) => `${gt.weight}% ${gt.label}`).join(' + ')
-    : '30% Từ Vựng + 30% Ngữ Pháp + 5% BTVN + 35% Luyện Đề';
+  const academicGradeTypes = gradeTypesList.filter((gt) => gt.id !== 'homework');
+  const weightFormula = academicGradeTypes.length > 0
+    ? academicGradeTypes.map((gt) => `${gt.weight}% ${gt.label}`).join(' + ')
+    : '30% Từ Vựng + 30% Ngữ Pháp + 40% Luyện Đề';
 
   const pi = safeEngine.performance_index;
   const piInfo = pi < 35 ? { color: 'text-rose-600', label: 'Mức Kém (<35)', sub: 'text-rose-600 font-extrabold' }
@@ -100,20 +101,20 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
       >
         <div className="flex items-center justify-center gap-1">
           <span className="text-[10px] font-black uppercase text-slate-500 block group-hover:text-blue-600 transition-colors">
-            Dự Đoán Buổi Tới
+            Dự báo
           </span>
           <Info size={11} className="text-slate-400" />
         </div>
-        <span className="text-base font-black text-blue-600 font-mono">{safeEngine.predicted_next} Điểm</span>
+        <span className="text-base font-black text-blue-600 font-mono">{safeEngine.predicted_next} điểm</span>
         <span className="text-[10px] text-slate-500 font-semibold block">{safeEngine.prediction_model}</span>
 
         {activeTooltip === 'forecast' && (
           <SummaryTooltipCard
-            title="Dự Đoán Điểm Buổi Tiếp Theo"
+            title="Dự báo buổi tới"
             titleColor="text-blue-700"
             align="left"
             onClose={() => setActiveTooltip(null)}
-            whatItReflects="Điểm số dự kiến ở buổi học tiếp theo tính theo trọng số 4 trụ cột hiện hành và chuỗi thời gian thực tế."
+            whatItReflects="Điểm năng lực dự kiến ở buổi tới dựa trên 3 đầu điểm kiểm tra độc lập (không gộp BTVN)."
             footer={
               <div className="space-y-1">
                 <span className="font-bold text-slate-700 block">Mô hình ({safeEngine.prediction_model}):</span>
@@ -129,7 +130,7 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
               <div className="text-slate-600 font-bold border-b border-slate-200/80 pb-1 font-sans text-[10px]">
                 {weightFormula}
               </div>
-              {gradeTypesList.map((gt) => {
+              {academicGradeTypes.map((gt) => {
                 const predVal = getGtMetric(safeEngine, 'pred', gt.id, 0);
                 return (
                   <div key={gt.id} className="flex items-center justify-between font-extrabold" style={{ color: gt.color || '#2563eb' }}>
@@ -152,7 +153,7 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
       >
         <div className="flex items-center justify-center gap-1">
           <span className="text-[10px] font-black uppercase text-slate-500 block group-hover:text-emerald-600 transition-colors">
-            Trình Độ EMA
+            Năng lực gần đây
           </span>
           <Info size={11} className="text-slate-400" />
         </div>
@@ -161,15 +162,15 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
           safeEngine.ema_level < 6.0 ? 'text-amber-600' :
           safeEngine.ema_level < 8.0 ? 'text-blue-600' : 'text-emerald-600'
         }`}>{format1Dec(safeEngine.ema_level)}</span>
-        <span className="text-[10px] text-slate-500 font-semibold block">Phong Độ Gần Nhất</span>
+        <span className="text-[10px] text-slate-500 font-semibold block">EMA mới nhất</span>
 
         {activeTooltip === 'ema' && (
           <SummaryTooltipCard
-            title="Trình Độ Năng Lực Hiện Tại (EMA)"
+            title="Năng lực hiện tại (EMA)"
             titleColor="text-emerald-700"
             align="left"
             onClose={() => setActiveTooltip(null)}
-            whatItReflects="Năng lực học thuật thực chất trong 3-4 buổi học gần nhất qua trung bình trượt hàm mũ có trọng số."
+            whatItReflects="Năng lực học thuật thực chất trong 3-4 buổi gần nhất (không tính BTVN)."
             footer={
               <div className="grid grid-cols-2 gap-1 text-[10px] font-bold">
                 <span className="text-emerald-700">≥ 8.0: Giỏi</span>
@@ -181,7 +182,7 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
           >
             <div className="bg-slate-50 p-2.5 rounded-xl space-y-1 font-mono text-[10px]">
               <div className="text-slate-600 font-bold border-b border-slate-200/80 pb-1">EMA = 0.5 × Mới + 0.5 × Cũ</div>
-              {gradeTypesList.map((gt) => {
+              {academicGradeTypes.map((gt) => {
                 const emaVal = getGtMetric(safeEngine, 'ema', gt.id, 0);
                 return (
                   <div key={gt.id} className="flex items-center justify-between font-extrabold" style={{ color: gt.color || '#2563eb' }}>
@@ -204,7 +205,7 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
       >
         <div className="flex items-center justify-center gap-1">
           <span className="text-[10px] font-black uppercase text-slate-500 block group-hover:text-cyan-600 transition-colors">
-            Độ Biến Động (SD)
+            Độ ổn định
           </span>
           <Info size={11} className="text-slate-400" />
         </div>
@@ -221,23 +222,23 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
 
         {activeTooltip === 'sd' && (
           <SummaryTooltipCard
-            title="Độ Ổn Định & Biến Động Điểm Số (SD)"
+            title="Độ ổn định điểm số (SD)"
             titleColor="text-cyan-700"
             align="center"
             onClose={() => setActiveTooltip(null)}
             whatItReflects="Độ lệch chuẩn dư đo mức độ ổn định hay trồi sụt điểm số giữa các buổi kiểm tra."
             footer={
               <div className="space-y-0.5 text-[10px] font-bold">
-                <div className="text-emerald-700">σ &lt; 0.5: Rất Ổn Định</div>
-                <div className="text-cyan-700">0.5 - 1.0: Ổn Định</div>
-                <div className="text-amber-700">1.1 - 2.2: Biến Động</div>
-                <div className="text-rose-700">σ &gt; 2.2: Biến Động Mạnh</div>
+                <div className="text-emerald-700">σ &lt; 0.5: Rất ổn định</div>
+                <div className="text-cyan-700">0.5 - 1.0: Ổn định</div>
+                <div className="text-amber-700">1.1 - 2.2: Biến động</div>
+                <div className="text-rose-700">σ &gt; 2.2: Biến động mạnh</div>
               </div>
             }
           >
             <div className="bg-slate-50 p-2.5 rounded-xl space-y-1 font-mono text-[10px]">
               <div className="text-slate-600 font-bold border-b border-slate-200/80 pb-1">σ = Căn bậc hai phương sai dư</div>
-              {gradeTypesList.map((gt) => (
+              {academicGradeTypes.map((gt) => (
                 <div key={gt.id} className="flex items-center justify-between font-extrabold" style={{ color: gt.color || '#2563eb' }}>
                   <span>{gt.label} ({gt.weight}%):</span>
                   <span className="font-black">σ = {trunc1Dec(getGtMetric(safeEngine, 'std_dev', gt.id, 0))}</span>
@@ -257,7 +258,7 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
       >
         <div className="flex items-center justify-center gap-1">
           <span className="text-[10px] font-black uppercase text-slate-500 block group-hover:text-purple-600 transition-colors">
-            Tốc Độ Tăng Trưởng
+            Xu hướng
           </span>
           <Info size={11} className="text-slate-400" />
         </div>
@@ -305,7 +306,7 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
       >
         <div className="flex items-center justify-center gap-1">
           <span className="text-[10px] font-black uppercase text-slate-500 block group-hover:text-blue-600 transition-colors">
-            Chỉ Số PI
+            Chỉ số PI
           </span>
           <Info size={11} className="text-slate-400" />
         </div>
@@ -314,11 +315,11 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
 
         {activeTooltip === 'pi' && (
           <SummaryTooltipCard
-            title="Chỉ Số Phong Độ PI (Thang 0 - 100)"
+            title="Chỉ số năng lực PI (0 - 100)"
             titleColor="text-blue-700"
             align="right"
             onClose={() => setActiveTooltip(null)}
-            whatItReflects="Chỉ số phong độ tổng hợp từ 5 yếu tố: EMA gần nhất, đà tiến bộ, độ ổn định, điểm lịch sử và chuyên cần."
+            whatItReflects="Chỉ số năng lực thuần học thuật từ 4 yếu tố: EMA gần nhất, xu hướng, độ ổn định và bình quân kỳ (tách riêng chuyên cần & BTVN)."
             footer={
               <div className="grid grid-cols-2 gap-1 text-[10px] font-bold">
                 <span className="text-emerald-700">≥ 90: Xuất Sắc</span>
@@ -331,8 +332,8 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
             }
           >
             <div className="bg-slate-50 p-2.5 rounded-xl space-y-1 text-[10px]">
-              <div className="text-slate-600 font-bold border-b border-slate-200/80 pb-1 font-mono">Công thức PI:</div>
-              <div className="text-slate-700 font-medium">40% EMA + 25% Đà tiến bộ + 15% Ổn định + 10% Lịch sử + 10% Chuyên cần</div>
+              <div className="text-slate-600 font-bold border-b border-slate-200/80 pb-1 font-mono">Công thức PI (Năng lực):</div>
+              <div className="text-slate-700 font-medium">45% EMA + 25% Xu hướng + 15% Ổn định + 15% Bình quân kỳ</div>
             </div>
           </SummaryTooltipCard>
         )}
@@ -347,7 +348,7 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
       >
         <div className="flex items-center justify-center gap-1">
           <span className="text-[10px] font-black uppercase text-slate-500 block group-hover:text-blue-600 transition-colors">
-            Xếp Loại Chung
+            Xếp loại
           </span>
           <Info size={11} className="text-slate-400" />
         </div>

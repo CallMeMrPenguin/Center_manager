@@ -24,14 +24,12 @@ DEFAULT_SETTINGS = {
     "grade_weights": {
         "check_1": 30.0,
         "check_2": 30.0,
-        "homework": 5.0,
-        "mock_test": 35.0
+        "mock_test": 40.0
     },
     "grade_types": [
         {"id": "check_1", "label": "Từ Vựng", "weight": 30.0, "color": "#3b82f6"},
         {"id": "check_2", "label": "Ngữ Pháp", "weight": 30.0, "color": "#a855f7"},
-        {"id": "homework", "label": "BTVN", "weight": 5.0, "color": "#10b981"},
-        {"id": "mock_test", "label": "Luyện Đề", "weight": 35.0, "color": "#f59e0b"}
+        {"id": "mock_test", "label": "Luyện Đề", "weight": 40.0, "color": "#f59e0b"}
     ]
 }
 

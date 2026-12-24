@@ -32,6 +32,14 @@ export interface ClassDayConfig {
   duration: number;
 }
 
+export interface SessionBaseline {
+  prior_sessions: number;
+  median_c1: number | null;
+  median_c2: number | null;
+  median_mt: number | null;
+  median_overall: number | null;
+}
+
 export interface AttendanceRecord {
   id?: number;
   student_id: number;

@@ -231,7 +231,7 @@ export const MasteryHeatmap: React.FC<MasteryHeatmapProps> = ({
               className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold border-0 shadow-none disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
             >
               <FileSpreadsheet size={14} className="text-emerald-600" />
-              <span>Xuất Excel</span>
+              <span>Excel</span>
             </button>
           )}
         </div>

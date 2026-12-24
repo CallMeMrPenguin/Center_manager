@@ -1,13 +1,15 @@
 import React, { useState, useMemo } from 'react';
 import { Layers, FileCheck2 } from 'lucide-react';
 import { VisibilityState } from '@tanstack/react-table';
-import { ClassItem, EnrolledStudent, AttendanceRecord } from '../../types';
+import { ClassItem, EnrolledStudent, AttendanceRecord, SessionBaseline } from '../../types';
 import { DataTable, TableMenuAction } from '../../../../components/DataTable';
 import { useAttendanceColumns } from '../../hooks/useAttendanceColumns';
 import { useSessionOverview } from './useSessionOverview';
 import { exportClassReportPng } from '../../utils/exportClassReportPng';
 import { SessionOverviewBanner } from './SessionOverviewBanner';
 import { MobileAttendanceMatrix } from './MobileAttendanceMatrix';
+import { ZaloSendModal } from '../modals/ZaloSendModal';
+import { ZaloIcon } from '../../../../components/icons/ZaloIcon';
 import { showToast } from '../../../../components/Toast';
 import { buildExportFilename, formatVnDateForFilename } from '../../../../utils/excelTheme';
 
@@ -16,6 +18,7 @@ interface AttendanceGradesTabProps {
   enrolledStudents: EnrolledStudent[];
   attendanceDate: string;
   attendanceRecords: AttendanceRecord[];
+  sessionBaseline?: SessionBaseline | null;
   onUpdateRecord: (studentId: number, field: string, value: any) => void;
   parseAndFormatScore: (val: any) => string;
   onOpenStudentActionModal: (student: EnrolledStudent) => void;
@@ -33,6 +36,7 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
   enrolledStudents,
   attendanceDate,
   attendanceRecords,
+  sessionBaseline,
   onUpdateRecord,
   parseAndFormatScore,
   onOpenStudentActionModal,
@@ -44,7 +48,7 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
   savingAttendance = false,
   autoSaveStatus = 'idle',
 }) => {
-  const sessionOverview = useSessionOverview(attendanceRecords);
+  const sessionOverview = useSessionOverview(attendanceRecords, sessionBaseline);
 
   const { attendanceColumns, colAverages } = useAttendanceColumns({
     attendanceRecords,
@@ -54,7 +58,10 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
     onOpenStudentActionModal,
   });
 
-  const tableMeta = useMemo(() => ({ colAverages }), [colAverages]);
+  const tableMeta = useMemo(
+    () => ({ colAverages, difficultyContext: sessionOverview.difficultyContext }),
+    [colAverages, sessionOverview.difficultyContext]
+  );
 
   const getResolvedVisibleColumns = (info?: { visibleColumnIds?: string[] }) => {
     let visibleColumnIds = info?.visibleColumnIds;
@@ -78,13 +85,14 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
     homework_2: false,
     score_discrepancy: false,
   });
+  const [zaloModalOpen, setZaloModalOpen] = useState(false);
 
   const extraMenuActions = useMemo<TableMenuAction[]>(() => {
     const actions: TableMenuAction[] = [];
     if (onOpenTestConfigModal) {
       actions.push({
         id: 'test-config',
-        label: 'Cấu Hình Điểm',
+        label: 'Cấu hình điểm',
         icon: <Layers size={14} className="text-blue-600" />,
         onClick: onOpenTestConfigModal,
       });
@@ -92,7 +100,7 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
     if (onCircularSwap) {
       actions.push({
         id: 'circular-swap',
-        label: 'Sơ Đồ Chấm',
+        label: 'Sơ đồ chấm',
         icon: <FileCheck2 size={14} className="text-purple-600" />,
         onClick: onCircularSwap,
       });
@@ -163,6 +171,7 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
       <SessionOverviewBanner
         attendanceRecords={attendanceRecords}
         attendanceDate={attendanceDate}
+        sessionBaseline={sessionBaseline}
         onFilterStudent={handleFilterStudentChip}
         overview={sessionOverview}
         visibleColumns={visibleColumns}
@@ -206,20 +215,48 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
           onExportPdf={handleExportPdf}
           onExportDocx={onExportDocx}
           toolbarRight={
-            autoSaveStatus === 'saving' ? (
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-bold shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                <span>Đang lưu...</span>
-              </div>
-            ) : autoSaveStatus === 'saved' ? (
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span>Đã tự động lưu</span>
-              </div>
-            ) : null
+            <div className="flex items-center gap-1.5 shrink-0">
+              {autoSaveStatus === 'saving' ? (
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-bold shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  <span>Đang lưu...</span>
+                </div>
+              ) : autoSaveStatus === 'saved' ? (
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span>Đã lưu</span>
+                </div>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => setZaloModalOpen(true)}
+                title="Gửi ảnh buổi học qua Zalo"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-blue-50 text-slate-600 hover:text-[#0068FF] text-xs font-bold border-0 shadow-none transition cursor-pointer shrink-0"
+              >
+                <ZaloIcon size={14} className="shrink-0" />
+                <span>Zalo</span>
+              </button>
+            </div>
           }
         />
       </div>
+
+      <ZaloSendModal
+        open={zaloModalOpen}
+        onClose={() => setZaloModalOpen(false)}
+        classItem={selectedClass}
+        attendanceDate={attendanceDate}
+        records={attendanceRecords}
+        visibleColumns={getResolvedVisibleColumns()}
+        thresholds={{
+          check_1: sessionOverview.threshC1,
+          check_2: sessionOverview.threshC2,
+          homework: sessionOverview.threshHw,
+          divergence: sessionOverview.divergenceMin,
+        }}
+        onSaveAttendance={onSaveAttendance}
+      />
     </div>
   );
 };

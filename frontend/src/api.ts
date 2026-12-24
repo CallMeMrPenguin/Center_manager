@@ -164,7 +164,7 @@ export const api = {
   mixClassSeating: (classId: number, numCols: number, desksPerCol: number, colsConfig?: any[], date?: string, absentStudentIds?: number[]) =>
     request<any>(`/api/classes/${classId}/seating/mix`, { method: 'POST', body: JSON.stringify({ num_cols: numCols, desks_per_col: desksPerCol, cols_config: colsConfig, date, absent_student_ids: absentStudentIds || [] }), tags: ['seating'] }),
   getClassAttendance: (classId: number, date: string, forceRefresh = true) =>
-    request<{ date: string; records: any[] }>(`/api/classes/${classId}/attendance?date=${encodeURIComponent(date)}`, { tags: ['attendance'], forceRefresh }),
+    request<{ date: string; records: any[]; session_baseline?: any }>(`/api/classes/${classId}/attendance?date=${encodeURIComponent(date)}`, { tags: ['attendance'], forceRefresh }),
   saveClassAttendance: (classId: number, date: string, records: any[]) =>
     request<any>(`/api/classes/${classId}/attendance`, { method: 'POST', body: JSON.stringify({ date, records }), tags: ['attendance', 'reports', 'analytics'] }),
   deleteClassAttendance: (classId: number, date: string) =>
@@ -273,4 +273,24 @@ export const api = {
   runFullSync: () => request<any>('/api/sync/bidirectional?force_full=true', { method: 'POST' }),
   getHolidays: (year?: number, syncGoogle = false) =>
     request<any[]>(`/api/center/holidays?${year ? `year=${year}&` : ''}sync_google=${syncGoogle}`, { tags: ['holidays'] }),
+
+  // Zalo Desktop Integration API
+  getZaloStatus: () => request<{ installed: boolean; running: boolean; exe_path: string }>('/api/zalo/status'),
+  getZaloContacts: (classId?: number) =>
+    request<any[]>(`/api/zalo/contacts${classId ? `?class_id=${classId}` : ''}`, { tags: ['zalo'], forceRefresh: true }),
+  createZaloContact: (data: any) =>
+    request<any>('/api/zalo/contacts', { method: 'POST', body: JSON.stringify(data), tags: ['zalo'] }),
+  updateZaloContact: (id: number, data: any) =>
+    request<any>(`/api/zalo/contacts/${id}`, { method: 'PUT', body: JSON.stringify(data), tags: ['zalo'] }),
+  deleteZaloContact: (id: number) =>
+    request<any>(`/api/zalo/contacts/${id}`, { method: 'DELETE', tags: ['zalo'] }),
+  importClassParentsZalo: (classId: number) =>
+    request<{ added: number; contacts: any[] }>(`/api/zalo/import-class-parents/${classId}`, { method: 'POST', tags: ['zalo'] }),
+  sendZaloSessionJpg: (payload: {
+    contact_ids: number[];
+    image_base64: string;
+    filename_hint?: string;
+    caption?: string;
+    auto_send?: boolean;
+  }) => request<any>('/api/zalo/send', { method: 'POST', body: JSON.stringify(payload) }),
 };

@@ -277,5 +277,103 @@ def test_mastery_recovery_3_consecutive_tests():
     assert analytics["pillar_recovery"]["vocab"]["consec_pass"] == 3
 
 
+def test_two_part_grading_excludes_btvn_from_nang_luc_and_adds_volatility_comment():
+    """Verify BTVN is excluded from Năng lực total, tracked in Chuyên cần, and #6 volatility appears in comments."""
+    from database.analytics_engine import calculate_performance_analytics
+
+    sessions_low_hw = [
+        {"date": "2026-10-01", "status": "Có mặt", "check_1": 8.0, "check_2": 8.0, "homework": 2.0, "mock_test": 8.0},
+        {"date": "2026-10-03", "status": "Có mặt", "check_1": 5.5, "check_2": 5.5, "homework": 2.0, "mock_test": 5.5},
+        {"date": "2026-10-05", "status": "Có mặt", "check_1": 9.5, "check_2": 9.5, "homework": 2.0, "mock_test": 9.5},
+        {"date": "2026-10-07", "status": "Có mặt", "check_1": 7.0, "check_2": 7.0, "homework": 2.0, "mock_test": 7.0},
+    ]
+    sessions_high_hw = [{**s, "homework": 10.0} for s in sessions_low_hw]
+
+    a_low = calculate_performance_analytics(sessions_low_hw)
+    a_high = calculate_performance_analytics(sessions_high_hw)
+
+    # Part 1 (Năng lực) MUST be identical regardless of BTVN
+    assert a_low["academic_score"] == a_high["academic_score"]
+    assert a_low["ema_level"] == a_high["ema_level"]
+    assert a_low["performance_index"] == a_high["performance_index"]
+    assert a_low["std_dev"] == a_high["std_dev"]
+
+    # Part 2 (Chuyên cần) MUST differ cleanly because BTVN changed
+    assert a_high["diligence_score"] > a_low["diligence_score"]
+    assert a_high["avg_homework"] == 10.0
+    assert a_low["avg_homework"] == 2.0
+
+    # #6 Volatility metrics & evaluation comment must contain real floor/ceil & SD
+    assert a_low["score_floor"] == 5.5
+    assert a_low["score_ceil"] == 9.5
+    assert any("Độ ổn định:" in rec and "5.5–9.5đ" in rec for rec in a_low["recommendations"])
+
+
+def test_zalo_contacts_crud_and_interactive_excel_slicer():
+    """Verify Zalo contact CRUD and native Excel Slicer + Linked Picture post-processor."""
+    import io
+    import openpyxl
+    from services.zalo_service import (
+        create_zalo_contact,
+        list_zalo_contacts,
+        update_zalo_contact,
+        delete_zalo_contact,
+    )
+    from services.excel_interactive_rankings import enhance_rankings_workbook_bytes
+
+    # 1. Zalo CRUD round-trip
+    created = create_zalo_contact({
+        "name": "PH Test Auto",
+        "phone": "+84 912 345 678",
+        "contact_type": "phone",
+        "notes": "Unit test",
+    })
+    assert created["phone"] == "0912345678"
+    cid = created["id"]
+    try:
+        all_c = list_zalo_contacts()
+        assert any(c["id"] == cid for c in all_c)
+        updated = update_zalo_contact(cid, {
+            "name": "PH Test Updated",
+            "phone": "0912345678",
+            "contact_type": "phone",
+            "notes": "Updated",
+        })
+        assert updated["name"] == "PH Test Updated"
+    finally:
+        assert delete_zalo_contact(cid) is True
+
+    # 2. Interactive Excel Slicer + Linked Picture card test
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Bảng Xếp Hạng"
+    ws.append(["", "", "", ""])
+    ws.append(["STT", "Họ và Tên", "Năng lực", "Chuyên cần"])
+    ws.append([1, "Nguyễn Minh An", 8.5, "100%"])
+    ws.append([2, "Trần Gia Bảo", 6.2, "80%"])
+    buf = io.BytesIO()
+    wb.save(buf)
+
+    enhanced = enhance_rankings_workbook_bytes(
+        buf.getvalue(),
+        [{
+            "sheet_name": "Bảng Xếp Hạng",
+            "header_row": 2,
+            "row_count": 2,
+            "col_count": 4,
+            "name_col_index": 2,
+            "students": [
+                {"name": "Nguyễn Minh An", "class_name": "Kid 8.1", "rank_str": "#1", "nang_luc": "8.5 / 10", "chuyen_can": "100% (Tốt)", "vocab": "8.5", "grammar": "8.5", "btvn": "9.0", "mock_test": "8.5", "trend": "+0.2/buổi", "volatility": "Ổn định (0.4)", "comment": "Phong độ ổn định."},
+                {"name": "Trần Gia Bảo", "class_name": "Kid 8.1", "rank_str": "#2", "nang_luc": "6.2 / 10", "chuyen_can": "80% (Khá)", "vocab": "6.0", "grammar": "6.2", "btvn": "7.0", "mock_test": "6.3", "trend": "-0.1/buổi", "volatility": "Dao động nhẹ (1.4)", "comment": "Cần củng cố."},
+            ],
+        }],
+    )
+    assert len(enhanced) > len(buf.getvalue())
+    wb_out = openpyxl.load_workbook(io.BytesIO(enhanced))
+    assert "_HS_1" in wb_out.sheetnames
+    assert wb_out["_HS_1"].sheet_state == "hidden"
+
+
+
 
 

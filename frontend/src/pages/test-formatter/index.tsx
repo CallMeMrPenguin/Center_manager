@@ -102,11 +102,11 @@ export default function TestFormatter() {
                 }
                 className="whitespace-nowrap shrink-0"
               >
-                Xuất Đề Thi
+                Xuất
               </Button>
 
               {tf.showExportMenu && (
-                <div className="absolute right-0 mt-2 w-56 bg-white border-0 rounded-2xl z-40 p-1.5 flex flex-col gap-1 shadow-2xl animate-mac-dropdown">
+                <div className="absolute right-0 mt-2 w-40 bg-white border-0 rounded-2xl z-40 p-1.5 flex flex-col gap-1 shadow-2xl animate-mac-dropdown">
                   <button
                     type="button"
                     onClick={() => {
@@ -116,7 +116,7 @@ export default function TestFormatter() {
                     className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition w-full text-left cursor-pointer border-0"
                   >
                     <FileText size={14} className="text-blue-600 shrink-0" />
-                    <span>Tập tin Word (.docx)</span>
+                    <span>Word</span>
                   </button>
                   <button
                     type="button"
@@ -127,7 +127,7 @@ export default function TestFormatter() {
                     className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition w-full text-left cursor-pointer border-0"
                   >
                     <FileCode size={14} className="text-emerald-600 shrink-0" />
-                    <span>Bảng tính Excel / CSV</span>
+                    <span>Excel / CSV</span>
                   </button>
                 </div>
               )}

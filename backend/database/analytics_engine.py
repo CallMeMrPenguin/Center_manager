@@ -3,13 +3,17 @@ from typing import List, Dict, Any, Optional
 from database.utils import trunc_1_dec, get_grade_weights
 from database.analytics_predictions import smart_predict
 from services.mastery_recovery import evaluate_recency_recovery
+from services.analytics_evaluation import (
+    compute_diligence_metrics,
+    compute_volatility_metrics,
+    build_analytics_recommendations,
+)
 
 def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Dict[str, Any]:
     gw = get_grade_weights()
     w_c1 = gw.get("check_1", 0.30)
     w_c2 = gw.get("check_2", 0.30)
-    w_hw = gw.get("homework", 0.05)
-    w_mt = gw.get("mock_test", 0.35)
+    w_mt = gw.get("mock_test", 0.40)
 
     if not session_records:
         return {
@@ -38,6 +42,16 @@ def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Di
             "ema_mock_test": 0.0,
             "att_pct": 100.0,
             "attendance_pct": 100.0,
+            "avg_homework": 0.0,
+            "hw_completion_pct": 0.0,
+            "diligence_score": 100.0,
+            "diligence_label": "Chưa có dữ liệu",
+            "score_floor": 0.0,
+            "score_ceil": 0.0,
+            "score_spread": 0.0,
+            "pred_low": 0.0,
+            "pred_high": 0.0,
+            "volatility_eval": "Chưa có dữ liệu",
             "performance_index": 0.0,
             "rating_label": "Chưa có dữ liệu",
             "predicted_next": 0.0,
@@ -141,9 +155,6 @@ def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Di
 
         w_sum = 0.0
         w_tot = 0.0
-        if hw > 0:
-            w_sum += hw * w_hw
-            w_tot += w_hw
         if session_vocab:
             avg_sess_vocab = sum(session_vocab) / len(session_vocab)
             w_sum += avg_sess_vocab * w_c1
@@ -168,12 +179,7 @@ def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Di
     weighted_sum = 0.0
     weight_total = 0.0
 
-    if hw_list:
-        avg_hw = sum(hw_list) / len(hw_list)
-        weighted_sum += avg_hw * w_hw
-        weight_total += w_hw
-    else:
-        avg_hw = 0.0
+    avg_hw = (sum(hw_list) / len(hw_list)) if hw_list else 0.0
 
     if c1_list:
         avg_c1 = sum(c1_list) / len(c1_list)
@@ -304,9 +310,6 @@ def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Di
 
     sd_w_sum = 0.0
     sd_w_total = 0.0
-    if hw_list:
-        sd_w_sum += std_dev_hw * w_hw
-        sd_w_total += w_hw
     if c1_list:
         sd_w_sum += std_dev_c1 * w_c1
         sd_w_total += w_c1
@@ -347,9 +350,6 @@ def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Di
 
     ema_w_sum = 0.0
     ema_w_tot = 0.0
-    if hw_list:
-        ema_w_sum += ema_hw * w_hw
-        ema_w_tot += w_hw
     if c1_list:
         ema_w_sum += ema_c1 * w_c1
         ema_w_tot += w_c1
@@ -364,23 +364,25 @@ def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Di
     ema_score = max(0.0, min(100.0, ema * 10.0))
 
     total_rec_count = len(session_records)
-    att_pct = (present_count / total_rec_count * 100) if total_rec_count > 0 else 100.0
+    diligence = compute_diligence_metrics(present_count, total_rec_count, hw_list)
+    att_pct = diligence["att_pct"]
 
-    performance_index = (ema_score * 0.40) + (trend_score * 0.25) + (consistency_score * 0.15) + (academic_score * 0.10) + (att_pct * 0.10)
+    # Part 1 (Năng lực) PI: purely academic mastery (no BTVN or attendance dilution)
+    performance_index = (ema_score * 0.45) + (trend_score * 0.25) + (consistency_score * 0.15) + (academic_score * 0.15)
     performance_index = max(0.0, min(100.0, performance_index))
 
     if performance_index >= 90:
         rating_label = "Xuất Sắc"
     elif performance_index >= 80:
-        rating_label = "Giỏi / Rất Tốt"
+        rating_label = "Giỏi"
     elif performance_index >= 65:
         rating_label = "Khá"
     elif performance_index >= 50:
         rating_label = "Trung Bình"
     elif performance_index >= 35:
-        rating_label = "Yếu (Hổng Kiến Thức)"
+        rating_label = "Yếu"
     else:
-        rating_label = "Kém (Cần Phụ Đạo)"
+        rating_label = "Kém"
 
     pillar_recovery = {
         "vocab": evaluate_recency_recovery(c1_list),
@@ -390,46 +392,24 @@ def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Di
         "overall": evaluate_recency_recovery(valid_overall),
     }
 
-    recs = []
-    if slope_overall < -0.1:
-        recs.append("Cảnh báo: Xu hướng điểm số đang giảm, cần giáo viên rà soát lại kiến thức các buổi gần đây.")
-    if mt_list and avg_mt < 6.5:
-        if pillar_recovery["mock_test"]["overcame_low_average"]:
-            recs.append(f"Luyện Đề đã vượt chuẩn: Đạt {pillar_recovery['mock_test']['consec_pass']} buổi liên tiếp ≥ 6.5đ (TB 3 buổi gần nhất {pillar_recovery['mock_test']['recent_avg']:.1f}đ) dù trung bình cả kỳ còn thấp ({avg_mt:.1f}đ).")
-        else:
-            recs.append(f"Trọng tâm Luyện Đề: Điểm luyện đề trung bình đạt {avg_mt:.1f}, cần tăng cường chữa lỗi sai và rèn kỹ năng làm bài.")
-    if hw_list and avg_hw < 7.0 and not pillar_recovery["homework"]["overcame_low_average"]:
-        recs.append("Củng cố BTVN: Cần hoàn thành đầy đủ bài tập về nhà để giữ nền tảng ổn định.")
-    recovered_subjects = [
-        label for key, label in (("vocab", "Từ Vựng"), ("grammar", "Ngữ Pháp"))
-        if pillar_recovery[key]["overcame_low_average"]
-    ]
-    if recovered_subjects:
-        recs.append(f"Công nhận cải thiện: {', '.join(recovered_subjects)} đã đạt chuẩn qua ≥ 3 bài kiểm tra liên tiếp gần nhất dù điểm trung bình cũ còn thấp.")
-    if att_pct < 85:
-        absent_pct = 100.0 - att_pct
-        recs.append(f"Cảnh báo chuyên cần: Tỷ lệ tham gia đạt {att_pct:.0f}% (vắng {absent_pct:.0f}% số buổi).")
-
-    if std_dev >= 2.2:
-        recs.append(f"Biến động phong độ lớn (SD = {std_dev:.1f}): Kết quả trồi sụt giữa các buổi, cần ôn tập đều tay.")
-    elif std_dev >= 1.2:
-        recs.append(f"Độ ổn định trung bình (SD = {std_dev:.1f}): Cần duy trì nhịp ôn tập nhất quán hơn.")
-    elif slope_overall > 0.2:
-        recs.append("Tiến bộ rõ rệt: Phong độ tăng trưởng đều và ổn định.")
-
-    if not recs:
-        recs.append("Phong độ ổn định, tiếp tục duy trì nhịp ôn tập và luyện đề đều đặn.")
-    pred_parts = []
-    if c1_list:
-        pred_parts.append(f"Từ Vựng ({pred_c1:.1f})")
-    if c2_list:
-        pred_parts.append(f"Ngữ Pháp ({pred_c2:.1f})")
-    if hw_list:
-        pred_parts.append(f"BTVN ({pred_hw:.1f})")
-    if mt_list:
-        pred_parts.append(f"Luyện Đề ({pred_mt:.1f})")
-    if pred_parts:
-        recs.append("Dự đoán buổi tới: " + ", ".join(pred_parts) + ".")
+    volatility = compute_volatility_metrics(valid_overall, std_dev, pred_overall)
+    recs = build_analytics_recommendations(
+        slope_overall=slope_overall,
+        std_dev=std_dev,
+        mt_list=mt_list,
+        avg_mt=avg_mt,
+        hw_list=hw_list,
+        avg_hw=avg_hw,
+        att_pct=att_pct,
+        diligence=diligence,
+        volatility=volatility,
+        pillar_recovery=pillar_recovery,
+        pred_c1=pred_c1,
+        pred_c2=pred_c2,
+        pred_mt=pred_mt,
+        c1_list=c1_list,
+        c2_list=c2_list,
+    )
 
     return {
         "academic_score": trunc_1_dec(academic_score),
@@ -466,6 +446,7 @@ def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Di
         "pred_mock_test": trunc_1_dec(pred_mt),
         "avg_vocab": trunc_1_dec(avg_c1),
         "avg_grammar": trunc_1_dec(avg_c2),
+        "avg_homework": diligence["avg_homework"],
         "avg_mock_test": trunc_1_dec(avg_mt),
         "prediction_model": prediction_model,
         "model_used": prediction_model,
@@ -473,8 +454,17 @@ def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Di
         "fitted_c2": fitted_c2,
         "fitted_hw": fitted_hw,
         "fitted_mt": fitted_mt,
-        "att_pct": trunc_1_dec(att_pct),
-        "attendance_pct": trunc_1_dec(att_pct),
+        "att_pct": att_pct,
+        "attendance_pct": att_pct,
+        "hw_completion_pct": diligence["hw_completion_pct"],
+        "diligence_score": diligence["diligence_score"],
+        "diligence_label": diligence["diligence_label"],
+        "score_floor": volatility["score_floor"],
+        "score_ceil": volatility["score_ceil"],
+        "score_spread": volatility["score_spread"],
+        "pred_low": volatility["pred_low"],
+        "pred_high": volatility["pred_high"],
+        "volatility_eval": volatility["volatility_eval"],
         "performance_index": trunc_1_dec(performance_index),
         "rating_label": rating_label,
         "pillar_recovery": pillar_recovery,

@@ -70,24 +70,24 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
     switch (activeReportTab) {
       case 'deep':
         return {
-          breadcrumb: 'THỐNG KÊ SÂU & RỦI RO',
-          title: 'Thống Kê Sâu & Cảnh Báo Sớm',
+          breadcrumb: 'PHÂN TÍCH & CẢNH BÁO',
+          title: 'Phân tích & Cảnh báo',
         };
       case 'skills':
         return {
-          breadcrumb: 'KỸ NĂNG & THEO DÕI UNIT',
-          title: 'Phân Tích Kỹ Năng & Lỗ Hổng Unit',
+          breadcrumb: 'KỸ NĂNG & UNIT',
+          title: 'Kỹ năng & Unit',
         };
       case 'benchmark':
         return {
-          breadcrumb: 'SO SÁNH GIỮA CÁC LỚP',
-          title: 'So Sánh Giữa Các Lớp',
+          breadcrumb: 'SO SÁNH LỚP',
+          title: 'So sánh lớp',
         };
       case 'overview':
       default:
         return {
           breadcrumb: 'TỔNG QUAN',
-          title: 'Báo Cáo Hiệu Suất Học Tập',
+          title: 'Báo cáo học tập',
         };
     }
   }, [activeReportTab]);
@@ -97,7 +97,7 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
       title={tabMeta.title}
       breadcrumbs={
         <>
-          <span>Báo Cáo Thống Kê</span>
+          <span>Báo cáo</span>
           <ChevronRight size={12} className="text-slate-400" />
           <span className="text-slate-700">{tabMeta.breadcrumb}</span>
         </>
@@ -163,7 +163,7 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
                       ) : (
                         <FileSpreadsheet size={14} className="shrink-0" />
                       )}
-                      <span>{exportingOverview ? 'Đang xuất Excel...' : 'Xuất Excel Tổng Hợp'}</span>
+                      <span>{exportingOverview ? 'Đang xuất Excel...' : 'Xuất Excel tổng hợp'}</span>
                     </button>
                     <div className="border-t border-slate-100 my-0.5" />
                   </>

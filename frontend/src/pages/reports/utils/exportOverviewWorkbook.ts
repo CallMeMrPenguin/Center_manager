@@ -3,9 +3,9 @@ import { showToast } from '../../../components/Toast';
 import {
   createExcelWorkbook,
   buildTimestampedExportFilename,
-  downloadExcelWorkbook,
   appendReportGlossarySheet,
 } from '../../../utils/excelTheme';
+import { downloadInteractiveRankingsWorkbook } from './buildStudentExcelSummary';
 import { computeWeaknessRemedialList, StudentRemedialSummaryRow } from './computeWeaknessRemedial';
 import {
   appendRankingsSheet,
@@ -86,8 +86,8 @@ export async function exportOverviewWorkbook({
     const workbook = await createExcelWorkbook();
     const usedNames = new Set<string>();
 
-    // 1. Bảng Xếp Hạng (Tổng Quan)
-    appendRankingsSheet(workbook, usedNames, {
+    // 1. Bảng Xếp Hạng (Tổng Quan — interactive Slicer + Student Summary Card)
+    const rankingsSheetMeta = appendRankingsSheet(workbook, usedNames, {
       titleScope,
       items: scopedRankings,
       includeClassCol: isAllClasses,
@@ -177,7 +177,11 @@ export async function exportOverviewWorkbook({
     appendReportGlossarySheet(workbook, usedNames);
 
     const filename = buildTimestampedExportFilename('Báo Cáo Tổng Quan', scopePrefix, 'xlsx');
-    await downloadExcelWorkbook(workbook, filename);
+    await downloadInteractiveRankingsWorkbook(
+      workbook,
+      filename,
+      rankingsSheetMeta ? [rankingsSheetMeta] : []
+    );
     showToast(`Đã xuất ${workbook.worksheets.length} sheet tổng hợp: ${filename}`, 'success');
   } catch (err: any) {
     console.error('Lỗi xuất báo cáo tổng quan Excel:', err);

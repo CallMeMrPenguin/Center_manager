@@ -136,8 +136,12 @@ export function useAttendanceColumns({
         minSize: 80,
         header: ({ table }) => {
           const avgs = (table.options.meta as any)?.colAverages;
+          const diff = (table.options.meta as any)?.difficultyContext;
+          const tip = diff?.medC1 != null
+            ? `TB: ${avgs?.c1 ?? '-'} · Trung vị: ${format1Dec(diff.medC1)}${diff.deltaC1 != null ? ` (${diff.deltaC1 >= 0 ? '+' : ''}${format1Dec(diff.deltaC1)} so với thường lệ)` : ''}`
+            : undefined;
           return (
-            <div className="flex flex-col items-center justify-center leading-tight py-0.5">
+            <div className="flex flex-col items-center justify-center leading-tight py-0.5" title={tip}>
               <span className="font-extrabold text-xs sm:text-sm">Check 1</span>
               <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 mt-0.5">
                 {avgs?.c1 != null ? avgs.c1 : '-'}
@@ -163,8 +167,12 @@ export function useAttendanceColumns({
         minSize: 80,
         header: ({ table }) => {
           const avgs = (table.options.meta as any)?.colAverages;
+          const diff = (table.options.meta as any)?.difficultyContext;
+          const tip = diff?.medC2 != null
+            ? `TB: ${avgs?.c2 ?? '-'} · Trung vị: ${format1Dec(diff.medC2)}${diff.deltaC2 != null ? ` (${diff.deltaC2 >= 0 ? '+' : ''}${format1Dec(diff.deltaC2)} so với thường lệ)` : ''}`
+            : undefined;
           return (
-            <div className="flex flex-col items-center justify-center leading-tight py-0.5">
+            <div className="flex flex-col items-center justify-center leading-tight py-0.5" title={tip}>
               <span className="font-extrabold text-xs sm:text-sm">Check 2</span>
               <span className="text-[11px] font-bold text-purple-600 dark:text-purple-400 mt-0.5">
                 {avgs?.c2 != null ? avgs.c2 : '-'}
@@ -244,8 +252,12 @@ export function useAttendanceColumns({
         minSize: 80,
         header: ({ table }) => {
           const avgs = (table.options.meta as any)?.colAverages;
+          const diff = (table.options.meta as any)?.difficultyContext;
+          const tip = diff?.medMt != null
+            ? `TB: ${avgs?.mock ?? '-'} · Trung vị: ${format1Dec(diff.medMt)}${diff.deltaMt != null ? ` (${diff.deltaMt >= 0 ? '+' : ''}${format1Dec(diff.deltaMt)} so với thường lệ)` : ''}`
+            : undefined;
           return (
-            <div className="flex flex-col items-center justify-center leading-tight py-0.5">
+            <div className="flex flex-col items-center justify-center leading-tight py-0.5" title={tip}>
               <span className="font-extrabold text-xs sm:text-sm">Luyện Đề</span>
               <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 mt-0.5">
                 {avgs?.mock != null ? avgs.mock : '-'}

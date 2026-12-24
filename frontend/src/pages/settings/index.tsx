@@ -23,8 +23,7 @@ export default function Settings() {
   const DEFAULT_GRADE_TYPES: GradeTypeItem[] = [
     { id: 'check_1', label: 'Từ Vựng', weight: 30, color: '#3b82f6' },
     { id: 'check_2', label: 'Ngữ Pháp', weight: 30, color: '#a855f7' },
-    { id: 'homework', label: 'BTVN', weight: 5, color: '#10b981' },
-    { id: 'mock_test', label: 'Luyện Đề', weight: 35, color: '#f59e0b' },
+    { id: 'mock_test', label: 'Luyện Đề', weight: 40, color: '#f59e0b' },
   ];
   const [gradeTypes, setGradeTypes] = useState<GradeTypeItem[]>(DEFAULT_GRADE_TYPES);
 
@@ -54,13 +53,13 @@ export default function Settings() {
     try {
       const data = await api.getSettings();
       if (data && data.grade_types && Array.isArray(data.grade_types) && data.grade_types.length > 0) {
-        setGradeTypes(data.grade_types);
+        const filtered = data.grade_types.filter((gt: GradeTypeItem) => gt.id !== 'homework');
+        setGradeTypes(filtered.length > 0 ? filtered : DEFAULT_GRADE_TYPES);
       } else if (data && data.grade_weights) {
         setGradeTypes([
           { id: 'check_1', label: 'Từ Vựng', weight: data.grade_weights.check_1 ?? 30, color: '#3b82f6' },
           { id: 'check_2', label: 'Ngữ Pháp', weight: data.grade_weights.check_2 ?? 30, color: '#a855f7' },
-          { id: 'homework', label: 'BTVN', weight: data.grade_weights.homework ?? 5, color: '#10b981' },
-          { id: 'mock_test', label: 'Luyện Đề', weight: data.grade_weights.mock_test ?? 35, color: '#f59e0b' },
+          { id: 'mock_test', label: 'Luyện Đề', weight: data.grade_weights.mock_test ?? 40, color: '#f59e0b' },
         ]);
       }
     } catch (e) {
@@ -194,7 +193,7 @@ export default function Settings() {
 
   return (
     <div className="h-full w-full bg-[#f1f5f9] overflow-y-auto p-4 sm:p-6 select-none text-slate-900 font-sans flex flex-col gap-5">
-      <PageHeader title="Cấu Hình Hệ Thống" />
+      <PageHeader title="Cài đặt" />
 
       {/* 1. Primary Operational Settings (local desktop mode) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">

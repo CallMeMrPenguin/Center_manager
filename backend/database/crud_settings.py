@@ -84,26 +84,39 @@ def save_db_setting(key: str, value: Any) -> bool:
 
 def get_db_grade_weights() -> Dict[str, float]:
     """
-    Returns unified fractional grade weights {grade_key: fraction_weight}.
-    Example: {'check_1': 0.30, 'check_2': 0.30, 'homework': 0.05, 'mock_test': 0.35}
+    Returns academic mastery fractional weights {grade_key: fraction_weight}.
+    BTVN (homework) is excluded from Năng lực total and tracked under Chuyên cần.
+    Default: {'check_1': 0.30, 'check_2': 0.30, 'homework': 0.0, 'mock_test': 0.40}
     """
     gt_list = get_db_setting("grade_types")
     if gt_list and isinstance(gt_list, list):
-        res = {}
+        res: Dict[str, float] = {}
         for item in gt_list:
             gid = str(item.get("id", "")).strip()
+            if gid == "homework":
+                continue
             w = float(item.get("weight", 0)) / 100.0
-            if gid:
+            if gid and w > 0:
                 res[gid] = w
-        if res:
-            return res
+        total_w = sum(res.values())
+        if total_w > 0:
+            normalized = {k: v / total_w for k, v in res.items()}
+            normalized["homework"] = 0.0
+            return normalized
 
     gw = get_db_setting("grade_weights") or {}
-    w_c1 = float(gw.get("check_1", 30.0)) / 100.0
-    w_c2 = float(gw.get("check_2", 30.0)) / 100.0
-    w_hw = float(gw.get("homework", 5.0)) / 100.0
-    w_mt = float(gw.get("mock_test", 35.0)) / 100.0
-    return {"check_1": w_c1, "check_2": w_c2, "homework": w_hw, "mock_test": w_mt}
+    w_c1 = float(gw.get("check_1", 30.0))
+    w_c2 = float(gw.get("check_2", 30.0))
+    w_mt = float(gw.get("mock_test", 40.0))
+    tot = w_c1 + w_c2 + w_mt
+    if tot <= 0:
+        return {"check_1": 0.30, "check_2": 0.30, "homework": 0.0, "mock_test": 0.40}
+    return {
+        "check_1": w_c1 / tot,
+        "check_2": w_c2 / tot,
+        "homework": 0.0,
+        "mock_test": w_mt / tot,
+    }
 
 def clear_settings_cache():
     """Clears memory cache for settings."""

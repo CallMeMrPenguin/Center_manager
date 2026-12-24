@@ -235,8 +235,7 @@ export function useStudentResults() {
     let wTot = 0;
     if (avg_check_1 !== null) { wSum += avg_check_1 * 0.30; wTot += 0.30; }
     if (avg_check_2 !== null) { wSum += avg_check_2 * 0.30; wTot += 0.30; }
-    if (avg_homework !== null) { wSum += avg_homework * 0.05; wTot += 0.05; }
-    if (avg_mock_test !== null) { wSum += avg_mock_test * 0.35; wTot += 0.35; }
+    if (avg_mock_test !== null) { wSum += avg_mock_test * 0.40; wTot += 0.40; }
     const overall_avg = wTot > 0 ? Math.trunc(((wSum / wTot) + 0.0000001) * 10) / 10 : null;
 
     const tier = computeTier(overall_avg);

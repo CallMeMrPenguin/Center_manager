@@ -1,14 +1,16 @@
 import React, { useState, useMemo } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { VisibilityState } from '@tanstack/react-table';
-import { AttendanceRecord } from '../../types';
+import { AttendanceRecord, SessionBaseline } from '../../types';
 import { useSessionOverview } from './useSessionOverview';
 import { BelowThresholdCard, DivergenceCard } from './SessionOverviewCards';
 import { CollapseButton } from '../../../../components/button';
+import { format1Dec } from '../../../../utils';
 
 interface SessionOverviewBannerProps {
   attendanceRecords: AttendanceRecord[];
   attendanceDate: string;
+  sessionBaseline?: SessionBaseline | null;
   onFilterStudent?: (studentName: string) => void;
   overview?: ReturnType<typeof useSessionOverview>;
   visibleColumns?: VisibilityState;
@@ -17,16 +19,18 @@ interface SessionOverviewBannerProps {
 export const SessionOverviewBanner: React.FC<SessionOverviewBannerProps> = ({
   attendanceRecords,
   attendanceDate,
+  sessionBaseline,
   onFilterStudent,
   overview: propsOverview,
   visibleColumns,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const internalOverview = useSessionOverview(attendanceRecords);
+  const internalOverview = useSessionOverview(attendanceRecords, sessionBaseline);
   const {
     stats,
     belowAvgData,
     divergenceStudents,
+    difficultyContext,
     divInput,
     handleDivChange,
     threshC1Input,
@@ -98,9 +102,26 @@ export const SessionOverviewBanner: React.FC<SessionOverviewBannerProps> = ({
           className="flex items-center gap-2 cursor-pointer border-0 bg-transparent p-0 text-left"
         >
           <h3 className="text-xs font-black text-slate-800 tracking-wider uppercase">
-            Tổng Quan Buổi Học
+            Tổng quan buổi học
           </h3>
           <span className="text-[11px] font-bold text-slate-500">({attendanceDate})</span>
+          {difficultyContext && difficultyContext.medOverall !== null && (
+            <span
+              title={difficultyContext.tooltip}
+              className={`text-[11px] font-medium ${
+                difficultyContext.tone === 'hard'
+                  ? 'text-amber-700'
+                  : difficultyContext.tone === 'easy'
+                  ? 'text-emerald-700'
+                  : 'text-slate-500'
+              }`}
+            >
+              Trung vị {format1Dec(difficultyContext.medOverall)}
+              {difficultyContext.deltaOverall !== null
+                ? ` (${difficultyContext.deltaOverall >= 0 ? '+' : ''}${format1Dec(difficultyContext.deltaOverall)} — ${difficultyContext.shortLabel})`
+                : ''}
+            </span>
+          )}
           {hasAlerts ? (
             <span className="px-2.5 py-0.5 text-xs font-black rounded-full bg-amber-500 text-white shadow-2xs">
               {totalAlerts} Cần lưu ý
@@ -124,7 +145,17 @@ export const SessionOverviewBanner: React.FC<SessionOverviewBannerProps> = ({
       </div>
 
       {isExpanded && visibleCardCount > 0 && (
-        <div className={`grid grid-cols-1 md:grid-cols-2 ${gridColsClass} gap-3`}>
+        <div className="space-y-2.5">
+          {difficultyContext && difficultyContext.deltaOverall !== null && difficultyContext.tone !== 'normal' && (
+            <div className="px-3 py-2 rounded-xl bg-white/80 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {difficultyContext.tone === 'hard'
+                  ? `Độ khó buổi học: trung vị lớp đạt ${format1Dec(difficultyContext.medOverall || 0)}đ (thấp hơn mặt bằng ${difficultyContext.priorSessions} buổi trước ${format1Dec(Math.abs(difficultyContext.deltaOverall))}đ) — điểm giảm diện rộng do đề khó hơn thường lệ.`
+                  : `Độ khó buổi học: trung vị lớp đạt ${format1Dec(difficultyContext.medOverall || 0)}đ (cao hơn mặt bằng ${difficultyContext.priorSessions} buổi trước +${format1Dec(difficultyContext.deltaOverall)}đ).`}
+              </span>
+            </div>
+          )}
+          <div className={`grid grid-cols-1 md:grid-cols-2 ${gridColsClass} gap-3`}>
           {showC1 && (
             <BelowThresholdCard
               title="Check 1"
@@ -173,6 +204,7 @@ export const SessionOverviewBanner: React.FC<SessionOverviewBannerProps> = ({
               onFilterStudent={onFilterStudent}
             />
           )}
+          </div>
         </div>
       )}
     </div>

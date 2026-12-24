@@ -19,10 +19,14 @@ import {
   autoFitColumns,
   writeCommentaryBlock,
   buildTimestampedExportFilename,
-  downloadExcelWorkbook,
   appendReportGlossarySheet,
 } from '../../../utils/excelTheme';
 import { buildRankingsCommentary } from './reportExportCommentary';
+import {
+  buildInteractiveStudentCardRows,
+  downloadInteractiveRankingsWorkbook,
+  InteractiveRankingSheetMeta,
+} from './buildStudentExcelSummary';
 
 export const RANKINGS_COLUMN_ALIASES: Record<string, string> = {
   stt: 'stt',
@@ -148,7 +152,7 @@ const ALL_COLS: Record<string, RankingColSpec> = {
   },
   overallAvg: {
     id: 'overallAvg',
-    header: 'Tổng Điểm',
+    header: 'Năng lực',
     kind: 'score',
     getValue: (r) => {
       const avg = computeStudentOverallScore(r);
@@ -214,6 +218,7 @@ export async function exportRankingsExcel({
     });
 
     const nowStr = new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const interactiveSheets: InteractiveRankingSheetMeta[] = [];
 
     const addClassSheet = (sheetName: string, items: any[]) => {
       const safeName = safeWorksheetName(sheetName, usedSheetNames);
@@ -229,7 +234,7 @@ export async function exportRankingsExcel({
       const kpiStart = writeTitleBanner(
         ws,
         `BẢNG XẾP HẠNG HỌC SINH — ${sheetName.toUpperCase()}`,
-        `Ngày xuất: ${nowStr}   ·   Trọng số hiện hành: Từ Vựng, Ngữ Pháp, BTVN & Luyện Đề`,
+        `Ngày xuất: ${nowStr}   —   Năng lực: Từ Vựng, Ngữ Pháp, Luyện Đề · Chuyên cần: Đi học & BTVN`,
         colCount
       );
 
@@ -312,6 +317,17 @@ export async function exportRankingsExcel({
           from: { row: headerRowNum, column: 1 },
           to: { row: headerRowNum + rowsData.length, column: colCount },
         };
+        const nameColIdx = activeCols.findIndex((c) => c.id === 'full_name');
+        if (nameColIdx >= 0) {
+          interactiveSheets.push({
+            sheet_name: safeName,
+            header_row: headerRowNum,
+            row_count: rowsData.length,
+            col_count: colCount,
+            name_col_index: nameColIdx + 1,
+            students: buildInteractiveStudentCardRows(items),
+          });
+        }
       }
       configureMinimalSheet(ws, headerRowNum);
     };
@@ -335,11 +351,12 @@ export async function exportRankingsExcel({
 
     appendReportGlossarySheet(workbook, usedSheetNames);
 
-    await downloadExcelWorkbook(
+    await downloadInteractiveRankingsWorkbook(
       workbook,
-      buildTimestampedExportFilename('Bảng Xếp Hạng Học Sinh', selectedClassName, 'xlsx')
+      buildTimestampedExportFilename('Bảng Xếp Hạng Học Sinh', selectedClassName, 'xlsx'),
+      interactiveSheets
     );
-    showToast('Đã xuất file Excel bảng xếp hạng!', 'success');
+    showToast('Đã xuất Excel bảng xếp hạng!', 'success');
   } catch (err: any) {
     console.error('Lỗi xuất Excel xếp hạng:', err);
     showToast('Xuất Excel bảng xếp hạng thất bại: ' + (err?.message || err), 'error');

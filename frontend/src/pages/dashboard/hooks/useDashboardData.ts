@@ -35,14 +35,12 @@ function resolveRankingScore(r: any): number | null {
   if (direct > 0) return trunc1Dec(direct);
   const c1 = Number(r?.avg_vocab ?? r?.avg_check_1 ?? 0);
   const c2 = Number(r?.avg_grammar ?? r?.avg_check_2 ?? 0);
-  const hw = Number(r?.avg_homework ?? 0);
   const mt = Number(r?.avg_mock_test ?? r?.mock_test ?? 0);
   let sum = 0;
   let w = 0;
   if (c1 > 0) { sum += c1 * 0.30; w += 0.30; }
   if (c2 > 0) { sum += c2 * 0.30; w += 0.30; }
-  if (hw > 0) { sum += hw * 0.05; w += 0.05; }
-  if (mt > 0) { sum += mt * 0.35; w += 0.35; }
+  if (mt > 0) { sum += mt * 0.40; w += 0.40; }
   return w > 0 ? trunc1Dec(sum / w) : null;
 }
 

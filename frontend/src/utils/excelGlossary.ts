@@ -28,16 +28,22 @@ const REPORT_GLOSSARY_ROWS: GlossaryRow[] = [
       'Mức trọng số dành cho bài kiểm tra gần nhất khi cập nhật điểm phong độ (ví dụ α = 0.30 cho từng chuyên đề và α = 0.50 cho tổng thể). α càng lớn thì điểm càng phản ánh sát buổi học mới nhất.',
   },
   {
-    term: 'ω / w (Omega / Trọng số)',
-    plainName: 'Tỷ trọng các đầu điểm',
+    term: 'ω / w (Omega / Trọng số Năng lực)',
+    plainName: 'Tỷ trọng các đầu điểm kiểm tra độc lập',
     explanation:
-      'Tỷ lệ đóng góp của từng đầu điểm vào Tổng Điểm (mặc định: 30% Từ Vựng, 30% Ngữ Pháp, 5% BTVN, 35% Luyện Đề). Đầu điểm chưa nhập sẽ không tính điểm 0 để tránh kéo tụt điểm thật.',
+      'Tính riêng từ 3 bài kiểm tra trên lớp (mặc định: 30% Từ Vựng, 30% Ngữ Pháp, 40% Luyện Đề) và không gộp BTVN. Đầu điểm chưa nhập không tính 0 để tránh kéo tụt điểm thật.',
+  },
+  {
+    term: 'Chuyên cần',
+    plainName: 'Thói quen đi học & làm BTVN',
+    explanation:
+      'Đánh giá tách riêng khỏi Năng lực dựa trên tỷ lệ có mặt trên lớp (60%) kết hợp kết quả làm BTVN (40%), giúp phân biệt rõ thiếu kiến thức hay thiếu kỷ luật học tập.',
   },
   {
     term: 'σ (Sigma / SD)',
-    plainName: 'Độ lệch chuẩn (Mức phân hóa điểm)',
+    plainName: 'Độ lệch chuẩn (Độ ổn định điểm số)',
     explanation:
-      'Đo mức độ đồng đều hay chênh lệch điểm số giữa các buổi học hoặc giữa các học sinh trong lớp. σ nhỏ (< 0.9) nghĩa là rất đồng đều; σ lớn (> 1.6) nghĩa là khoảng cách giữa nhóm giỏi và nhóm yếu khá rộng.',
+      'Đo mức độ đồng đều hay trồi sụt giữa các buổi kiểm tra. σ nhỏ (< 1.0) nghĩa là phong độ ổn định; σ lớn (> 1.6) cho thấy điểm số dao động cao, dễ hụt khi gặp dạng bài lạ.',
   },
   {
     term: 'IQR (Q1 – Q3)',
@@ -47,9 +53,9 @@ const REPORT_GLOSSARY_ROWS: GlossaryRow[] = [
   },
   {
     term: 'PI (Performance Index)',
-    plainName: 'Chỉ số phong độ tổng hợp (thang 0 – 100)',
+    plainName: 'Chỉ số năng lực tổng hợp (thang 0 – 100)',
     explanation:
-      'Điểm tổng hợp đánh giá toàn diện dựa trên 5 yếu tố: 40% phong độ gần nhất, 25% đà tiến bộ, 15% độ ổn định, 10% điểm lịch sử và 10% tỷ lệ chuyên cần.',
+      'Chỉ số năng lực học thuật tổng hợp từ 4 yếu tố: 45% phong độ gần nhất (EMA), 25% xu hướng, 15% độ ổn định và 15% điểm bình quân kỳ (tách riêng chuyên cần).',
   },
   {
     term: 'Xu Hướng (Slope)',

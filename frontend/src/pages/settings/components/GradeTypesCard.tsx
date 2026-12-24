@@ -68,7 +68,7 @@ export const GradeTypesCard: React.FC<GradeTypesCardProps> = ({
     <div className="bg-white rounded-2xl p-5 flex flex-col gap-4 border-0 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
       <div className="flex justify-between items-center border-b border-slate-100 pb-3 flex-wrap gap-2">
         <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-          Phân Loại Điểm & Trọng Số
+          Trọng số điểm Năng lực
         </h3>
         <div className="flex items-center gap-2">
           <span

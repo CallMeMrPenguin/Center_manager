@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, startTransition } from 'react';
-import { ClassItem, EnrolledStudent, AttendanceRecord } from '../types';
+import { ClassItem, EnrolledStudent, AttendanceRecord, SessionBaseline } from '../types';
 import { api } from '../../../api';
 import { showToast } from '../../../components/Toast';
 import { getLocalDateStr, notifyDataChanged } from '../../../utils';
@@ -18,6 +18,7 @@ export function useClassDetail(selectedClass: ClassItem | null) {
   });
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
   const attendanceRecordsRef = useRef<AttendanceRecord[]>([]);
+  const [sessionBaseline, setSessionBaseline] = useState<SessionBaseline | null>(null);
   const [savingAttendance, setSavingAttendance] = useState(false);
   const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [selectedClassWeeklyDays, setSelectedClassWeeklyDays] = useState<number[]>([]);
@@ -58,6 +59,7 @@ export function useClassDetail(selectedClass: ClassItem | null) {
 
       attendanceRecordsRef.current = recs;
       setAttendanceRecords(recs);
+      setSessionBaseline(attData?.session_baseline || null);
       setEnrolledStudents(enrolled || []);
       if (!restoredDraft) {
         isDirtyRef.current = false;
@@ -96,6 +98,7 @@ export function useClassDetail(selectedClass: ClassItem | null) {
       setSelectedClassWeeklyDays([]);
       setEnrolledStudents([]);
       setAttendanceRecords([]);
+      setSessionBaseline(null);
       attendanceRecordsRef.current = [];
       isDirtyRef.current = false;
     }
@@ -107,6 +110,7 @@ export function useClassDetail(selectedClass: ClassItem | null) {
       const recs = data.records || [];
       attendanceRecordsRef.current = recs;
       setAttendanceRecords(recs);
+      setSessionBaseline(data?.session_baseline || null);
       isDirtyRef.current = false;
     } catch (err: any) {
       showToast('Không thể tải bảng điểm danh: ' + err.message, 'error');
@@ -310,21 +314,22 @@ export function useClassDetail(selectedClass: ClassItem | null) {
     }
   };
 
+    const downloadExport = (filename: string, label: string) => {
+      const link = document.createElement('a');
+      link.href = `/api/files/download/${encodeURIComponent(filename)}`;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast(`Đã xuất ${label}: ${filename}`, 'success');
+    };
+
   const handleExportExcel = async (thresholds?: any) => {
     if (!selectedClass) return;
     try {
       const recordsToExport = attendanceRecordsRef.current.length > 0 ? attendanceRecordsRef.current : attendanceRecords;
-      const visibleCols = thresholds?.visibleColumns;
-      const res = await api.exportClassExcel(selectedClass.id, attendanceDate, recordsToExport, thresholds, undefined, visibleCols);
-      if (res && res.filename) {
-        const link = document.createElement('a');
-        link.href = `/api/files/download/${encodeURIComponent(res.filename)}`;
-        link.download = res.filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        showToast(`Đã xuất và tải xuống file Excel: ${res.filename}`, 'success');
-      }
+      const res = await api.exportClassExcel(selectedClass.id, attendanceDate, recordsToExport, thresholds, undefined, thresholds?.visibleColumns);
+      if (res?.filename) downloadExport(res.filename, 'Excel');
     } catch (err: any) {
       showToast('Xuất Excel thất bại: ' + err.message, 'error');
     }
@@ -335,15 +340,7 @@ export function useClassDetail(selectedClass: ClassItem | null) {
     try {
       const recordsToExport = attendanceRecordsRef.current.length > 0 ? attendanceRecordsRef.current : attendanceRecords;
       const res = await api.exportClassDocx(selectedClass.id, attendanceDate, recordsToExport);
-      if (res && res.filename) {
-        const link = document.createElement('a');
-        link.href = `/api/files/download/${encodeURIComponent(res.filename)}`;
-        link.download = res.filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        showToast(`Đã xuất và tải xuống file Word: ${res.filename}`, 'success');
-      }
+      if (res?.filename) downloadExport(res.filename, 'Word');
     } catch (err: any) {
       showToast('Xuất Word thất bại: ' + err.message, 'error');
     }
@@ -398,6 +395,7 @@ export function useClassDetail(selectedClass: ClassItem | null) {
     attendanceDate,
     setAttendanceDate: handleDateChange,
     attendanceRecords,
+    sessionBaseline,
     savingAttendance,
     autoSaveStatus,
     selectedClassWeeklyDays,

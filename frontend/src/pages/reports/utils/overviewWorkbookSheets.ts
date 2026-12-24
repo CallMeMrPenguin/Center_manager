@@ -22,6 +22,10 @@ import {
   buildRankingsCommentary,
   buildGroupingCommentary,
 } from './reportExportCommentary';
+import {
+  buildInteractiveStudentCardRows,
+  InteractiveRankingSheetMeta,
+} from './buildStudentExcelSummary';
 
 export { appendFluctuationsSheet, appendHistorySheet } from './overviewHistorySheets';
 
@@ -37,14 +41,15 @@ export function appendRankingsSheet(
   workbook: ExcelJS.Workbook,
   usedNames: Set<string>,
   opts: { titleScope: string; items: any[]; includeClassCol: boolean; nowStr: string }
-) {
+): InteractiveRankingSheetMeta | null {
   const { titleScope, items, includeClassCol, nowStr } = opts;
-  if (!items || items.length === 0) return;
+  if (!items || items.length === 0) return null;
 
-  const ws = workbook.addWorksheet(safeWorksheetName('Bảng Xếp Hạng', usedNames));
+  const sheetName = safeWorksheetName('Bảng Xếp Hạng', usedNames);
+  const ws = workbook.addWorksheet(sheetName);
   const headers = includeClassCol
-    ? ['STT', 'Họ và Tên', 'Lớp', 'Chuyên Cần', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Xu Hướng', 'Tổng Điểm', 'Xếp Hạng']
-    : ['STT', 'Họ và Tên', 'Chuyên Cần', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Xu Hướng', 'Tổng Điểm', 'Xếp Hạng'];
+    ? ['STT', 'Họ và Tên', 'Lớp', 'Chuyên cần', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Xu Hướng', 'Năng lực', 'Xếp Hạng']
+    : ['STT', 'Họ và Tên', 'Chuyên cần', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Xu Hướng', 'Năng lực', 'Xếp Hạng'];
 
   const sorted = [...items].sort((a, b) => {
     const sa = computeStudentOverallScore(a);
@@ -161,6 +166,15 @@ export function appendRankingsSheet(
 
   ws.autoFilter = { from: { row: headerRowNum, column: 1 }, to: { row: headerRowNum + rowsData.length, column: colCount } };
   configureMinimalSheet(ws, headerRowNum);
+
+  return {
+    sheet_name: sheetName,
+    header_row: headerRowNum,
+    row_count: rowsData.length,
+    col_count: colCount,
+    name_col_index: 2,
+    students: buildInteractiveStudentCardRows(sorted),
+  };
 }
 
 export function appendGroupingSheet(
@@ -173,8 +187,8 @@ export function appendGroupingSheet(
 
   const ws = workbook.addWorksheet(safeWorksheetName('Phân Nhóm Học Lực', usedNames));
   const headers = includeClassCol
-    ? ['STT', 'Họ và Tên', 'Lớp', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Tổng Điểm', 'Xu Hướng', 'Xếp Hạng']
-    : ['STT', 'Họ và Tên', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Tổng Điểm', 'Xu Hướng', 'Phong Độ (/100)', 'Xếp Hạng'];
+    ? ['STT', 'Họ và Tên', 'Lớp', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Năng lực', 'Xu Hướng', 'Xếp Hạng']
+    : ['STT', 'Họ và Tên', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Năng lực', 'Xu Hướng', 'Chỉ số PI', 'Xếp Hạng'];
   const widths = includeClassCol ? [10, 26, 14, 12, 12, 11, 12, 13, 14, 22] : [10, 28, 12, 12, 11, 12, 13, 14, 16, 22];
   widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
 

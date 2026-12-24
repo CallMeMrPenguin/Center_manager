@@ -5,13 +5,22 @@ import { computeStudentOverallScore } from '../utils';
 export function resolveGradeWeights(gradeTypesList: any[]) {
   const weightsMap: Record<string, number> = {};
   (gradeTypesList || []).forEach((gt) => {
-    weightsMap[gt.id] = (Number(gt.weight) || 0) / 100;
+    if (gt.id === 'homework') return;
+    const w = Number(gt.weight) || 0;
+    if (w > 0) weightsMap[gt.id] = w;
   });
+  const raw1 = weightsMap['check_1'] ?? 30;
+  const raw2 = weightsMap['check_2'] ?? 30;
+  const rawMt = weightsMap['mock_test'] ?? 40;
+  const sum = raw1 + raw2 + rawMt;
+  if (sum <= 0) {
+    return { w1: 0.30, w2: 0.30, whw: 0, wmt: 0.40 };
+  }
   return {
-    w1: weightsMap['check_1'] ?? 0.30,
-    w2: weightsMap['check_2'] ?? 0.30,
-    whw: weightsMap['homework'] ?? 0.05,
-    wmt: weightsMap['mock_test'] ?? 0.35,
+    w1: raw1 / sum,
+    w2: raw2 / sum,
+    whw: 0,
+    wmt: rawMt / sum,
   };
 }
 
@@ -75,7 +84,7 @@ export function computeOverviewStatsSummary(params: {
     if (m > 0) { sumMock += m; countMock++; }
   });
 
-  const { w1, w2, whw, wmt } = resolveGradeWeights(gradeTypesList);
+  const { w1, w2, wmt } = resolveGradeWeights(gradeTypesList);
   const c1 = count1 > 0 ? sum1 / count1 : 0;
   const c2 = count2 > 0 ? sum2 / count2 : 0;
   const hw = countHw > 0 ? sumHw / countHw : 0;
@@ -85,7 +94,6 @@ export function computeOverviewStatsSummary(params: {
   let totW = 0;
   if (c1 > 0) { overall += c1 * w1; totW += w1; }
   if (c2 > 0) { overall += c2 * w2; totW += w2; }
-  if (hw > 0) { overall += hw * whw; totW += whw; }
   if (mockTest > 0) { overall += mockTest * wmt; totW += wmt; }
   if (totW > 0) overall = trunc1Dec(overall / totW);
 
@@ -117,17 +125,17 @@ export function computeOverviewStatsSummary(params: {
   const getRecOverall = (r: any) => {
     const v = extractRecordVocab(r);
     const g = extractRecordGrammar(r);
-    const h = Number(r.homework || 0);
     const m = Number(r.mock_test || 0);
     let ws = 0, wt = 0;
     if (v > 0) { ws += v * w1; wt += w1; }
     if (g > 0) { ws += g * w2; wt += w2; }
-    if (h > 0) { ws += h * whw; wt += whw; }
     if (m > 0) { ws += m * wmt; wt += wmt; }
     return wt > 0 ? ws / wt : 0;
   };
 
   const attPct = records.length > 0 ? Math.round((presentCount / records.length) * 100) : 100;
+  const diligencePct = Math.round(hw > 0 ? attPct * 0.6 + hw * 10 * 0.4 : attPct);
+  const diligenceLabel = diligencePct >= 85 ? 'Tốt' : diligencePct >= 70 ? 'Khá' : diligencePct >= 55 ? 'Cần nhắc' : 'Thấp';
 
   let rankStr = '-';
   if (selectedStudentId) {
@@ -169,6 +177,8 @@ export function computeOverviewStatsSummary(params: {
     mockTest: mockTest > 0 ? format1Dec(mockTest) : '-',
     overall: overall > 0 ? format1Dec(overall) : '-',
     attendancePct: attPct,
+    diligencePct,
+    diligenceLabel,
     sessionCount: records.length,
     c1Diff: calcHalfDiff(extractRecordVocab),
     c2Diff: calcHalfDiff(extractRecordGrammar),

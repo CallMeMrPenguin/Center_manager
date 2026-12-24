@@ -1,6 +1,30 @@
 import { useMemo, useState } from 'react';
-import { AttendanceRecord } from '../../types';
+import { AttendanceRecord, SessionBaseline } from '../../types';
 import { trunc1Dec, format1Dec } from '../../../../utils';
+
+function calcMedian(vals: number[]): number | null {
+  if (vals.length === 0) return null;
+  const sorted = [...vals].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const m = sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return trunc1Dec(m);
+}
+
+export interface SessionDifficultyContext {
+  medC1: number | null;
+  medC2: number | null;
+  medMt: number | null;
+  medOverall: number | null;
+  baselineOverall: number | null;
+  deltaOverall: number | null;
+  deltaC1: number | null;
+  deltaC2: number | null;
+  deltaMt: number | null;
+  priorSessions: number;
+  tone: 'hard' | 'easy' | 'normal';
+  shortLabel: string;
+  tooltip: string;
+}
 
 export interface DiscrepancyStudent {
   student_id: number;
@@ -13,7 +37,10 @@ export interface DiscrepancyStudent {
   c2: number | null;
 }
 
-export function useSessionOverview(attendanceRecords: AttendanceRecord[]) {
+export function useSessionOverview(
+  attendanceRecords: AttendanceRecord[],
+  sessionBaseline?: SessionBaseline | null
+) {
   const [customC1, setCustomC1] = useState<string>('');
   const [customC2, setCustomC2] = useState<string>('');
   const [customHw, setCustomHw] = useState<string>('');
@@ -184,11 +211,85 @@ export function useSessionOverview(attendanceRecords: AttendanceRecord[]) {
     belowAvgData.belowMt.length > 0 ||
     divergenceStudents.length > 0;
 
+  // 4. Subtle session difficulty context (#1: current class median vs prior sessions baseline)
+  const difficultyContext = useMemo<SessionDifficultyContext | null>(() => {
+    const c1Vals: number[] = [];
+    const c2Vals: number[] = [];
+    const mtVals: number[] = [];
+    const ovVals: number[] = [];
+
+    attendanceRecords.forEach((rec) => {
+      if (rec.status === 'Vắng mặt') return;
+      const c1 = rec.check_1 !== null && rec.check_1 !== undefined && rec.check_1 !== '' ? Number(rec.check_1) : null;
+      const c2 = rec.check_2 !== null && rec.check_2 !== undefined && rec.check_2 !== '' ? Number(rec.check_2) : null;
+      const mt = rec.mock_test !== null && rec.mock_test !== undefined && rec.mock_test !== '' ? Number(rec.mock_test) : null;
+
+      if (c1 !== null && !isNaN(c1) && c1 > 0) c1Vals.push(c1);
+      if (c2 !== null && !isNaN(c2) && c2 > 0) c2Vals.push(c2);
+      if (mt !== null && !isNaN(mt) && mt > 0) mtVals.push(mt);
+
+      let ws = 0;
+      let wt = 0;
+      if (c1 !== null && !isNaN(c1) && c1 > 0) { ws += c1 * 0.30; wt += 0.30; }
+      if (c2 !== null && !isNaN(c2) && c2 > 0) { ws += c2 * 0.30; wt += 0.30; }
+      if (mt !== null && !isNaN(mt) && mt > 0) { ws += mt * 0.40; wt += 0.40; }
+      if (wt > 0) ovVals.push(ws / wt);
+    });
+
+    if (ovVals.length < 3) return null;
+
+    const medC1 = calcMedian(c1Vals);
+    const medC2 = calcMedian(c2Vals);
+    const medMt = calcMedian(mtVals);
+    const medOverall = calcMedian(ovVals);
+    const baseOv = sessionBaseline?.median_overall ?? null;
+    const priorSessions = sessionBaseline?.prior_sessions ?? 0;
+
+    const deltaOverall = medOverall !== null && baseOv !== null ? trunc1Dec(medOverall - baseOv) : null;
+    const deltaC1 = medC1 !== null && sessionBaseline?.median_c1 != null ? trunc1Dec(medC1 - sessionBaseline.median_c1) : null;
+    const deltaC2 = medC2 !== null && sessionBaseline?.median_c2 != null ? trunc1Dec(medC2 - sessionBaseline.median_c2) : null;
+    const deltaMt = medMt !== null && sessionBaseline?.median_mt != null ? trunc1Dec(medMt - sessionBaseline.median_mt) : null;
+
+    let tone: 'hard' | 'easy' | 'normal' = 'normal';
+    let shortLabel = 'Vừa sức';
+    if (deltaOverall !== null && deltaOverall <= -0.8) {
+      tone = 'hard';
+      shortLabel = 'Đề khó hơn thường lệ';
+    } else if (deltaOverall !== null && deltaOverall >= 0.8) {
+      tone = 'easy';
+      shortLabel = 'Đề dễ hơn thường lệ';
+    }
+
+    const deltaStr = deltaOverall !== null
+      ? `${deltaOverall >= 0 ? '+' : ''}${format1Dec(deltaOverall)}đ`
+      : '';
+    const tooltip = baseOv !== null && priorSessions > 0
+      ? `Trung vị buổi này: ${format1Dec(medOverall || 0)}đ · Mặt bằng ${priorSessions} buổi trước: ${format1Dec(baseOv)}đ (${deltaStr} — ${shortLabel})`
+      : `Trung vị buổi này: ${format1Dec(medOverall || 0)}đ (chưa có buổi trước để so sánh độ khó)`;
+
+    return {
+      medC1,
+      medC2,
+      medMt,
+      medOverall,
+      baselineOverall: baseOv,
+      deltaOverall,
+      deltaC1,
+      deltaC2,
+      deltaMt,
+      priorSessions,
+      tone,
+      shortLabel,
+      tooltip,
+    };
+  }, [attendanceRecords, sessionBaseline]);
+
   return {
     stats,
     belowAvgData,
     divergenceStudents,
     hasAlerts,
+    difficultyContext,
     divInput,
     handleDivChange,
     threshC1Input,

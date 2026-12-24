@@ -282,14 +282,14 @@ export function ExportDropdown<TData>({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 z-50 w-44 bg-white rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] border-0 p-1.5 space-y-1">
+        <div className="absolute right-0 top-full mt-2 z-50 w-36 bg-white rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] border-0 p-1.5 space-y-1">
           <button
             type="button"
             onClick={exportExcel}
             className="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-xl hover:bg-emerald-50 text-emerald-700 font-bold transition cursor-pointer border-0 bg-transparent"
           >
             <FileSpreadsheet size={14} />
-            <span>Excel (.xlsx)</span>
+            <span>Excel</span>
           </button>
 
           {onExportDocx && (
@@ -302,7 +302,7 @@ export function ExportDropdown<TData>({
               className="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-xl hover:bg-blue-50 text-blue-700 font-bold transition cursor-pointer border-0 bg-transparent"
             >
               <FileText size={14} />
-              <span>Word (.docx)</span>
+              <span>Word</span>
             </button>
           )}
 
@@ -321,7 +321,7 @@ export function ExportDropdown<TData>({
               className="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-xl hover:bg-purple-50 text-purple-700 font-bold transition cursor-pointer border-0 bg-transparent"
             >
               <ImageIcon size={14} />
-              <span>Ảnh Báo Cáo (.jpg)</span>
+              <span>JPG</span>
             </button>
           )}
 
@@ -331,7 +331,7 @@ export function ExportDropdown<TData>({
             className="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-xl hover:bg-rose-50 text-rose-700 font-bold transition cursor-pointer border-0 bg-transparent"
           >
             <FileText size={14} />
-            <span>PDF (.pdf)</span>
+            <span>PDF</span>
           </button>
         </div>
       )}

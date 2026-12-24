@@ -104,13 +104,13 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
                   {gradeDisplay}
                 </span>
               )}
-              <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-bold font-mono">
+              <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold font-mono">
                 Chuyên cần {stats.attendancePct}%
-                {stats.sessionCount ? ` (${stats.sessionCount} buổi)` : ''}
+                {stats.hw && stats.hw !== '-' ? ` · BTVN ${stats.hw}` : ''}
               </span>
               {piScore && (
                 <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold font-mono">
-                  PI {piScore}/100
+                  Năng lực PI {piScore}/100
                 </span>
               )}
             </div>

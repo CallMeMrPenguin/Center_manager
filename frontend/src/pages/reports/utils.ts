@@ -247,27 +247,28 @@ export const computeClassAnalyticsSd = (records: any[]): number => {
 
   let w_sum = 0.0;
   let w_tot = 0.0;
-  if (hw_list.length > 0) { w_sum += sd_hw * 0.05; w_tot += 0.05; }
   if (c1_list.length > 0) { w_sum += sd_c1 * 0.30; w_tot += 0.30; }
   if (c2_list.length > 0) { w_sum += sd_c2 * 0.30; w_tot += 0.30; }
-  if (mt_list.length > 0) { w_sum += sd_mt * 0.35; w_tot += 0.35; }
+  if (mt_list.length > 0) { w_sum += sd_mt * 0.40; w_tot += 0.40; }
 
   return w_tot > 0 ? trunc1Dec(w_sum / w_tot) : 0.0;
 };
 
+/**
+ * Part 1 (Năng lực): purely timed/independent checks (Từ Vựng 30%, Ngữ Pháp 30%, Luyện Đề 40%).
+ * BTVN is excluded from Năng lực and tracked under Part 2 (Chuyên cần).
+ */
 export const computeStudentOverallScore = (r: any): number => {
   if (!r) return 0;
   const v = Number(r.avg_vocab ?? r.avg_check_1 ?? 0);
   const g = Number(r.avg_grammar ?? r.avg_check_2 ?? 0);
-  const h = Number(r.avg_homework ?? r.avg_homework_1 ?? 0);
   const mt = Number(r.avg_mock_test ?? r.mock_test ?? 0);
 
   let wSum = 0;
   let wTot = 0;
   if (v > 0) { wSum += v * 0.30; wTot += 0.30; }
   if (g > 0) { wSum += g * 0.30; wTot += 0.30; }
-  if (h > 0) { wSum += h * 0.05; wTot += 0.05; }
-  if (mt > 0) { wSum += mt * 0.35; wTot += 0.35; }
+  if (mt > 0) { wSum += mt * 0.40; wTot += 0.40; }
 
   if (wTot === 0) {
     if (r.academic_score !== undefined && Number(r.academic_score) > 0) {
@@ -286,4 +287,27 @@ export const computeStudentOverallScore = (r: any): number => {
   }
 
   return trunc1Dec(wSum / wTot);
+};
+
+/**
+ * Part 2 (Chuyên cần): attendance rate + BTVN average (separate from Năng lực).
+ */
+export const computeStudentDiligence = (r: any): {
+  attPct: number;
+  avgHw: number;
+  score: number;
+  label: string;
+} => {
+  const total = Number(r?.total_sessions ?? 0);
+  const present = Number(r?.present_count ?? 0);
+  const attPct = total > 0 ? Math.round((present / total) * 100) : 100;
+  const avgHw = trunc1Dec(Number(r?.avg_homework ?? r?.avg_homework_1 ?? 0));
+  const rawScore = r?.diligence_score != null
+    ? Number(r.diligence_score)
+    : (avgHw > 0 ? attPct * 0.6 + avgHw * 10 * 0.4 : attPct);
+  const score = Math.round(Math.max(0, Math.min(100, rawScore)));
+  const label = r?.diligence_label || (
+    score >= 85 ? 'Tốt' : score >= 70 ? 'Khá' : score >= 55 ? 'Cần nhắc' : 'Thấp'
+  );
+  return { attPct, avgHw, score, label };
 };

@@ -40,8 +40,7 @@ export function appendFluctuationsSheet(
     const parts: [number, number][] = [
       [Number(r.check_1 || 0), 0.3],
       [Number(r.check_2 || 0), 0.3],
-      [Number(r.homework || 0), 0.05],
-      [Number(r.mock_test || 0), 0.35],
+      [Number(r.mock_test || 0), 0.4],
     ];
     let wS = 0;
     let wT = 0;

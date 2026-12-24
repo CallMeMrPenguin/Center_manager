@@ -153,29 +153,36 @@ def run_migrations(cursor: sqlite3.Cursor, conn: sqlite3.Connection):
     except Exception as e:
         print("[Migration friend_group_members note]:", e)
 
-    # Migration: Ensure grade_weights & grade_types in app_settings are set to 30/30/5/35
+    # Migration: Ensure academic mastery grade_weights & grade_types exclude BTVN (30/30/40)
     try:
         import json
         from datetime import datetime
         now_dt = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        gw_json = json.dumps({"check_1": 30.0, "check_2": 30.0, "homework": 5.0, "mock_test": 35.0})
-        gt_json = json.dumps([
-            {"id": "check_1", "label": "Từ Vựng", "weight": 30.0, "color": "#3b82f6"},
-            {"id": "check_2", "label": "Ngữ Pháp", "weight": 30.0, "color": "#a855f7"},
-            {"id": "homework", "label": "BTVN", "weight": 5.0, "color": "#10b981"},
-            {"id": "mock_test", "label": "Luyện Đề", "weight": 35.0, "color": "#f59e0b"}
-        ], ensure_ascii=False)
-        cursor.execute("""
-            INSERT INTO app_settings (setting_key, setting_value, updated_at)
-            VALUES ('grade_weights', ?, ?)
-            ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = EXCLUDED.updated_at
-        """, (gw_json, now_dt))
-        cursor.execute("""
-            INSERT INTO app_settings (setting_key, setting_value, updated_at)
-            VALUES ('grade_types', ?, ?)
-            ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = EXCLUDED.updated_at
-        """, (gt_json, now_dt))
-        conn.commit()
+        cursor.execute("SELECT setting_value FROM app_settings WHERE setting_key = 'grade_weights_v2_migrated'")
+        migrated = cursor.fetchone()
+        if not migrated:
+            gw_json = json.dumps({"check_1": 30.0, "check_2": 30.0, "mock_test": 40.0})
+            gt_json = json.dumps([
+                {"id": "check_1", "label": "Từ Vựng", "weight": 30.0, "color": "#3b82f6"},
+                {"id": "check_2", "label": "Ngữ Pháp", "weight": 30.0, "color": "#a855f7"},
+                {"id": "mock_test", "label": "Luyện Đề", "weight": 40.0, "color": "#f59e0b"}
+            ], ensure_ascii=False)
+            cursor.execute("""
+                INSERT INTO app_settings (setting_key, setting_value, updated_at)
+                VALUES ('grade_weights', ?, ?)
+                ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = EXCLUDED.updated_at
+            """, (gw_json, now_dt))
+            cursor.execute("""
+                INSERT INTO app_settings (setting_key, setting_value, updated_at)
+                VALUES ('grade_types', ?, ?)
+                ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = EXCLUDED.updated_at
+            """, (gt_json, now_dt))
+            cursor.execute("""
+                INSERT INTO app_settings (setting_key, setting_value, updated_at)
+                VALUES ('grade_weights_v2_migrated', 'true', ?)
+                ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = EXCLUDED.updated_at
+            """, (now_dt,))
+            conn.commit()
     except Exception as e:
         print("[Migration grade_weights note]:", e)
 
@@ -236,6 +243,13 @@ def init_db():
             conn.commit()
         except Exception as e:
             print("Skill mastery schema init error:", e)
+
+        try:
+            from services.zalo_service import init_zalo_db
+            init_zalo_db(conn)
+            conn.commit()
+        except Exception as e:
+            print("Zalo schema init error:", e)
 
         print("Database initialized successfully.")
     finally:

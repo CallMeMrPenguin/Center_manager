@@ -73,7 +73,7 @@ export function ColumnVisibilityDropdown<TData>({
             setOpen(true);
           }
         }}
-        title={`Tùy chọn bảng (${visibleCount}/${allCols.length} cột)`}
+        title={`Công cụ (${visibleCount}/${allCols.length} cột)`}
         className="w-8 h-8 rounded-lg bg-transparent hover:bg-slate-100 text-slate-500 hover:text-slate-900 border-0 shadow-none flex items-center justify-center transition cursor-pointer shrink-0"
       >
         <MoreVertical size={15} className="shrink-0" />
@@ -84,7 +84,7 @@ export function ColumnVisibilityDropdown<TData>({
           {extraMenuActions && extraMenuActions.length > 0 && (
             <div className={`space-y-0.5 ${showColumnControls ? 'pb-1.5 border-b border-slate-100' : ''}`}>
               <div className="text-[10px] font-black uppercase text-slate-400 tracking-wider px-2 pb-1">
-                Công Cụ Bảng
+                Công cụ
               </div>
               {extraMenuActions.map((act) => (
                 <button
@@ -118,7 +118,7 @@ export function ColumnVisibilityDropdown<TData>({
                 >
                   <span className="flex items-center gap-2">
                     <Columns3 size={14} className="shrink-0" />
-                    <span>Hiển Thị Cột</span>
+                    <span>Cột hiển thị</span>
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="text-[10px] font-mono font-bold text-slate-400">
@@ -189,7 +189,7 @@ export function ColumnVisibilityDropdown<TData>({
                 >
                   <span className="flex items-center gap-2">
                     <ArrowUpDown size={14} className="shrink-0" />
-                    <span>Thứ Tự Cột</span>
+                    <span>Thứ tự cột</span>
                   </span>
                   <ChevronDown
                     size={13}
@@ -259,7 +259,7 @@ export function ColumnVisibilityDropdown<TData>({
                       className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-transparent hover:bg-blue-50 text-blue-700 border-0 text-xs font-bold transition cursor-pointer text-left"
                     >
                       <Maximize2 size={13} className="shrink-0" />
-                      <span>Tự Căn Chỉnh Độ Rộng</span>
+                      <span>Căn chỉnh độ rộng</span>
                     </button>
                   )}
                   {onResetColumnWidths && (
@@ -272,7 +272,7 @@ export function ColumnVisibilityDropdown<TData>({
                       className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 border-0 text-xs font-bold transition cursor-pointer text-left"
                     >
                       <RotateCcw size={13} className="shrink-0" />
-                      <span>Đặt Lại Mặc Định</span>
+                      <span>Mặc định</span>
                     </button>
                   )}
                 </div>

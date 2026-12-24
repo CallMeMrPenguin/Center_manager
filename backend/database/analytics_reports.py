@@ -8,8 +8,7 @@ def get_analytics_reports(class_id: Optional[int] = None, student_id: Optional[i
     gw = get_grade_weights()
     w_c1 = float(gw.get("check_1", 0.30))
     w_c2 = float(gw.get("check_2", 0.30))
-    w_hw = float(gw.get("homework", 0.05))
-    w_mt = float(gw.get("mock_test", 0.35))
+    w_mt = float(gw.get("mock_test", 0.40))
 
     conn = get_connection()
     try:
@@ -174,6 +173,7 @@ def get_analytics_reports(class_id: Optional[int] = None, student_id: Optional[i
         sr["avg_check_1"] = avg_vocab
         sr["avg_check_2"] = avg_grammar
 
+        # Part 1 (Năng lực): purely timed/independent checks (excludes BTVN)
         w_sum = 0.0
         w_tot = 0.0
         if avg_vocab > 0:
@@ -182,9 +182,6 @@ def get_analytics_reports(class_id: Optional[int] = None, student_id: Optional[i
         if avg_grammar > 0:
             w_sum += avg_grammar * w_c2
             w_tot += w_c2
-        if avg_hw > 0:
-            w_sum += avg_hw * w_hw
-            w_tot += w_hw
         if avg_mt > 0 and w_mt > 0:
             w_sum += avg_mt * w_mt
             w_tot += w_mt
@@ -221,6 +218,16 @@ def get_analytics_reports(class_id: Optional[int] = None, student_id: Optional[i
             sr["prediction_model"] = s_analytics.get("prediction_model", "None")
             sr["model_used"] = s_analytics.get("model_used", "None")
             sr["pillar_recovery"] = s_analytics.get("pillar_recovery", {})
+            sr["diligence_score"] = s_analytics.get("diligence_score", 100.0)
+            sr["diligence_label"] = s_analytics.get("diligence_label", "Tốt")
+            sr["hw_completion_pct"] = s_analytics.get("hw_completion_pct", 0.0)
+            sr["score_floor"] = s_analytics.get("score_floor", 0.0)
+            sr["score_ceil"] = s_analytics.get("score_ceil", 0.0)
+            sr["score_spread"] = s_analytics.get("score_spread", 0.0)
+            sr["pred_low"] = s_analytics.get("pred_low", 0.0)
+            sr["pred_high"] = s_analytics.get("pred_high", 0.0)
+            sr["volatility_eval"] = s_analytics.get("volatility_eval", "Chưa có dữ liệu")
+            sr["recommendations"] = s_analytics.get("recommendations", [])
         else:
             sr["ema_level"] = 0.0
             sr["ema_c1"] = 0.0
@@ -244,6 +251,16 @@ def get_analytics_reports(class_id: Optional[int] = None, student_id: Optional[i
             sr["std_dev_homework"] = 0.0
             sr["prediction_model"] = "None"
             sr["model_used"] = "None"
+            sr["diligence_score"] = 100.0
+            sr["diligence_label"] = "Chưa có dữ liệu"
+            sr["hw_completion_pct"] = 0.0
+            sr["score_floor"] = 0.0
+            sr["score_ceil"] = 0.0
+            sr["score_spread"] = 0.0
+            sr["pred_low"] = 0.0
+            sr["pred_high"] = 0.0
+            sr["volatility_eval"] = "Chưa có dữ liệu"
+            sr["recommendations"] = []
         enriched_rankings.append(sr)
 
     enriched_rankings.sort(key=lambda x: (x.get("overall_avg", 0.0), x.get("present_count", 0)), reverse=True)

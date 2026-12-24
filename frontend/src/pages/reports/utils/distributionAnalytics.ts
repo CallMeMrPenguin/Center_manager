@@ -48,14 +48,12 @@ export function computeDistributionStats(
     } else {
       const c1 = Number(rec.check_1 || 0);
       const c2 = Number(rec.check_2 || 0);
-      const hw = Number(rec.homework || 0);
       const mt = Number(rec.mock_test || 0);
       let wSum = 0;
       let wTot = 0;
       if (c1 > 0) { wSum += c1 * 0.30; wTot += 0.30; }
       if (c2 > 0) { wSum += c2 * 0.30; wTot += 0.30; }
-      if (hw > 0) { wSum += hw * 0.05; wTot += 0.05; }
-      if (mt > 0) { wSum += mt * 0.35; wTot += 0.35; }
+      if (mt > 0) { wSum += mt * 0.40; wTot += 0.40; }
       return wTot > 0 ? trunc1Dec(wSum / wTot) : null;
     }
 
@@ -79,14 +77,12 @@ export function computeDistributionStats(
       if (st.ema_level !== undefined && Number(st.ema_level) > 0) return Number(st.ema_level);
       const c1 = Number(st.avg_vocab ?? st.avg_check_1 ?? 0);
       const c2 = Number(st.avg_grammar ?? st.avg_check_2 ?? 0);
-      const hw = Number(st.avg_homework ?? 0);
       const mt = Number(st.avg_mock_test ?? st.mock_test ?? 0);
       let wSum = 0;
       let wTot = 0;
       if (c1 > 0) { wSum += c1 * 0.30; wTot += 0.30; }
       if (c2 > 0) { wSum += c2 * 0.30; wTot += 0.30; }
-      if (hw > 0) { wSum += hw * 0.05; wTot += 0.05; }
-      if (mt > 0) { wSum += mt * 0.35; wTot += 0.35; }
+      if (mt > 0) { wSum += mt * 0.40; wTot += 0.40; }
       return wTot > 0 ? trunc1Dec(wSum / wTot) : null;
     }
 
