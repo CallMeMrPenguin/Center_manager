@@ -2,7 +2,6 @@ import React, { useState, useMemo } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '../../../components/DataTable';
 import { SegmentedControl } from '../../../components/tabs/SegmentedControl';
-import { AlertTriangle } from 'lucide-react';
 import { format1Dec } from '../../../utils';
 import {
   computeWeaknessRemedialList,
@@ -17,16 +16,20 @@ interface StudentWeaknessDiagnosisCardProps {
   studentRankings: any[];
   selectedClassId: string;
   selectedStudentId?: string;
+  classNameLabel?: string;
   onSelectStudent?: (studentId: number) => void;
   heatmapStudents?: any[];
+  onExportExcel?: (rows: StudentRemedialSummaryRow[], skillFilter: 'all' | 'grammar' | 'vocab') => void;
 }
 
 export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCardProps> = ({
   sessionRecords,
   selectedClassId,
   selectedStudentId,
+  classNameLabel,
   onSelectStudent,
   heatmapStudents,
+  onExportExcel,
 }) => {
   const [skillFilter, setSkillFilter] = useState<'all' | 'grammar' | 'vocab'>('all');
   const [expandedRowIds, setExpandedRowIds] = useState<Record<number, boolean>>({});
@@ -101,16 +104,18 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
     () => [
       {
         id: 'stt',
+        size: 52,
         header: () => <div className="text-center w-full">STT</div>,
         meta: { headerText: 'STT', exportValue: (_: any, idx: number) => idx + 1 },
         cell: ({ row }) => (
-          <div className="text-center font-extrabold text-slate-700 dark:text-slate-300 text-sm sm:text-base">{row.index + 1}</div>
+          <div className="text-center font-mono font-bold text-slate-400 text-xs">{row.index + 1}</div>
         ),
         enableSorting: false,
         enableGlobalFilter: false,
       },
       {
         accessorKey: 'student_name',
+        size: 190,
         header: 'Học Sinh',
         meta: {
           headerText: 'Học Sinh',
@@ -119,13 +124,15 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
         cell: ({ row }) => {
           const r = row.original;
           return (
-            <div className="font-extrabold text-slate-900 dark:text-white text-base sm:text-lg flex items-center justify-between gap-2">
-              <span>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-extrabold text-slate-900 text-sm truncate">
                 {r.student_name}
-                {r.nickname ? ` - ${r.nickname}` : ''}
+                {r.nickname ? <span className="text-blue-600 font-bold ml-1">({r.nickname})</span> : null}
               </span>
               {r.class_name && (
-                <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">({r.class_name})</span>
+                <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-bold shrink-0">
+                  {r.class_name}
+                </span>
               )}
             </div>
           );
@@ -133,7 +140,8 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
       },
       {
         id: 'status_badge',
-        header: () => <div className="text-center w-full">Mức Độ Cảnh Báo</div>,
+        size: 145,
+        header: () => <div className="text-center w-full">Mức Độ</div>,
         meta: { headerText: 'Mức Độ', exportValue: (r: StudentRemedialSummaryRow) => r.status },
         accessorFn: (r: StudentRemedialSummaryRow) => (r.urgent_count > 0 ? 2 : 1),
         cell: ({ row }) => {
@@ -142,13 +150,10 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
           return (
             <div className="text-center">
               <span
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black ${
-                  isUrgent
-                    ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 animate-pulse'
-                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-black whitespace-nowrap ${
+                  isUrgent ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'
                 }`}
               >
-                {isUrgent && <AlertTriangle size={12} className="text-rose-500" />}
                 {r.status}
               </span>
             </div>
@@ -157,23 +162,22 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
       },
       {
         id: 'weak_topics_list',
+        size: 360,
         header:
           skillFilter === 'grammar'
-            ? 'Chuyên Đề Ngữ Pháp Cần Ôn Tập & Điểm EMA'
+            ? 'Chuyên Đề Ngữ Pháp Yếu'
             : skillFilter === 'vocab'
-            ? 'Chuyên Đề Từ Vựng Cần Ôn Tập & Điểm EMA'
-            : 'Chuyên Đề Cần Ôn Tập & Điểm EMA',
+            ? 'Chuyên Đề Từ Vựng Yếu'
+            : 'Chuyên Đề Cần Ôn Tập',
         meta: {
           headerText: 'Chuyên Đề Yếu',
           exportValue: (r: StudentRemedialSummaryRow) =>
             r.weak_units
               .map(
                 (u: StudentWeakUnitItem) =>
-                  `[${u.skill === 'grammar' ? 'Ngữ Pháp' : 'Từ Vựng'}] ${u.topic_name}: ${format1Dec(
-                    u.avg_score
-                  )}đ`
+                  `[${u.skill === 'grammar' ? 'Ngữ Pháp' : 'Từ Vựng'}] ${u.topic_name}: ${format1Dec(u.avg_score)}đ`
               )
-              .join(', '),
+              .join('\n'),
         },
         cell: ({ row }) => {
           const units = row.original.weak_units;
@@ -190,12 +194,13 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
                 return (
                   <span
                     key={`${u.unit_key}-${i}`}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold ${
-                      isGrammar
-                        ? 'bg-purple-50 text-purple-700'
-                        : 'bg-blue-50 text-blue-700'
+                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-xs font-bold ${
+                      isGrammar ? 'bg-purple-50 text-purple-700' : 'bg-blue-50 text-blue-700'
                     }`}
                   >
+                    <span className="text-[10px] font-black uppercase opacity-75">
+                      {isGrammar ? 'NP' : 'TV'}
+                    </span>
                     <span className="truncate max-w-[180px]">{u.topic_name}</span>
                     <span
                       className={`font-mono font-black text-[11px] ${
@@ -206,7 +211,7 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
                           : 'text-emerald-600'
                       }`}
                     >
-                      ({format1Dec(u.avg_score)}đ)
+                      {format1Dec(u.avg_score)}
                     </span>
                   </span>
                 );
@@ -221,7 +226,7 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
                   }}
                   className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold cursor-pointer border-0 transition"
                 >
-                  {isExpanded ? 'Thu gọn' : `+${remaining} chuyên đề khác`}
+                  {isExpanded ? 'Thu gọn' : `+${remaining} chuyên đề`}
                 </button>
               )}
             </div>
@@ -230,39 +235,32 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
       },
       {
         id: 'weak_counts',
-        header: () => (
-          <div className="text-center w-full">
-            {skillFilter === 'grammar'
-              ? 'Số Chuyên Đề NP'
-              : skillFilter === 'vocab'
-              ? 'Số Chuyên Đề TV'
-              : 'Tổng Số Chuyên Đề Hổng'}
-          </div>
-        ),
+        size: 130,
+        header: () => <div className="text-center w-full">Số Chuyên Đề</div>,
         meta: { headerText: 'Số Chuyên Đề', exportValue: (r: StudentRemedialSummaryRow) => r.total_weak_count },
         accessorFn: (r: StudentRemedialSummaryRow) => r.total_weak_count,
         cell: ({ row }) => {
           const r = row.original;
           if (skillFilter === 'grammar') {
             return (
-              <div className="text-center font-mono font-bold text-xs">
-                <span className="text-purple-600 dark:text-purple-400 font-extrabold text-sm">{r.weak_units.length}</span>{' '}
-                <span className="text-slate-600 dark:text-slate-400">chuyên đề NP</span>
+              <div className="text-center font-mono text-xs">
+                <span className="text-purple-700 font-black text-sm">{r.weak_units.length}</span>{' '}
+                <span className="text-slate-500 font-semibold">NP</span>
               </div>
             );
           }
           if (skillFilter === 'vocab') {
             return (
-              <div className="text-center font-mono font-bold text-xs">
-                <span className="text-blue-600 dark:text-blue-400 font-extrabold text-sm">{r.weak_units.length}</span>{' '}
-                <span className="text-slate-600 dark:text-slate-400">chuyên đề TV</span>
+              <div className="text-center font-mono text-xs">
+                <span className="text-blue-700 font-black text-sm">{r.weak_units.length}</span>{' '}
+                <span className="text-slate-500 font-semibold">TV</span>
               </div>
             );
           }
           return (
-            <div className="text-center font-mono font-bold text-xs space-x-1">
-              <span className="text-slate-900 dark:text-white font-extrabold text-sm">{r.total_weak_count}</span>
-              <span className="text-slate-600 dark:text-slate-400">
+            <div className="text-center font-mono text-xs space-x-1">
+              <span className="text-slate-900 font-black text-sm">{r.total_weak_count}</span>
+              <span className="text-slate-500 font-semibold">
                 ({r.grammar_count} NP, {r.vocab_count} TV)
               </span>
             </div>
@@ -274,44 +272,32 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
   );
 
   return (
-    <div className="bg-white dark:bg-[#0c0f1d] rounded-2xl p-5 shadow-sm dark:shadow-xl space-y-4 select-none">
-      {/* 1. Header with Stats & Filter Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-2 border-b border-slate-100 dark:border-white/5">
-        <div className="flex items-center gap-2">
-          <h3 className="text-base font-black text-slate-900 dark:text-white uppercase tracking-wider">
-            Cần Phụ Đạo
-          </h3>
-          {(!selectedClassId || selectedClassId === 'all') && (
-            <span className="text-xs font-medium text-slate-400 dark:text-slate-500">
-              (Chưa chọn lớp học)
-            </span>
-          )}
-        </div>
+    <div className="bg-white border-0 rounded-2xl p-5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] space-y-4 select-none">
+      {/* Header & Skill Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-100">
+        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+          Danh Sách Cần Phụ Đạo {classNameLabel ? `· ${classNameLabel}` : ''}
+        </h3>
 
-        {/* Filter Pills */}
         <SegmentedControl<'all' | 'grammar' | 'vocab'>
           value={skillFilter}
-          onChange={(val) => setSkillFilter(val)}
+          onChange={setSkillFilter}
           options={[
-            { value: 'all', label: `Tất Cả (${stats.totalStudents})` },
-            { value: 'grammar', label: `Hổng Ngữ Pháp (${stats.grammarStudents})` },
-            { value: 'vocab', label: `Hổng Từ Vựng (${stats.vocabStudents})` },
+            { value: 'all', label: 'Tất Cả', badge: stats.totalStudents },
+            { value: 'grammar', label: 'Ngữ Pháp', badge: stats.grammarStudents },
+            { value: 'vocab', label: 'Từ Vựng', badge: stats.vocabStudents },
           ]}
           size="sm"
         />
       </div>
 
-      {/* 2. Overview Strip */}
+      {/* Compact Metric Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div className="bg-slate-50 dark:bg-[#121626] p-3 rounded-xl">
-          <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase font-bold">
-            {skillFilter === 'grammar'
-              ? 'Học Sinh Hổng Ngữ Pháp'
-              : skillFilter === 'vocab'
-              ? 'Học Sinh Hổng Từ Vựng'
-              : 'Học Sinh Cần Bổ Trợ'}
+        <div className="bg-slate-50 p-3 rounded-xl">
+          <span className="text-slate-500 block text-[10px] uppercase font-black">
+            Học Sinh Cần Bổ Trợ
           </span>
-          <span className="text-xl font-black text-amber-500 dark:text-amber-400 font-mono">
+          <span className="text-lg font-black text-amber-600 font-mono">
             {skillFilter === 'grammar'
               ? stats.grammarStudents
               : skillFilter === 'vocab'
@@ -320,11 +306,11 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
             em
           </span>
         </div>
-        <div className="bg-slate-50 dark:bg-[#121626] p-3 rounded-xl">
-          <span className="text-rose-500 dark:text-rose-400 block text-[10px] uppercase font-bold">
-            Cần Phụ Đạo Gấp (&lt;5đ)
+        <div className="bg-rose-50/70 p-3 rounded-xl">
+          <span className="text-rose-600 block text-[10px] uppercase font-black">
+            Phụ Đạo Gấp (&lt;5.0)
           </span>
-          <span className="text-xl font-black text-rose-500 dark:text-rose-400 font-mono">
+          <span className="text-lg font-black text-rose-700 font-mono">
             {skillFilter === 'grammar'
               ? stats.urgentGrammarCount
               : skillFilter === 'vocab'
@@ -334,44 +320,45 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
           </span>
         </div>
         <div
-          onClick={() => setSkillFilter('grammar')}
-          className={`p-3 rounded-xl cursor-pointer transition-all ${
-            skillFilter === 'grammar' ? 'bg-purple-500/15' : 'bg-slate-50 dark:bg-[#121626] hover:bg-purple-500/10'
+          onClick={() => setSkillFilter(skillFilter === 'grammar' ? 'all' : 'grammar')}
+          className={`p-3 rounded-xl cursor-pointer transition-colors ${
+            skillFilter === 'grammar' ? 'bg-purple-100/80' : 'bg-slate-50 hover:bg-purple-50'
           }`}
         >
-          <span className="text-purple-600 dark:text-purple-400 block text-[10px] uppercase font-bold">
+          <span className="text-purple-700 block text-[10px] uppercase font-black">
             Lượt Hổng Ngữ Pháp
           </span>
-          <span className="text-xl font-black text-purple-600 dark:text-purple-400 font-mono">
+          <span className="text-lg font-black text-purple-700 font-mono">
             {stats.totalGrammarWeak} chuyên đề
           </span>
         </div>
         <div
-          onClick={() => setSkillFilter('vocab')}
-          className={`p-3 rounded-xl cursor-pointer transition-all ${
-            skillFilter === 'vocab' ? 'bg-blue-500/15' : 'bg-slate-50 dark:bg-[#121626] hover:bg-blue-500/10'
+          onClick={() => setSkillFilter(skillFilter === 'vocab' ? 'all' : 'vocab')}
+          className={`p-3 rounded-xl cursor-pointer transition-colors ${
+            skillFilter === 'vocab' ? 'bg-blue-100/80' : 'bg-slate-50 hover:bg-blue-50'
           }`}
         >
-          <span className="text-blue-600 dark:text-blue-400 block text-[10px] uppercase font-bold">
+          <span className="text-blue-700 block text-[10px] uppercase font-black">
             Lượt Hổng Từ Vựng
           </span>
-          <span className="text-xl font-black text-blue-600 dark:text-blue-400 font-mono">
+          <span className="text-lg font-black text-blue-700 font-mono">
             {stats.totalVocabWeak} chuyên đề
           </span>
         </div>
       </div>
 
-      {/* 3. DataTable */}
+      {/* DataTable */}
       <DataTable
         tableId="student-weakness-diagnosis-table"
         exportFilename="danh_sach_hoc_sinh_can_phu_dao"
         data={filteredData}
         columns={columns}
-        searchPlaceholder="Tìm học sinh cần phụ đạo theo tên..."
-        emptyMessage={(!selectedClassId || selectedClassId === 'all') ? "Vui lòng chọn lớp học để xem danh sách cần phụ đạo." : "Không có học sinh nào bị hổng kiến thức trong phạm vi này."}
+        searchPlaceholder="Tìm học sinh theo tên..."
+        emptyMessage="Không có học sinh nào cần phụ đạo trong phạm vi này."
         pageSize={20}
         borderless={true}
-        onRowClick={(row) => onSelectStudent?.(row.student_id)}
+        onExportExcel={onExportExcel ? () => onExportExcel(filteredData, skillFilter) : undefined}
+        onRowDoubleClick={(row) => onSelectStudent?.(row.student_id)}
       />
     </div>
   );

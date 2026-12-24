@@ -11,7 +11,36 @@ export interface RequestOptions extends RequestInit {
 }
 
 const revalidateTracker = new Map<string, number>();
+const inFlightGets = new Map<string, Promise<any>>();
 const REVALIDATE_THROTTLE_MS = 15000; // 15 seconds revalidation throttle
+const DEFAULT_TIMEOUT_MS = 15000; // Prevent infinite hanging fetches
+
+async function fetchWithTimeout(url: string, options?: RequestInit, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController();
+  const externalSignal = options?.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (err: any) {
+    if (err?.name === 'AbortError' && !externalSignal?.aborted) {
+      throw new Error('Kết nối máy chủ quá thời gian chờ. Vui lòng thử lại.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+  }
+}
 
 export async function request<T>(path: string, options?: RequestOptions): Promise<T> {
   const isGet = !options?.method || options.method.toUpperCase() === 'GET';
@@ -38,9 +67,9 @@ export async function request<T>(path: string, options?: RequestOptions): Promis
       if (cached.isStale) {
         const now = Date.now();
         const lastReval = revalidateTracker.get(cacheKey) || 0;
-        if (now - lastReval > REVALIDATE_THROTTLE_MS) {
+        if (now - lastReval > REVALIDATE_THROTTLE_MS && !inFlightGets.has(cacheKey)) {
           revalidateTracker.set(cacheKey, now);
-          fetch(`${API_BASE}${path}`, {
+          fetchWithTimeout(`${API_BASE}${path}`, {
             ...options,
             headers: mergedHeaders,
           })
@@ -58,68 +87,89 @@ export async function request<T>(path: string, options?: RequestOptions): Promis
       }
       return cached.data;
     }
+
+    // Deduplicate concurrent identical GET requests (e.g. warmup + tab mount)
+    const pending = inFlightGets.get(cacheKey);
+    if (pending) {
+      return pending as Promise<T>;
+    }
   }
 
   recordUserActivity();
   const url = `${API_BASE}${path}`;
-  const response = await fetch(url, {
-    ...options,
-    headers: mergedHeaders,
-  });
 
-  if (!response.ok) {
-    const errText = await response.text();
-    if (response.status === 401) {
-      if (typeof window !== 'undefined' && !(window as any).__sessionExpiredNotified) {
-        (window as any).__sessionExpiredNotified = true;
-        setTimeout(() => {
-          (window as any).__sessionExpiredNotified = false;
-        }, 3000);
-        window.dispatchEvent(new CustomEvent('auth-session-expired', { detail: { message: errText } }));
-      }
-      throw new Error(errText || 'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.');
-    }
+  const executeFetch = async (): Promise<T> => {
+    const response = await fetchWithTimeout(url, {
+      ...options,
+      headers: mergedHeaders,
+    });
 
-    if (response.status === 403) {
-      const isCloudflareBlocked =
-        errText.includes('<!DOCTYPE') ||
-        errText.includes('<html') ||
-        errText.includes('cf-mitigated') ||
-        errText.includes('challenge') ||
-        errText.includes('Just a moment');
-
-      if (isCloudflareBlocked) {
-        if (typeof window !== 'undefined' && !(window as any).__reloading403) {
-          (window as any).__reloading403 = true;
+    if (!response.ok) {
+      const errText = await response.text();
+      if (response.status === 401) {
+        if (typeof window !== 'undefined' && !(window as any).__sessionExpiredNotified) {
+          (window as any).__sessionExpiredNotified = true;
           setTimeout(() => {
-            window.location.reload();
-          }, 1500);
+            (window as any).__sessionExpiredNotified = false;
+          }, 3000);
+          window.dispatchEvent(new CustomEvent('auth-session-expired', { detail: { message: errText } }));
         }
-        throw new Error('Phiên kết nối tạm thời gián đoạn do không hoạt động (Mã 403). Đang tự động làm mới để kết nối lại...');
+        throw new Error(errText || 'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.');
       }
-      throw new Error(errText || 'Quyền truy cập bị từ chối (403)');
+
+      if (response.status === 403) {
+        const isCloudflareBlocked =
+          errText.includes('<!DOCTYPE') ||
+          errText.includes('<html') ||
+          errText.includes('cf-mitigated') ||
+          errText.includes('challenge') ||
+          errText.includes('Just a moment');
+
+        if (isCloudflareBlocked) {
+          if (typeof window !== 'undefined' && !(window as any).__reloading403) {
+            (window as any).__reloading403 = true;
+            setTimeout(() => {
+              window.location.reload();
+            }, 1500);
+          }
+          throw new Error('Phiên kết nối tạm thời gián đoạn do không hoạt động (Mã 403). Đang tự động làm mới để kết nối lại...');
+        }
+        throw new Error(errText || 'Quyền truy cập bị từ chối (403)');
+      }
+
+      if (errText.trim().startsWith('<') || errText.includes('<!DOCTYPE') || errText.includes('<html')) {
+        if (response.status === 502 || response.status === 503 || response.status === 504) {
+          throw new Error('Máy chủ đang khởi động lại hoặc tạm thời gián đoạn (Mã ' + response.status + '). Vui lòng thử lại sau giây lát.');
+        }
+        throw new Error(`Lỗi kết nối máy chủ (${response.status}: ${response.statusText || 'Lỗi mạng'})`);
+      }
+      throw new Error(errText || response.statusText);
     }
 
-    if (errText.trim().startsWith('<') || errText.includes('<!DOCTYPE') || errText.includes('<html')) {
-      if (response.status === 502 || response.status === 503 || response.status === 504) {
-        throw new Error('Máy chủ đang khởi động lại hoặc tạm thời gián đoạn (Mã ' + response.status + '). Vui lòng thử lại sau giây lát.');
-      }
-      throw new Error(`Lỗi kết nối máy chủ (${response.status}: ${response.statusText || 'Lỗi mạng'})`);
+    const data: T = await response.json();
+
+    // Save to cache on successful GET
+    if (isGet) {
+      dataCache.set(cacheKey, data, tags, options?.ttlMs);
+    } else if (tags.length > 0) {
+      // Invalidate related tags on mutations (POST/PUT/DELETE)
+      dataCache.invalidateTags(tags);
     }
-    throw new Error(errText || response.statusText);
-  }
 
-  const data: T = await response.json();
+    return data;
+  };
 
-  // Save to cache on successful GET
   if (isGet) {
-    dataCache.set(cacheKey, data, tags, options?.ttlMs);
-  } else if (tags.length > 0) {
-    // Invalidate related tags on mutations (POST/PUT/DELETE)
-    dataCache.invalidateTags(tags);
+    const promise = executeFetch().finally(() => {
+      if (inFlightGets.get(cacheKey) === promise) {
+        inFlightGets.delete(cacheKey);
+      }
+    });
+    inFlightGets.set(cacheKey, promise);
+    return promise;
   }
 
-  return data;
+  return executeFetch();
 }
 
 export function invalidateCache(tags: string[]): void {

@@ -8,7 +8,7 @@ import { UserModal } from './components/UserModal';
 import { AddRoleModal } from './components/AddRoleModal';
 import { AppUser } from './types';
 
-export const UsersRolesPage: React.FC = () => {
+export const UsersRolesPage: React.FC<{ isActive?: boolean }> = ({ isActive = true }) => {
   const {
     users,
     permissions,
@@ -25,7 +25,7 @@ export const UsersRolesPage: React.FC = () => {
     availableRoles,
     loadRoles,
     handleSavePermissions,
-  } = useUsersData();
+  } = useUsersData(isActive);
 
   const [isAddRoleModalOpen, setIsAddRoleModalOpen] = useState(false);
   const [newlyCreatedRole, setNewlyCreatedRole] = useState<string | null>(null);

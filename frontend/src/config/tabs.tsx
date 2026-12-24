@@ -57,7 +57,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
     label: 'Bảng Điều Khiển',
     icon: LayoutDashboard,
     section: 'none',
-    render: () => <DashboardPage />,
+    render: (props) => <DashboardPage isActive={props.isActive} />,
   },
   {
     id: 'students',
@@ -132,7 +132,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
       label: 'Tài Liệu',
       icon: FolderOpen,
       section: 'resources' as const,
-      render: () => <DocumentManager />,
+      render: (props: { isActive?: boolean }) => <DocumentManager isActive={props.isActive} />,
     },
   ] : []),
   {
@@ -179,7 +179,7 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
     label: 'Quyền & Vai Trò',
     icon: UserCog,
     section: 'settings',
-    render: () => <UsersRolesPage />,
+    render: (props) => <UsersRolesPage isActive={props.isActive} />,
   },
   ...(isLocalMode ? [
     {

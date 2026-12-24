@@ -24,6 +24,7 @@ interface DataTableToolbarProps<TData> {
   enableExport: boolean;
   enableColumnVisibility: boolean;
   exportFilename: string;
+  exportVisibleColumnsOnly?: boolean;
   columnAlignments: Record<string, 'center' | 'left'>;
   onToggleAlignment?: (colId: string) => void;
   onAutoFitColumnWidths?: () => void;
@@ -54,6 +55,7 @@ export function DataTableToolbar<TData>({
   enableExport,
   enableColumnVisibility,
   exportFilename,
+  exportVisibleColumnsOnly = false,
   columnAlignments,
   onToggleAlignment,
   onAutoFitColumnWidths,
@@ -154,6 +156,7 @@ export function DataTableToolbar<TData>({
           <ExportDropdown<TData>
             table={table}
             filename={exportFilename}
+            exportVisibleColumnsOnly={exportVisibleColumnsOnly}
             onExportExcel={onExportExcel}
             onExportPdf={onExportPdf}
             onExportDocx={onExportDocx}

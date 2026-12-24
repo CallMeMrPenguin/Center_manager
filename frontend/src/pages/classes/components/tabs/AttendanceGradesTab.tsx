@@ -155,6 +155,7 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
           tableId="classes-attendance-table-v2"
           data={attendanceRecords}
           columns={attendanceColumns}
+          exportVisibleColumnsOnly={true}
           initialColumnVisibility={{ homework_2: false, score_discrepancy: false }}
           onRowDoubleClick={(row) => {
             const enrolled = enrolledStudents.find((s) => s.id === row.student_id);

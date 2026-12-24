@@ -1,11 +1,16 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { GraduationCap, ArrowRight, RefreshCw, X } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
 import { api } from '../../../api';
 import { MasteryHeatmap } from '../components/MasteryHeatmap';
 import { UnitBreakdownTable } from '../components/UnitBreakdownTable';
 import { StudentWeaknessDiagnosisCard } from '../components/StudentWeaknessDiagnosisCard';
+import { SkillOverviewCards } from '../components/SkillOverviewCards';
 import { SegmentedControl } from '../../../components/SegmentedControl';
-import { CustomSelect } from '../../../components/CustomSelect';
+import { UserAvatar } from '../../../components/avatar';
+import { computeWeaknessRemedialList } from '../utils/computeWeaknessRemedial';
+import { exportRemedialExcel } from '../utils/exportRemedialExcel';
+import { exportMasteryExcel } from '../utils/exportMasteryExcel';
+import { getDeterministicClassColor } from '../../../theme';
 
 interface SkillBreakdownTabProps {
   selectedClassId: string;
@@ -33,10 +38,9 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
 
   const selectedStudent = useMemo(() => {
     if (!selectedStudentId) return null;
-    return studentRankings.find(s => String(s.student_id) === String(selectedStudentId)) || null;
+    return studentRankings.find((s) => String(s.student_id) === String(selectedStudentId)) || null;
   }, [selectedStudentId, studentRankings]);
 
-  // Auto-resolve class from selected student when viewing "All Classes" so student drill-down never hits an empty wall
   const effectiveClassId = useMemo(() => {
     if (selectedClassId && selectedClassId !== 'all') return selectedClassId;
     if (selectedStudent?.class_id) return String(selectedStudent.class_id);
@@ -45,30 +49,33 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
 
   const cacheKey = `${effectiveClassId}_${selectedStudentId || 'all'}`;
 
-  const fetchSkillData = useCallback(async (force = false) => {
-    if (!effectiveClassId) {
-      setApiReportData(null);
-      return;
-    }
+  const fetchSkillData = useCallback(
+    async (force = false) => {
+      if (!effectiveClassId) {
+        setApiReportData(null);
+        return;
+      }
 
-    if (!force && cacheRef.current.has(cacheKey)) {
-      setApiReportData(cacheRef.current.get(cacheKey));
-      return;
-    }
+      if (!force && cacheRef.current.has(cacheKey)) {
+        setApiReportData(cacheRef.current.get(cacheKey));
+        return;
+      }
 
-    setLoading(true);
-    try {
-      const cid = parseInt(effectiveClassId);
-      const sid = selectedStudentId ? parseInt(selectedStudentId) : undefined;
-      const res = await api.getSkillBreakdown(cid, sid);
-      cacheRef.current.set(cacheKey, res);
-      setApiReportData(res);
-    } catch {
-      setApiReportData(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [effectiveClassId, selectedStudentId, cacheKey]);
+      setLoading(true);
+      try {
+        const cid = parseInt(effectiveClassId, 10);
+        const sid = selectedStudentId ? parseInt(selectedStudentId, 10) : undefined;
+        const res = await api.getSkillBreakdown(cid, sid);
+        cacheRef.current.set(cacheKey, res);
+        setApiReportData(res);
+      } catch {
+        setApiReportData(null);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [effectiveClassId, selectedStudentId, cacheKey]
+  );
 
   useEffect(() => {
     fetchSkillData();
@@ -81,44 +88,89 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
 
   const selectedClass = useMemo(() => {
     if (!effectiveClassId) return null;
-    return classes.find(c => String(c.id) === String(effectiveClassId)) || null;
+    return classes.find((c) => String(c.id) === String(effectiveClassId)) || null;
   }, [effectiveClassId, classes]);
-
-  if (loading && !reportData && effectiveClassId) {
-    return (
-      <div className="py-24 text-center text-slate-500 dark:text-slate-400 text-xs font-bold flex flex-col items-center justify-center gap-3">
-        <RefreshCw size={24} className="text-indigo-500 dark:text-indigo-400 animate-spin" />
-        <span className="text-indigo-600 dark:text-indigo-300 font-black">Đang phân tích dữ liệu kỹ năng & Bloom taxonomy...</span>
-      </div>
-    );
-  }
 
   const unitBreakdown = reportData?.unit_breakdown || [];
   const heatmapUnits = reportData?.mastery_heatmap?.units || [];
   const heatmapStudents = reportData?.mastery_heatmap?.students || [];
+  const overviewStats = reportData?.overview || null;
+
+  const remedialCount = useMemo(() => {
+    if (!effectiveClassId) return 0;
+    return computeWeaknessRemedialList({
+      heatmapStudents,
+      sessionRecords,
+      selectedClassId: effectiveClassId,
+      selectedStudentId,
+    }).length;
+  }, [effectiveClassId, heatmapStudents, sessionRecords, selectedStudentId]);
+
+  if (!effectiveClassId) {
+    return (
+      <div className="bg-white border-0 rounded-2xl p-8 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] text-center space-y-4 select-none">
+        <h3 className="text-base font-black text-slate-900">
+          Chọn Lớp Học Để Xem Kỹ Năng & Ma Trận Unit
+        </h3>
+        {classes.length > 0 && onSelectClass && (
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1 max-w-2xl mx-auto">
+            {classes.map((cls) => {
+              const clsColor = getDeterministicClassColor(cls.id, cls.color, cls.notes);
+              return (
+                <button
+                  key={cls.id}
+                  type="button"
+                  onClick={() => onSelectClass(String(cls.id))}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-800 hover:text-blue-700 text-xs font-extrabold transition cursor-pointer border-0 shadow-2xs"
+                >
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: clsColor }} />
+                  <span>{cls.class_name}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (loading && !reportData) {
+    return (
+      <div className="bg-white border-0 rounded-2xl py-20 text-center text-slate-500 text-xs font-bold flex flex-col items-center justify-center gap-3 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)]">
+        <RefreshCw size={22} className="text-blue-600 animate-spin" />
+        <span className="text-slate-700 font-extrabold">Đang tải phân tích kỹ năng & Unit...</span>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col gap-6 mb-8 select-none">
-      {/* 0. ACTIVE STUDENT FILTER BANNER */}
+    <div className="flex flex-col gap-5 mb-8 select-none">
+      {/* 0. Active Student Filter Banner */}
       {selectedStudent && (
-        <div className="bg-white dark:bg-[#101528] p-4 rounded-2xl flex items-center justify-between gap-4 shadow-sm dark:shadow-lg animate-cascade-1">
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-black text-sm flex items-center justify-center">
-              {selectedStudent.full_name.slice(0, 2).toUpperCase()}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-black text-slate-900 dark:text-white">
-                  {selectedStudent.full_name} {selectedStudent.nickname && <span className="text-indigo-600 dark:text-indigo-300 font-bold">({selectedStudent.nickname})</span>}
-                </h3>
-                <span className="text-xs px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-[#1e2748] text-indigo-700 dark:text-indigo-300 font-bold">{selectedStudent.class_name}</span>
-              </div>
+        <div className="bg-white border-0 px-4 py-3 rounded-2xl flex items-center justify-between gap-4 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] animate-cascade-1">
+          <div className="flex items-center gap-3 min-w-0">
+            <UserAvatar
+              seed={`student-${selectedStudent.student_id || selectedStudent.full_name}`}
+              name={selectedStudent.full_name}
+              size="md"
+              rounded="xl"
+            />
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <h3 className="text-sm font-black text-slate-900 truncate">
+                {selectedStudent.full_name}
+                {selectedStudent.nickname && (
+                  <span className="text-blue-600 font-bold ml-1">({selectedStudent.nickname})</span>
+                )}
+              </h3>
+              <span className="text-[11px] px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold">
+                {selectedStudent.class_name}
+              </span>
             </div>
           </div>
           <button
             type="button"
             onClick={() => onSelectRankingStudent(0)}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-[#1c2442] dark:hover:bg-rose-500/20 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-300 transition cursor-pointer"
+            className="p-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition cursor-pointer border-0"
             title="Bỏ lọc học sinh"
           >
             <X size={15} />
@@ -126,28 +178,33 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
         </div>
       )}
 
-      {/* 1. INTERNAL SUB-TAB SELECTOR (SLIDING PILL INDICATOR) */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-1">
+      {/* 1. Compact 4-KPI Summary Row */}
+      {overviewStats && (
+        <SkillOverviewCards stats={overviewStats} remedialStudentCount={remedialCount} />
+      )}
+
+      {/* 2. Elevated Sub-Tab Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl<'diagnosis' | 'heatmap' | 'units'>
           value={activeSubTab}
           onChange={setActiveSubTab}
           options={[
-            { value: 'diagnosis', label: 'Phụ Đạo' },
-            { value: 'heatmap', label: 'Ma Trận' },
-            { value: 'units', label: 'Unit' },
+            { value: 'diagnosis', label: 'Phụ Đạo', badge: remedialCount },
+            { value: 'heatmap', label: 'Ma Trận', badge: heatmapUnits.length },
+            { value: 'units', label: 'Unit', badge: unitBreakdown.length },
           ]}
           size="md"
         />
 
         {loading && (
-          <div className="flex items-center gap-1.5 text-xs text-indigo-400 font-bold">
+          <div className="flex items-center gap-1.5 text-xs text-blue-600 font-bold">
             <RefreshCw size={12} className="animate-spin" />
             <span>Đang cập nhật...</span>
           </div>
         )}
       </div>
 
-      {/* 2. SUB-TAB CONTENT VIEWS */}
+      {/* 3. Active Sub-Tab View */}
       {activeSubTab === 'diagnosis' && (
         <div className="animate-cascade-1">
           <StudentWeaknessDiagnosisCard
@@ -156,6 +213,14 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
             selectedClassId={effectiveClassId}
             selectedStudentId={selectedStudentId}
             heatmapStudents={heatmapStudents}
+            classNameLabel={selectedClass?.class_name}
+            onExportExcel={(rows, sf) =>
+              exportRemedialExcel({
+                rows,
+                className: selectedClass?.class_name,
+                skillFilter: sf,
+              })
+            }
             onSelectStudent={(sid) => {
               onSelectRankingStudent(sid);
               setActiveSubTab('heatmap');
@@ -171,6 +236,15 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
             students={heatmapStudents}
             onSelectStudent={onSelectRankingStudent}
             grade={selectedClass?.grade}
+            classNameLabel={selectedClass?.class_name}
+            onExportExcel={(unitsToExport, studentsToExport) =>
+              exportMasteryExcel({
+                units: unitsToExport,
+                students: studentsToExport,
+                className: selectedClass?.class_name,
+                grade: selectedClass?.grade,
+              })
+            }
           />
         </div>
       )}
@@ -183,4 +257,3 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
     </div>
   );
 };
-

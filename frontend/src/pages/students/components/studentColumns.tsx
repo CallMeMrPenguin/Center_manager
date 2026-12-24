@@ -1,7 +1,7 @@
 import React from 'react';
 import { ColumnDef } from '@tanstack/react-table';
-import { Edit3 } from 'lucide-react';
 import { Student } from '../../../types';
+import { UserAvatar } from '../../../components/avatar';
 import { vietnameseNameSortingFn } from '../../../utils/vietnameseSort';
 
 export const createStudentColumns = (
@@ -10,6 +10,7 @@ export const createStudentColumns = (
   {
     id: 'stt',
     header: () => <div className="text-center w-full">STT</div>,
+    meta: { headerText: 'STT', exportValue: (_: Student, idx: number) => idx + 1 },
     size: 55,
     cell: ({ row }) => (
       <div className="text-center font-extrabold text-slate-700 dark:text-slate-300 text-sm sm:text-base">
@@ -21,19 +22,25 @@ export const createStudentColumns = (
     id: 'name',
     accessorKey: 'full_name',
     header: 'Họ và Tên',
+    meta: {
+      headerText: 'Họ và Tên',
+      exportValue: (st: Student) => `${st.full_name}${st.nickname ? ` (${st.nickname})` : ''}`,
+    },
     sortingFn: vietnameseNameSortingFn,
     cell: ({ row }) => {
       const st = row.original;
-      const initial = st.full_name?.trim() ? st.full_name.trim().charAt(0).toUpperCase() : 'H';
       return (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-indigo-50 border-0 text-indigo-700 dark:bg-[#1b2344] dark:text-[#a5b4fc] flex items-center justify-center font-black text-xs shrink-0 shadow-2xs">
-            {initial}
-          </div>
-          <div className="font-extrabold text-slate-900 dark:text-white text-base">
+          <UserAvatar
+            seed={`student-${st.id || st.full_name}`}
+            name={st.full_name}
+            size="sm"
+            rounded="full"
+          />
+          <div className="font-extrabold text-slate-900 text-sm sm:text-base">
             <span>{st.full_name}</span>
             {st.nickname && (
-              <span className="ml-1.5 text-xs text-indigo-700 dark:text-indigo-400 font-bold">({st.nickname})</span>
+              <span className="ml-1.5 text-xs text-blue-600 font-bold">({st.nickname})</span>
             )}
           </div>
         </div>
@@ -43,6 +50,10 @@ export const createStudentColumns = (
   {
     id: 'account',
     header: 'Tài Khoản',
+    meta: {
+      headerText: 'Tài Khoản',
+      exportValue: (st: Student) => st.account_username || `hs_${String(st.id || 0).padStart(4, '0')}`,
+    },
     cell: ({ row }) => {
       const st = row.original;
       const username = st.account_username || `hs_${String(st.id || 0).padStart(4, '0')}`;
@@ -57,6 +68,10 @@ export const createStudentColumns = (
     id: 'classes',
     accessorKey: 'enrolled_classes',
     header: 'Lớp Học',
+    meta: {
+      headerText: 'Lớp Học',
+      exportValue: (st: Student) => st.enrolled_classes || 'Chưa xếp lớp',
+    },
     cell: ({ row }) => {
       const classes = row.original.enrolled_classes;
       return classes ? (
@@ -103,6 +118,15 @@ export const createStudentColumns = (
   {
     id: 'parents',
     header: 'Phụ Huynh',
+    meta: {
+      headerText: 'Phụ Huynh',
+      exportValue: (st: Student) => {
+        const parts: string[] = [];
+        if (st.father_phone) parts.push(`Bố: ${st.father_phone}`);
+        if (st.mother_phone) parts.push(`Mẹ: ${st.mother_phone}`);
+        return parts.join('\n') || '-';
+      },
+    },
     cell: ({ row }) => {
       const st = row.original;
       return (
@@ -118,6 +142,10 @@ export const createStudentColumns = (
     id: 'status',
     accessorKey: 'status',
     header: () => <div className="text-center w-full">Trạng Thái</div>,
+    meta: {
+      headerText: 'Trạng Thái',
+      exportValue: (st: Student) => st.status || 'Đang học',
+    },
     size: 110,
     cell: (info) => {
       const st = info.getValue<string>();

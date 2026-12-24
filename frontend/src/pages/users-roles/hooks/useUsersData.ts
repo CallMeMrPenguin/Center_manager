@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../../../api';
 import { showToast } from '../../../components/Toast';
 import { AppUser, RolePermission } from '../types';
@@ -21,12 +21,14 @@ const dedupeRoleNames = (list: any[]): string[] => {
   return out;
 };
 
-export function useUsersData() {
+export function useUsersData(isActive = true) {
   const cachedUsers = dataCache.get<AppUser[]>('/api/users')?.data;
   const cachedPerms = dataCache.get<RolePermission[]>('/api/roles/permissions')?.data;
   const cachedRoles = dataCache.get<any[]>('/api/roles')?.data;
 
   const [users, setUsers] = useState<AppUser[]>(() => cachedUsers || []);
+  const usersCountRef = useRef<number>((cachedUsers || []).length);
+  const reqIdRef = useRef(0);
   const [permissions, setPermissions] = useState<RolePermission[]>(() => cachedPerms || []);
   const [availableRoles, setAvailableRoles] = useState<string[]>(() =>
     Array.isArray(cachedRoles) && cachedRoles.length > 0 ? dedupeRoleNames(cachedRoles) : ROLES
@@ -60,15 +62,21 @@ export function useUsersData() {
 
   // 1. Fetch users
   const loadUsers = useCallback(async (silent = false) => {
+    const reqId = ++reqIdRef.current;
     try {
-      if (!silent) setLoading((prev) => (prev || users.length === 0));
+      if (!silent && usersCountRef.current === 0) setLoading(true);
       const data = await api.getUsers();
-      setUsers(data || []);
+      if (reqId !== reqIdRef.current) return;
+      const list = Array.isArray(data) ? data : [];
+      usersCountRef.current = list.length;
+      setUsers(list);
     } catch (err) {
       console.error('Failed to load users:', err);
-      showToast('Không thể tải danh sách tài khoản', 'error');
+      if (!silent) showToast('Không thể tải danh sách tài khoản', 'error');
     } finally {
-      setLoading(false);
+      if (reqId === reqIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -98,6 +106,13 @@ export function useUsersData() {
     const hasCache = Boolean(dataCache.get('/api/users')?.data);
     Promise.allSettled([loadUsers(hasCache), loadPermissions(), loadRoles()]);
   }, [loadUsers, loadPermissions, loadRoles]);
+
+  // Recover automatically when returning to this tab if data was empty after a hiccup
+  useEffect(() => {
+    if (isActive && usersCountRef.current === 0) {
+      Promise.allSettled([loadUsers(true), loadPermissions(), loadRoles()]);
+    }
+  }, [isActive, loadUsers, loadPermissions, loadRoles]);
 
   // Sync accounts for all students
   const handleSyncStudents = async () => {

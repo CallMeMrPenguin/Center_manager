@@ -130,10 +130,10 @@ export const HeadToHeadDuel: React.FC<HeadToHeadDuelProps> = ({
                 <img
                   src={getStudentTier(Number(classComparisonData.classA.topStudent.ema_level || 0)).badge}
                   alt="Rank"
-                  className="w-9 h-9 object-contain shrink-0"
+                  className="w-12 h-12 object-contain shrink-0"
                 />
               ) : (
-                <Award size={24} className="text-slate-400 shrink-0" />
+                <Award size={28} className="text-slate-400 shrink-0" />
               )}
               <div className="flex-1 min-w-0">
                 <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
@@ -230,10 +230,10 @@ export const HeadToHeadDuel: React.FC<HeadToHeadDuelProps> = ({
                 <img
                   src={getStudentTier(Number(classComparisonData.classB.topStudent.ema_level || 0)).badge}
                   alt="Rank"
-                  className="w-9 h-9 object-contain shrink-0"
+                  className="w-12 h-12 object-contain shrink-0"
                 />
               ) : (
-                <Award size={24} className="text-slate-400 shrink-0" />
+                <Award size={28} className="text-slate-400 shrink-0" />
               )}
               <div className="flex-1 min-w-0">
                 <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">

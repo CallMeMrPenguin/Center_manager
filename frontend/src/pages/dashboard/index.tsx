@@ -15,7 +15,7 @@ function formatVietnameseToday(iso: string): string {
   return `${days[dt.getDay()]}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
 }
 
-export default function DashboardPage() {
+export default function DashboardPage({ isActive = true }: { isActive?: boolean }) {
   const {
     todayStr,
     stats,
@@ -26,7 +26,7 @@ export default function DashboardPage() {
     recentTrend,
     activeClasses,
     studentAlerts,
-  } = useDashboardData();
+  } = useDashboardData(isActive);
 
   const navigateTo = (tab: string, extraData?: { classId?: number }) => {
     if (extraData?.classId) {

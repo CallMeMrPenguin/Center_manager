@@ -17,15 +17,18 @@ import {
   writeTitleBanner,
   styleTableHeaderRow,
   applyScoreCellStyle,
+  applyPercentCellStyle,
   applySemanticTextStyle,
   applyTrendCellStyle,
   autoFitColumns,
+  computeAutoRowHeight,
   downloadExcelWorkbook,
 } from '../../utils/excelTheme';
 
 interface ExportDropdownProps<TData> {
   table: Table<TData>;
   filename: string;
+  exportVisibleColumnsOnly?: boolean;
   onExportExcel?: (info?: { visibleColumnIds?: string[]; visibleColumns?: any[]; rows?: any[] }) => void;
   onExportPdf?: (info?: { visibleColumnIds?: string[]; visibleColumns?: any[]; rows?: any[]; headers?: string[] }) => void;
   onExportDocx?: () => void;
@@ -33,9 +36,11 @@ interface ExportDropdownProps<TData> {
 }
 
 const SCORE_HEADER_RE = /từ vựng|ngữ pháp|btvn|luyện đề|check\s*[12]|điểm|đầu vào|hiện tại|ema/i;
-const STATUS_HEADER_RE = /trạng thái|điểm danh|đánh giá|xếp loại|hạng|chuyên cần/i;
+const STATUS_HEADER_RE = /trạng thái|điểm danh|đánh giá|xếp loại|hạng|chuyên cần|mức độ|tỷ lệ nắm vững|vai trò|giới tính|kỹ năng/i;
 const TREND_HEADER_RE = /xu hướng|biến động/i;
-const LEFT_HEADER_RE = /họ và tên|tên|ghi chú|địa chỉ|trường|email|vai trò|phụ huynh|nội dung/i;
+const COUNT_RISK_HEADER_RE = /số chuyên đề|cần phụ đạo/i;
+const TAG_HEADER_RE = /^(tài khoản|tên đăng nhập|lớp học|lớp|khối|khối lớp)$/i;
+const LEFT_HEADER_RE = /họ và tên|học sinh|tên hiển thị|tên|ghi chú|địa chỉ|trường|email|phụ huynh|nội dung|chuyên đề|định hướng|unit/i;
 
 function prettifyTitle(filename: string): string {
   const clean = filename.replace(/[_-]+/g, ' ').trim();
@@ -45,6 +50,7 @@ function prettifyTitle(filename: string): string {
 export function ExportDropdown<TData>({
   table,
   filename,
+  exportVisibleColumnsOnly = false,
   onExportExcel,
   onExportPdf,
   onExportDocx,
@@ -61,18 +67,27 @@ export function ExportDropdown<TData>({
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
-  const visibleCols = table
-    .getVisibleLeafColumns()
-    .filter((col) => col.id !== 'select' && col.id !== '_expander' && col.id !== 'actions');
+  const rawCols = exportVisibleColumnsOnly
+    ? table.getVisibleLeafColumns()
+    : table.getAllLeafColumns();
 
-  const getHeaders = () => visibleCols.map((col) => getColumnHeaderText(col, table));
+  const exportCols = rawCols.filter(
+    (col) => col.id !== 'select' && col.id !== '_expander' && col.id !== 'actions'
+  );
+
+  const getHeaders = () =>
+    exportCols.map((col) => {
+      const h = getColumnHeaderText(col, table);
+      return h.trim().toLowerCase() === 'stt' ? 'STT' : h;
+    });
 
   const getExportRows = () => {
-    const rows = table.getFilteredRowModel().rows;
-    return rows.map((row) =>
-      visibleCols.map((col) => {
+    const rows = table.getSortedRowModel().rows;
+    return rows.map((row, exportIdx) =>
+      exportCols.map((col) => {
+        if (col.id.toLowerCase() === 'stt') return exportIdx + 1;
         const customExport = (col.columnDef as any)?.meta?.exportValue;
-        if (typeof customExport === 'function') return customExport(row.original, row.index);
+        if (typeof customExport === 'function') return customExport(row.original, exportIdx);
         const val = row.getValue(col.id);
         if (val === null || val === undefined) return '';
         if (typeof val === 'object') return JSON.stringify(val);
@@ -84,8 +99,8 @@ export function ExportDropdown<TData>({
   const exportExcel = async () => {
     if (onExportExcel) {
       onExportExcel({
-        visibleColumnIds: visibleCols.map((col) => col.id),
-        visibleColumns: visibleCols,
+        visibleColumnIds: exportCols.map((col) => col.id),
+        visibleColumns: exportCols,
         rows: table.getSortedRowModel().rows,
       });
       setOpen(false);
@@ -101,7 +116,11 @@ export function ExportDropdown<TData>({
       const colCount = Math.max(1, headers.length);
 
       const nowStr = new Date().toLocaleString('vi-VN', {
-        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
       });
       const headerRowNum = writeTitleBanner(
         ws,
@@ -116,12 +135,17 @@ export function ExportDropdown<TData>({
       });
 
       const hRow = ws.getRow(headerRowNum);
-      headers.forEach((h, idx) => { hRow.getCell(idx + 1).value = h; });
+      headers.forEach((h, idx) => {
+        hRow.getCell(idx + 1).value = h;
+      });
       styleTableHeaderRow(hRow, colCount, leftCols);
+
+      // Compute column widths first so row heights account for exact wrapping
+      const colWidths = autoFitColumns(ws, headers, rows);
 
       rows.forEach((r, rIdx) => {
         const row = ws.getRow(headerRowNum + 1 + rIdx);
-        row.height = 24;
+        row.height = computeAutoRowHeight(r, colWidths, 24);
         const isZebra = rIdx % 2 === 1;
         const rowBg = isZebra ? EXCEL_COLORS.zebraBg : EXCEL_COLORS.white;
 
@@ -129,42 +153,71 @@ export function ExportDropdown<TData>({
           const colNum = cIdx + 1;
           const cell = row.getCell(colNum);
           const headerName = headers[cIdx] || '';
+          const isStt = headerName.toUpperCase() === 'STT';
           const strVal = rawVal === null || rawVal === undefined ? '' : String(rawVal).trim();
-          const numVal = strVal !== '' && !isNaN(Number(strVal)) ? Number(strVal) : null;
+          const isNumericStr = strVal !== '' && !/^0\d+/.test(strVal) && !isNaN(Number(strVal));
+          const numVal = isNumericStr ? Number(strVal) : null;
 
-          cell.value = numVal !== null ? numVal : strVal;
+          cell.value = numVal !== null ? numVal : strVal || '-';
+          const isNameHeader = /^(họ và tên|học sinh|tên hiển thị)$/i.test(headerName.trim());
           cell.font = {
             name: EXCEL_FONT,
             size: 10,
-            bold: /họ và tên|tên/i.test(headerName),
-            color: { argb: /họ và tên|tên/i.test(headerName) ? EXCEL_COLORS.ink : EXCEL_COLORS.body },
+            bold: isNameHeader,
+            color: {
+              argb: isStt
+                ? EXCEL_COLORS.muted
+                : isNameHeader
+                ? EXCEL_COLORS.ink
+                : EXCEL_COLORS.body,
+            },
           };
           cell.fill = solidFill(rowBg);
           cell.border = bottomHairline();
+          const needsWrap = strVal.includes('\n') || strVal.length > Math.max(18, (colWidths[cIdx] || 20) - 3);
           cell.alignment = {
             vertical: 'middle',
             horizontal: leftCols.has(colNum) ? 'left' : 'center',
-            wrapText: strVal.length > 36,
+            wrapText: needsWrap,
           };
+
+          if (isStt) return;
 
           if (SCORE_HEADER_RE.test(headerName) && numVal !== null && numVal > 0 && numVal <= 10) {
             applyScoreCellStyle(cell, numVal);
           } else if (TREND_HEADER_RE.test(headerName)) {
             applyTrendCellStyle(cell, strVal);
-          } else if (STATUS_HEADER_RE.test(headerName)) {
-            if (strVal.endsWith('%')) {
-              const pct = parseFloat(strVal);
-              if (!isNaN(pct)) {
-                cell.fill = solidFill(pct >= 90 ? EXCEL_COLORS.emeraldBg : pct >= 75 ? EXCEL_COLORS.amberBg : EXCEL_COLORS.roseBg);
-                cell.font = {
-                  name: EXCEL_FONT,
-                  size: 10,
-                  bold: true,
-                  color: { argb: pct >= 90 ? EXCEL_COLORS.emeraldText : pct >= 75 ? EXCEL_COLORS.amberText : EXCEL_COLORS.roseText },
-                };
+          } else if (COUNT_RISK_HEADER_RE.test(headerName)) {
+            const countNum = numVal ?? parseInt(strVal, 10);
+            if (!isNaN(countNum)) {
+              if (countNum >= 5) {
+                cell.fill = solidFill(EXCEL_COLORS.roseBg);
+                cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.roseText } };
+              } else if (countNum >= 1) {
+                cell.fill = solidFill(EXCEL_COLORS.amberBg);
+                cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.amberText } };
+              } else {
+                cell.fill = solidFill(EXCEL_COLORS.emeraldBg);
+                cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.emeraldText } };
               }
+            }
+          } else if (STATUS_HEADER_RE.test(headerName)) {
+            const pctMatch = strVal.match(/^(\d+(?:\.\d+)?)%/);
+            if (pctMatch) {
+              applyPercentCellStyle(cell, parseFloat(pctMatch[1]));
             } else {
               applySemanticTextStyle(cell, strVal);
+            }
+          } else if (TAG_HEADER_RE.test(headerName.trim()) && strVal && strVal !== '-') {
+            if (/chưa xếp lớp/i.test(strVal)) {
+              cell.fill = solidFill(EXCEL_COLORS.slateBg);
+              cell.font = { name: EXCEL_FONT, size: 10, color: { argb: EXCEL_COLORS.muted } };
+            } else if (/tài khoản|tên đăng nhập/i.test(headerName)) {
+              cell.fill = solidFill(EXCEL_COLORS.indigoBg);
+              cell.font = { name: EXCEL_FONT, size: 9.5, bold: true, color: { argb: EXCEL_COLORS.indigoText } };
+            } else {
+              cell.fill = solidFill(EXCEL_COLORS.blueBg);
+              cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.blueText } };
             }
           }
         });
@@ -176,7 +229,6 @@ export function ExportDropdown<TData>({
           to: { row: headerRowNum + rows.length, column: colCount },
         };
       }
-      autoFitColumns(ws, headers, rows);
       configureMinimalSheet(ws, headerRowNum);
 
       await downloadExcelWorkbook(workbook, `${filename}_${formatExportTimestamp()}.xlsx`);
@@ -193,8 +245,8 @@ export function ExportDropdown<TData>({
   const exportPDF = () => {
     if (onExportPdf) {
       onExportPdf({
-        visibleColumnIds: visibleCols.map((col) => col.id),
-        visibleColumns: visibleCols,
+        visibleColumnIds: exportCols.map((col) => col.id),
+        visibleColumns: exportCols,
         rows: table.getSortedRowModel().rows,
         headers: getHeaders(),
       });
@@ -262,8 +314,8 @@ export function ExportDropdown<TData>({
               type="button"
               onClick={() => {
                 onExportPng({
-                  visibleColumnIds: visibleCols.map((col) => col.id),
-                  visibleColumns: visibleCols,
+                  visibleColumnIds: exportCols.map((col) => col.id),
+                  visibleColumns: exportCols,
                   rows: table.getSortedRowModel().rows,
                   headers: getHeaders(),
                 });

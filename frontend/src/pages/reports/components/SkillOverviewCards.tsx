@@ -1,5 +1,5 @@
 import React from 'react';
-import { trunc1Dec } from '../../../utils';
+import { format1Dec } from '../../../utils';
 import { getMasteryRateStyle, useMasteryRateColors } from './heatmapUtils';
 
 interface SkillStats {
@@ -16,122 +16,107 @@ interface SkillStats {
 
 interface SkillOverviewCardsProps {
   stats: SkillStats;
+  remedialStudentCount?: number;
 }
 
-export const SkillOverviewCards: React.FC<SkillOverviewCardsProps> = ({ stats }) => {
+export const SkillOverviewCards: React.FC<SkillOverviewCardsProps> = ({
+  stats,
+  remedialStudentCount,
+}) => {
   const masteryColorConfig = useMasteryRateColors();
   const masteryRateStyle = getMasteryRateStyle(stats.mastery_rate, masteryColorConfig);
 
   const getScoreBadge = (score: number) => {
-    if (score >= 8.0) return { label: 'Vững Vàng', color: 'text-emerald-700 bg-emerald-500/15' };
-    if (score >= 6.5) return { label: 'Khá Ổn Định', color: 'text-blue-700 bg-blue-500/15' };
-    if (score >= 5.0) return { label: 'Trung Bình', color: 'text-amber-700 bg-amber-500/15' };
-    return { label: 'Cần Củng Cố', color: 'text-rose-700 bg-rose-500/15' };
+    if (score >= 8.0) return { label: 'Nắm Vững', color: 'text-emerald-700 bg-emerald-50' };
+    if (score >= 6.5) return { label: 'Khá Ổn Định', color: 'text-blue-700 bg-blue-50' };
+    if (score >= 5.0) return { label: 'Trung Bình', color: 'text-amber-700 bg-amber-50' };
+    return { label: 'Cần Củng Cố', color: 'text-rose-700 bg-rose-50' };
   };
 
   const vocabBadge = getScoreBadge(stats.vocab_avg);
   const grammarBadge = getScoreBadge(stats.grammar_avg);
+  const attentionCount = remedialStudentCount ?? stats.not_yet_count + stats.regressed_count;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 select-none">
-      {/* 1. VOCAB AVERAGE */}
-      <div className="bg-white dark:bg-[#0c101c] p-5 rounded-2xl relative overflow-hidden shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 select-none">
+      {/* 1. Từ Vựng */}
+      <div className="bg-white border-0 p-4 rounded-2xl shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] flex flex-col justify-between gap-2.5">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-black uppercase text-blue-600 tracking-wider">
-            Từ Vựng
+            Từ Vựng TB
           </span>
-        </div>
-
-        <div className="flex items-baseline justify-between">
-          <div className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
-            {stats.vocab_avg > 0 ? trunc1Dec(stats.vocab_avg) : 'N/A'}
-            <span className="text-xs font-normal text-slate-500 ml-1">/ 10</span>
-          </div>
           {stats.vocab_avg > 0 && (
-            <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full ${vocabBadge.color}`}>
+            <span className={`text-[10.5px] font-extrabold px-2 py-0.5 rounded-full ${vocabBadge.color}`}>
               {vocabBadge.label}
             </span>
           )}
         </div>
-
-        <div className="text-[11px] text-slate-500 font-medium">
-          Điểm trung bình tích lũy các bài kiểm tra từ vựng
+        <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-mono tabular-nums">
+          {stats.vocab_avg > 0 ? format1Dec(stats.vocab_avg) : '–'}
+          {stats.vocab_avg > 0 && <span className="text-xs font-bold text-slate-400 ml-1">/ 10</span>}
         </div>
       </div>
 
-      {/* 2. GRAMMAR AVERAGE */}
-      <div className="bg-white dark:bg-[#0c101c] p-5 rounded-2xl relative overflow-hidden shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
+      {/* 2. Ngữ Pháp */}
+      <div className="bg-white border-0 p-4 rounded-2xl shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] flex flex-col justify-between gap-2.5">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-black uppercase text-purple-600 tracking-wider">
-            Ngữ Pháp
+            Ngữ Pháp TB
           </span>
-        </div>
-
-        <div className="flex items-baseline justify-between">
-          <div className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
-            {stats.grammar_avg > 0 ? trunc1Dec(stats.grammar_avg) : 'N/A'}
-            <span className="text-xs font-normal text-slate-500 ml-1">/ 10</span>
-          </div>
           {stats.grammar_avg > 0 && (
-            <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full ${grammarBadge.color}`}>
+            <span className={`text-[10.5px] font-extrabold px-2 py-0.5 rounded-full ${grammarBadge.color}`}>
               {grammarBadge.label}
             </span>
           )}
         </div>
-
-        <div className="text-[11px] text-slate-500 font-medium">
-          Điểm trung bình tích lũy các bài kiểm tra ngữ pháp
+        <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-mono tabular-nums">
+          {stats.grammar_avg > 0 ? format1Dec(stats.grammar_avg) : '–'}
+          {stats.grammar_avg > 0 && <span className="text-xs font-bold text-slate-400 ml-1">/ 10</span>}
         </div>
       </div>
 
-      {/* 3. MASTERY RATE % */}
-      <div className="bg-white dark:bg-[#0c101c] p-5 rounded-2xl relative overflow-hidden shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
+      {/* 3. Tỷ Lệ Nắm Vững */}
+      <div className="bg-white border-0 p-4 rounded-2xl shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] flex flex-col justify-between gap-2.5">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-black uppercase text-emerald-600 tracking-wider">
-            Tỷ Lệ Nắm Vững (Mastery)
+            Tỷ Lệ Nắm Vững
+          </span>
+          <span className={`text-[10.5px] font-extrabold px-2 py-0.5 rounded-full ${masteryRateStyle.badgeClass}`}>
+            {stats.mastered_count} đạt
           </span>
         </div>
-
-        <div className="flex items-baseline justify-between">
-          <div className={`text-3xl font-black tracking-tight font-mono ${masteryRateStyle.textColor}`}>
+        <div className="space-y-1.5">
+          <div className={`text-2xl sm:text-3xl font-black tracking-tight font-mono tabular-nums ${masteryRateStyle.textColor}`}>
             {stats.mastery_rate}%
           </div>
-          <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full ${masteryRateStyle.badgeClass}`}>
-            {stats.mastered_count} Lượt ({masteryRateStyle.label})
-          </span>
-        </div>
-
-        <div className="text-[11px] text-slate-500 font-medium">
-          Đạt Bloom's Mastery (Điểm EMA &ge; 8.0 qua &ge; 2 lần test)
+          <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${masteryRateStyle.barColor}`}
+              style={{ width: `${Math.min(100, Math.max(0, stats.mastery_rate))}%` }}
+            />
+          </div>
         </div>
       </div>
 
-      {/* 4. ATTENTION & REINFORCEMENT */}
-      <div className="bg-white dark:bg-[#0c101c] p-5 rounded-2xl relative overflow-hidden shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-black uppercase text-amber-600 tracking-wider">
-            Cần Phụ Đạo & Ôn Lại
+      {/* 4. Cần Phụ Đạo */}
+      <div className="bg-white border-0 p-4 rounded-2xl shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] flex flex-col justify-between gap-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-black uppercase text-rose-600 tracking-wider">
+            Cần Phụ Đạo
           </span>
-        </div>
-
-        <div className="flex items-baseline justify-between">
-          <div className="text-3xl font-black text-slate-900 dark:text-white tracking-tight font-mono">
-            {stats.not_yet_count + stats.regressed_count}
-          </div>
-          <div className="flex gap-1.5">
-            {stats.regressed_count > 0 && (
-              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300">
-                {stats.regressed_count} Giảm Sút
-              </span>
-            )}
-            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
-              {stats.not_yet_count} Chưa Đạt
+          {stats.regressed_count > 0 && (
+            <span className="text-[10.5px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">
+              {stats.regressed_count} giảm
             </span>
-          </div>
+          )}
         </div>
-
-        <div className="text-[11px] text-slate-500 font-medium">
-          Lượt học sinh - bài học cần giáo viên hỗ trợ củng cố
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-mono tabular-nums">
+            {attentionCount}
+          </span>
+          <span className="text-xs font-bold text-slate-400">
+            {remedialStudentCount !== undefined ? 'học sinh' : 'lượt'}
+          </span>
         </div>
       </div>
     </div>

@@ -227,7 +227,7 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
     },
     {
       id: 'overallAvg',
-      size: 150,
+      size: 176,
       header: () => <div className="text-center w-full">Tổng Điểm</div>,
       meta: {
         headerText: 'Tổng Điểm',
@@ -250,18 +250,18 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
         }
         const tier = getStudentTier(avg);
         return (
-          <div className="flex items-center justify-center gap-2" title={`${tier.name} — ${tier.title}`}>
+          <div className="flex items-center justify-center gap-2.5" title={`${tier.name} — ${tier.title}`}>
             <span className={`font-mono font-black text-base ${tier.text}`}>
               {format1Dec(avg)}
             </span>
-            <div className="w-7 h-7 flex items-center justify-center shrink-0 overflow-visible">
+            <div className="w-10 h-10 flex items-center justify-center shrink-0 overflow-visible">
               <img
                 src={tier.badge}
                 alt={tier.name}
-                className={`w-6 h-6 object-contain ${tier.scale || ''}`}
+                className={`w-9 h-9 object-contain ${tier.scale || ''}`}
               />
             </div>
-            <span className={`text-[10.5px] font-extrabold whitespace-nowrap ${tier.text}`}>
+            <span className={`text-[11px] font-extrabold whitespace-nowrap ${tier.text}`}>
               {tier.name}
             </span>
           </div>

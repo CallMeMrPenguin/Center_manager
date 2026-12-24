@@ -5,6 +5,7 @@ import { DataTable } from '../../../components/DataTable';
 import { CustomSelect, SelectOption } from '../../../components/CustomSelect';
 import { SegmentedControl } from '../../../components/SegmentedControl';
 import { Button, SinglePenButton } from '../../../components/button';
+import { UserAvatar } from '../../../components/avatar';
 import { AppUser } from '../types';
 
 interface UsersTabProps {
@@ -106,12 +107,27 @@ export const UsersTab: React.FC<UsersTabProps> = ({
   );
 
   const renderActionBtn = (u: AppUser, title: string) => (
-    <SinglePenButton
-      onClick={() => onEditUser(u)}
-      size={13}
-      title={title}
-    />
+    <SinglePenButton onClick={() => onEditUser(u)} size={13} title={title} />
   );
+
+  const renderUserIdentity = (u: AppUser, prefix: string) => {
+    const name = u.display_name || u.username || '?';
+    const isOnline = !!u.is_online;
+    return (
+      <div className="flex items-center gap-2.5">
+        <div className="relative">
+          <UserAvatar seed={`${prefix}-${u.username || u.id}`} name={name} size="sm" rounded="xl" />
+          <span
+            title={isOnline ? 'Đang online' : 'Ngoại tuyến'}
+            className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
+              isOnline ? 'bg-emerald-500' : 'bg-slate-300'
+            }`}
+          />
+        </div>
+        <span className="font-extrabold text-slate-900 text-sm">{name}</span>
+      </div>
+    );
+  };
 
   // Staff Table Columns
   const staffColumns = useMemo<ColumnDef<AppUser>[]>(
@@ -119,28 +135,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
       {
         accessorKey: 'display_name',
         header: 'Tên Hiển Thị',
-        cell: ({ row }) => {
-          const name = row.original.display_name || row.original.username || '?';
-          const isOnline = !!row.original.is_online;
-          return (
-            <div className="flex items-center gap-2.5">
-              <div className="relative">
-                <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300 flex items-center justify-center font-black text-xs shrink-0 shadow-2xs">
-                  {name.charAt(0).toUpperCase()}
-                </div>
-                <span
-                  title={isOnline ? 'Đang online' : 'Ngoại tuyến'}
-                  className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-[#0c0f1e] ${
-                    isOnline ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
-                  }`}
-                />
-              </div>
-              <span className="font-extrabold text-slate-900 dark:text-white text-sm">
-                {name}
-              </span>
-            </div>
-          );
-        },
+        cell: ({ row }) => renderUserIdentity(row.original, 'staff'),
       },
       {
         accessorKey: 'username',
@@ -154,6 +149,10 @@ export const UsersTab: React.FC<UsersTabProps> = ({
       {
         id: 'password',
         header: 'Mật Khẩu',
+        meta: {
+          headerText: 'Mật Khẩu',
+          exportValue: (u: AppUser) => u.plain_password || '123456',
+        },
         cell: ({ row }) => renderPasswordCell(row.original),
       },
       {
@@ -177,6 +176,11 @@ export const UsersTab: React.FC<UsersTabProps> = ({
       {
         accessorKey: 'status',
         header: 'Trạng Thái',
+        meta: {
+          headerText: 'Trạng Thái',
+          exportValue: (u: AppUser) =>
+            u.status === 'Tạm khóa' ? 'Tạm khóa' : u.is_online ? 'Online' : 'Offline',
+        },
         cell: ({ row }) => renderStatusBadge(row.original.status, row.original.is_online),
       },
       {
@@ -205,28 +209,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
       {
         accessorKey: 'display_name',
         header: 'Học Sinh',
-        cell: ({ row }) => {
-          const name = row.original.display_name || row.original.username || '?';
-          const isOnline = !!row.original.is_online;
-          return (
-            <div className="flex items-center gap-2.5">
-              <div className="relative">
-                <div className="w-8 h-8 rounded-xl bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300 flex items-center justify-center font-black text-xs shrink-0 shadow-2xs">
-                  {name.charAt(0).toUpperCase()}
-                </div>
-                <span
-                  title={isOnline ? 'Đang online' : 'Ngoại tuyến'}
-                  className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white dark:border-[#0c0f1e] ${
-                    isOnline ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
-                  }`}
-                />
-              </div>
-              <span className="font-extrabold text-slate-900 dark:text-white text-sm">
-                {name}
-              </span>
-            </div>
-          );
-        },
+        cell: ({ row }) => renderUserIdentity(row.original, 'student'),
       },
       {
         accessorKey: 'username',
@@ -240,6 +223,10 @@ export const UsersTab: React.FC<UsersTabProps> = ({
       {
         id: 'password',
         header: 'Mật Khẩu',
+        meta: {
+          headerText: 'Mật Khẩu',
+          exportValue: (u: AppUser) => u.plain_password || '123456',
+        },
         cell: ({ row }) => renderPasswordCell(row.original),
       },
       {
@@ -273,6 +260,11 @@ export const UsersTab: React.FC<UsersTabProps> = ({
       {
         accessorKey: 'status',
         header: 'Trạng Thái',
+        meta: {
+          headerText: 'Trạng Thái',
+          exportValue: (u: AppUser) =>
+            u.status === 'Tạm khóa' ? 'Tạm khóa' : u.is_online ? 'Online' : 'Offline',
+        },
         cell: ({ row }) => renderStatusBadge(row.original.status, row.original.is_online),
       },
       {

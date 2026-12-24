@@ -146,10 +146,10 @@ export const ReportsPage: React.FC = () => {
         value={activeReportTab}
         onChange={(tabId) => handleTabChange(tabId)}
         tabs={[
-          { value: 'overview', label: 'Tổng quan' },
-          { value: 'deep', label: 'Phân nhóm' },
-          { value: 'skills', label: 'Kỹ năng & Unit' },
-          { value: 'benchmark', label: 'So sánh lớp' },
+          { value: 'overview', label: 'Tổng Quan' },
+          { value: 'deep', label: 'Phân Nhóm' },
+          { value: 'skills', label: 'Kỹ Năng & Unit' },
+          { value: 'benchmark', label: 'So Sánh Lớp' },
         ]}
         size="md"
         className="w-full mb-2"

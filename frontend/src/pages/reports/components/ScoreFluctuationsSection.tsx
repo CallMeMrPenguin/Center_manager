@@ -248,6 +248,7 @@ export const ScoreFluctuationsSection: React.FC<ScoreFluctuationsSectionProps> =
       <DataTable
         tableId="reports-fluctuations-table"
         exportFilename="bien_dong_diem_so"
+        exportVisibleColumnsOnly={true}
         data={scoreFluctuations}
         columns={fluctuationColumns}
         loading={loading}

@@ -42,6 +42,7 @@ export function SegmentedControl<T extends string = string>({
 }: SegmentedControlProps<T>) {
   const autoId = useId();
   const pillLayoutId = layoutId || `seg-pill-${autoId}`;
+  const hoverLayoutId = `seg-hover-${autoId}`;
 
   const items = options || buttons || [];
   const initialVal =
@@ -51,6 +52,7 @@ export function SegmentedControl<T extends string = string>({
     (items.length > 0 ? (items[0].value ?? items[0].id) : undefined);
 
   const [internalVal, setInternalVal] = useState<T | undefined>(initialVal);
+  const [hoveredVal, setHoveredVal] = useState<T | null>(null);
   const activeVal =
     controlledValue !== undefined
       ? controlledValue
@@ -67,24 +69,26 @@ export function SegmentedControl<T extends string = string>({
   };
 
   const sizeConfig = {
-    xs: { track: 'p-0.5 rounded-xl', btn: 'h-7 px-2.5 text-[11px] rounded-[10px]' },
-    sm: { track: 'p-1 rounded-xl', btn: 'h-7 px-3 text-xs rounded-lg' },
-    md: { track: 'p-1 rounded-xl', btn: 'h-8 px-3.5 text-xs rounded-lg' },
-    lg: { track: 'p-1 rounded-2xl', btn: 'h-9 px-4 text-sm rounded-xl' },
+    xs: { track: 'p-1 rounded-xl', btn: 'h-7 px-2.5 text-[11.5px] rounded-lg', pillRadius: 'rounded-lg' },
+    sm: { track: 'p-1 rounded-xl', btn: 'h-8 px-3.5 text-xs rounded-lg', pillRadius: 'rounded-lg' },
+    md: { track: 'p-1 rounded-xl', btn: 'h-8.5 px-4 text-xs rounded-lg', pillRadius: 'rounded-lg' },
+    lg: { track: 'p-1 rounded-2xl', btn: 'h-9.5 px-4.5 text-sm rounded-xl', pillRadius: 'rounded-xl' },
   }[size];
 
   const isFluid = fit === 'fluid' || fullWidth;
 
   return (
     <div
+      onMouseLeave={() => setHoveredVal(null)}
       className={`relative ${
         isFluid ? 'flex w-full' : 'inline-flex'
-      } items-center gap-0.5 bg-slate-100 border-0 select-none ${sizeConfig.track} ${className}`}
+      } items-center gap-0.5 bg-white border-0 shadow-[0_2px_10px_rgba(15,23,42,0.10),0_1px_3px_rgba(15,23,42,0.06)] select-none ${sizeConfig.track} ${className}`}
       role="group"
     >
       {items.map((opt, idx) => {
         const itemVal = (opt.value ?? opt.id ?? String(idx)) as T;
         const isActive = activeVal === itemVal;
+        const isHovered = hoveredVal === itemVal && !opt.disabled;
         const disabled = opt.disabled;
 
         const renderIcon = () => {
@@ -105,23 +109,36 @@ export function SegmentedControl<T extends string = string>({
             type="button"
             disabled={disabled}
             aria-pressed={isActive}
+            onMouseEnter={() => !disabled && setHoveredVal(itemVal)}
+            onFocus={() => !disabled && setHoveredVal(itemVal)}
             onClick={() => handleButtonClick(itemVal, disabled)}
-            className={`relative flex items-center justify-center font-bold transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed border-0 whitespace-nowrap ${
+            className={`relative flex items-center justify-center transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed border-0 whitespace-nowrap bg-transparent ${
               sizeConfig.btn
             } ${isFluid ? 'flex-1 min-w-0' : 'shrink-0'} ${
               isActive
-                ? 'text-white font-extrabold'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/60 bg-transparent'
+                ? 'text-white font-black'
+                : isHovered
+                ? 'text-blue-700 font-extrabold'
+                : 'text-slate-700 font-bold'
             }`}
           >
-            {/* Anchored directly inside the active button via inset-0 so misalignment is impossible */}
+            {/* Range Date Picker sliding hover pill */}
+            {isHovered && !isActive && (
+              <motion.span
+                layoutId={hoverLayoutId}
+                transition={{ type: 'spring', stiffness: 500, damping: 35 }}
+                className={`absolute inset-0 pointer-events-none bg-slate-200/90 shadow-[0_2px_8px_rgba(15,23,42,0.12)] ${sizeConfig.pillRadius}`}
+              />
+            )}
+
+            {/* High-contrast solid active pill */}
             {isActive && (
               <motion.span
                 layoutId={pillLayoutId}
-                transition={{ type: 'spring', stiffness: 520, damping: 38, mass: 0.7 }}
-                className={`absolute inset-0 pointer-events-none shadow-[0_2px_6px_rgba(37,99,235,0.25)] ${
-                  sizeConfig.btn.split(' ').find((c) => c.startsWith('rounded')) || 'rounded-lg'
-                } ${activeColor || 'bg-[#2563eb]'}`}
+                transition={{ type: 'spring', stiffness: 520, damping: 36, mass: 0.7 }}
+                className={`absolute inset-0 pointer-events-none shadow-[0_3px_10px_rgba(37,99,235,0.38)] ${
+                  sizeConfig.pillRadius
+                } ${activeColor || 'bg-blue-600'}`}
               />
             )}
 
@@ -132,8 +149,8 @@ export function SegmentedControl<T extends string = string>({
                 <span
                   className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono font-black ${
                     isActive
-                      ? 'bg-white/20 text-white'
-                      : 'bg-slate-200/80 text-slate-600'
+                      ? 'bg-white/25 text-white'
+                      : 'bg-slate-100 text-slate-700'
                   }`}
                 >
                   {opt.badge}

@@ -5,6 +5,7 @@ import { StudentProfileSummary } from '../types';
 import { getStudentTier, StudentTier } from '../../reports/types';
 import { isStudentUser } from '../../../utils/authUtils';
 import { format1Dec } from '../../../utils';
+import { UserAvatar } from '../../../components/avatar';
 
 interface StudentProfileHeaderProps {
   students: any[];
@@ -130,9 +131,12 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-12 h-12 rounded-xl bg-blue-600 text-white font-black text-lg flex items-center justify-center shrink-0">
-                {summary.full_name?.slice(0, 2)?.toUpperCase() || 'HS'}
-              </div>
+              <UserAvatar
+                seed={`student-${summary.student_id || summary.full_name}`}
+                name={summary.full_name}
+                size="xl"
+                rounded="xl"
+              />
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-baseline gap-2">
@@ -169,17 +173,17 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
 
             <div className="flex items-center gap-3 shrink-0">
               {scoreNum > 0 ? (
-                <div className={`flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl ${tier.bg}`}>
-                  <div className="w-9 h-9 flex items-center justify-center shrink-0 overflow-visible">
+                <div className={`flex items-center gap-3 pl-2.5 pr-3.5 py-1.5 rounded-xl ${tier.bg}`}>
+                  <div className="w-12 h-12 flex items-center justify-center shrink-0 overflow-visible">
                     <img
                       src={tier.badge}
                       alt={tier.name}
-                      className={`w-8 h-8 object-contain ${tier.scale || ''}`}
+                      className={`w-12 h-12 object-contain ${tier.scale || ''}`}
                     />
                   </div>
                   <div className="leading-tight">
-                    <span className={`text-xs font-black block ${tier.text}`}>{tier.name}</span>
-                    <span className="text-[10px] font-bold text-slate-600 block">{tier.title}</span>
+                    <span className={`text-sm font-black block ${tier.text}`}>{tier.name}</span>
+                    <span className="text-[11px] font-bold text-slate-600 block">{tier.title}</span>
                   </div>
                 </div>
               ) : (

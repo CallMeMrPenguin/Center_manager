@@ -89,12 +89,14 @@ export const GroupCardItem: React.FC<GroupCardItemProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <img
-                    src={tier.badge}
-                    alt={tier.name}
-                    className={`w-5 h-5 object-contain shrink-0 ${tier.scale || ''}`}
-                  />
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="w-8 h-8 flex items-center justify-center shrink-0 overflow-visible">
+                    <img
+                      src={tier.badge}
+                      alt={tier.name}
+                      className={`w-8 h-8 object-contain shrink-0 ${tier.scale || ''}`}
+                    />
+                  </div>
                   <span className={`text-xs font-mono font-black px-2 py-0.5 rounded-lg ${tier.bg} ${tier.text}`}>
                     {format1Dec(score)}
                   </span>

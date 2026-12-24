@@ -158,6 +158,7 @@ export const ResultHistoryTable: React.FC<ResultHistoryTableProps> = ({ records,
 
       <DataTable<StudentResultRecord>
         tableId="student-results-history-table"
+        exportVisibleColumnsOnly={true}
         data={records}
         columns={columns}
         loading={loading}

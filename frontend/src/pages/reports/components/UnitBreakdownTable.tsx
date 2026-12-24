@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '../../../components/DataTable';
-import { trunc1Dec } from '../../../utils';
+import { SegmentedControl } from '../../../components/SegmentedControl';
+import { format1Dec } from '../../../utils';
 import { getMasteryRateStyle, useMasteryRateColors } from './heatmapUtils';
 
 export interface UnitBreakdownItem {
@@ -25,24 +26,48 @@ interface UnitBreakdownTableProps {
 
 export const UnitBreakdownTable: React.FC<UnitBreakdownTableProps> = ({ data }) => {
   const masteryColorConfig = useMasteryRateColors();
+  const [skillFilter, setSkillFilter] = useState<'all' | 'vocab' | 'grammar'>('all');
+
+  const filteredData = useMemo(() => {
+    if (skillFilter === 'all') return data;
+    return data.filter((d) => d.skill === skillFilter);
+  }, [data, skillFilter]);
 
   const columns = useMemo<ColumnDef<UnitBreakdownItem>[]>(
     () => [
       {
+        id: 'stt',
+        size: 52,
+        header: () => <div className="text-center w-full">STT</div>,
+        meta: { headerText: 'STT', exportValue: (_: any, idx: number) => idx + 1 },
+        cell: ({ row }) => (
+          <div className="text-center font-mono font-bold text-slate-400 text-xs">{row.index + 1}</div>
+        ),
+        enableSorting: false,
+        enableGlobalFilter: false,
+      },
+      {
         accessorKey: 'unit_key',
-        header: 'Đề',
+        header: 'Unit & Chủ Đề',
+        meta: {
+          headerText: 'Unit & Chủ Đề',
+          exportValue: (r: UnitBreakdownItem) => {
+            const sub = r.unit_name || (r.skill === 'grammar' ? r.grammar_topic : '');
+            return sub && !r.unit_key.includes(sub) ? `${r.unit_key} - ${sub}` : r.unit_key;
+          },
+        },
         cell: ({ row }) => {
           const isGrammar = row.original.skill === 'grammar';
-          const colorClass = isGrammar ? 'text-purple-600 dark:text-purple-400' : 'text-blue-600 dark:text-blue-400';
-          const unitDisplayName = row.original.unit_name || (isGrammar && row.original.grammar_topic ? row.original.grammar_topic : '');
+          const colorClass = isGrammar ? 'text-purple-700' : 'text-blue-700';
+          const subTitle = row.original.unit_name || (isGrammar && row.original.grammar_topic ? row.original.grammar_topic : '');
           return (
             <div className="flex flex-col py-0.5">
-              <span className="font-extrabold text-slate-900 dark:text-white text-sm sm:text-base">
+              <span className="font-extrabold text-slate-900 text-sm">
                 {row.original.unit_key}
               </span>
-              {unitDisplayName && (
-                <span className={`text-xs font-bold ${colorClass}`}>
-                  {unitDisplayName}
+              {subTitle && !row.original.unit_key.includes(subTitle) && (
+                <span className={`text-xs font-semibold ${colorClass}`}>
+                  {subTitle}
                 </span>
               )}
             </div>
@@ -51,60 +76,81 @@ export const UnitBreakdownTable: React.FC<UnitBreakdownTableProps> = ({ data }) 
       },
       {
         accessorKey: 'skill',
+        size: 130,
         header: 'Kỹ Năng',
+        meta: {
+          headerText: 'Kỹ Năng',
+          exportValue: (r: UnitBreakdownItem) =>
+            r.skill === 'grammar' ? 'Ngữ Pháp' : r.skill === 'vocab' ? 'Từ Vựng' : 'Tổng Hợp',
+        },
         cell: ({ row }) => {
           const isGrammar = row.original.skill === 'grammar';
           const isVocab = row.original.skill === 'vocab';
-          const label = isGrammar && row.original.grammar_topic
-            ? row.original.grammar_topic
-            : isVocab
-            ? 'Từ vựng'
-            : isGrammar
-            ? 'Ngữ pháp'
-            : 'Tổng hợp';
-          const colorClass = isGrammar ? 'text-purple-600 dark:text-purple-400' : 'text-blue-600 dark:text-blue-400';
           return (
-            <span className={`text-xs font-extrabold ${colorClass}`}>
-              {label}
+            <span
+              className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-black ${
+                isGrammar
+                  ? 'bg-purple-50 text-purple-700'
+                  : isVocab
+                  ? 'bg-blue-50 text-blue-700'
+                  : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              {isGrammar ? 'Ngữ Pháp' : isVocab ? 'Từ Vựng' : 'Tổng Hợp'}
             </span>
           );
         },
       },
       {
         accessorKey: 'avg_score',
-        header: 'Điểm Trung Bình',
+        size: 110,
+        header: () => <div className="text-center w-full">Điểm TB</div>,
+        meta: {
+          headerText: 'Điểm TB',
+          exportValue: (r: UnitBreakdownItem) => format1Dec(r.avg_score),
+        },
         cell: ({ getValue }) => {
           const score = getValue<number>();
-          const colorClass =
+          const badgeCls =
             score >= 8.0
-              ? 'text-emerald-700 dark:text-emerald-400 font-black'
+              ? 'bg-emerald-50 text-emerald-700'
               : score >= 6.5
-              ? 'text-blue-700 dark:text-blue-400 font-extrabold'
+              ? 'bg-blue-50 text-blue-700'
               : score >= 5.0
-              ? 'text-amber-700 dark:text-amber-400 font-extrabold'
-              : 'text-rose-700 dark:text-rose-400 font-black';
+              ? 'bg-amber-50 text-amber-700'
+              : 'bg-rose-50 text-rose-700';
           return (
-            <div className="text-left font-mono">
-              <span className={`text-base font-black ${colorClass}`}>{trunc1Dec(score)}</span>
-              <span className="text-xs text-slate-500 dark:text-slate-400 ml-1 font-bold">/ 10</span>
+            <div className="text-center">
+              <span className={`inline-flex px-2.5 py-0.5 rounded-lg font-mono font-black text-sm ${badgeCls}`}>
+                {format1Dec(score)}
+              </span>
             </div>
           );
         },
       },
       {
         accessorKey: 'student_count',
-        header: 'Số Học Sinh',
+        size: 95,
+        header: () => <div className="text-center w-full">Số HS</div>,
+        meta: {
+          headerText: 'Số HS',
+          exportValue: (r: UnitBreakdownItem) => r.student_count,
+        },
         cell: ({ getValue }) => (
-          <span className="text-sm text-slate-900 dark:text-slate-200 font-extrabold">
-            {getValue<number>()} học sinh
-          </span>
+          <div className="text-center text-sm text-slate-800 font-mono font-extrabold">
+            {getValue<number>()}
+          </div>
         ),
       },
       {
         accessorKey: 'mastery_pct',
         header: 'Tỷ Lệ Nắm Vững',
-        size: 160,
-        minSize: 140,
+        size: 165,
+        minSize: 145,
+        meta: {
+          headerText: 'Tỷ Lệ Nắm Vững',
+          exportValue: (r: UnitBreakdownItem) => `${r.mastery_pct}% (${r.mastered_count}/${r.student_count} HS)`,
+        },
         cell: ({ row }) => {
           const pct = row.original.mastery_pct;
           const mastered = row.original.mastered_count;
@@ -113,13 +159,13 @@ export const UnitBreakdownTable: React.FC<UnitBreakdownTableProps> = ({ data }) 
 
           return (
             <div className="min-w-[130px] max-w-[160px] space-y-1.5 py-0.5">
-              <div className="flex items-center justify-between gap-2 text-sm">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <span className={`font-black font-mono shrink-0 ${rateStyle.textColor}`}>{pct}%</span>
-                <span className="text-xs text-slate-600 dark:text-slate-400 font-mono shrink-0 font-bold">
+                <span className="text-[11px] text-slate-500 font-mono shrink-0 font-bold">
                   {mastered}/{total} HS
                 </span>
               </div>
-              <div className="w-full bg-slate-200 dark:bg-[#1e2744] h-2 rounded-full overflow-hidden">
+              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${rateStyle.barColor}`}
                   style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
@@ -131,26 +177,38 @@ export const UnitBreakdownTable: React.FC<UnitBreakdownTableProps> = ({ data }) 
       },
       {
         accessorKey: 'weak_count',
-        header: 'Cần Phụ Đạo',
+        size: 115,
+        header: () => <div className="text-center w-full">Cần Phụ Đạo</div>,
+        meta: {
+          headerText: 'Cần Phụ Đạo',
+          exportValue: (r: UnitBreakdownItem) => `${r.weak_count} HS`,
+        },
         cell: ({ getValue }) => {
           const count = getValue<number>();
-          if (count === 0) {
-            return <span className="text-sm text-emerald-700 dark:text-emerald-400 font-extrabold font-mono">0 học sinh</span>;
-          }
           return (
-            <span className="text-sm font-extrabold text-amber-700 dark:text-amber-400 bg-amber-500/15 px-2.5 py-0.5 rounded-md font-mono">
-              {count} học sinh
-            </span>
+            <div className="text-center">
+              <span
+                className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-mono font-extrabold ${
+                  count === 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                }`}
+              >
+                {count} HS
+              </span>
+            </div>
           );
         },
       },
       {
         accessorKey: 'recommendation',
-        header: 'Định Hướng Sư Phạm',
-        size: 340,
-        minSize: 260,
+        header: 'Định Hướng',
+        size: 300,
+        minSize: 220,
+        meta: {
+          headerText: 'Định Hướng',
+          exportValue: (r: UnitBreakdownItem) => r.recommendation || '',
+        },
         cell: ({ getValue }) => (
-          <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium leading-relaxed block py-1">
+          <span className="text-xs text-slate-700 font-medium leading-relaxed block py-1">
             {getValue<string>()}
           </span>
         ),
@@ -160,23 +218,32 @@ export const UnitBreakdownTable: React.FC<UnitBreakdownTableProps> = ({ data }) 
   );
 
   return (
-    <div className="bg-white dark:bg-[#0c0f1d] rounded-2xl p-5 space-y-4 select-none shadow-sm dark:shadow-lg animate-cascade-3">
-      <div>
-        <h3 className="text-base font-black text-slate-900 dark:text-white">
-          Thống Kê Chi Tiết Từng Unit & Chủ Đề
+    <div className="bg-white border-0 rounded-2xl p-5 space-y-4 select-none shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] animate-cascade-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-100">
+        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+          Thống Kê Từng Unit & Chủ Đề
         </h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Tổng hợp điểm số và tỷ lệ nắm vững để giáo viên đánh giá mức độ tiếp thu của cả lớp.
-        </p>
+
+        <SegmentedControl<'all' | 'vocab' | 'grammar'>
+          value={skillFilter}
+          onChange={setSkillFilter}
+          options={[
+            { value: 'all', label: 'Tất Cả' },
+            { value: 'vocab', label: 'Từ Vựng' },
+            { value: 'grammar', label: 'Ngữ Pháp' },
+          ]}
+          size="sm"
+        />
       </div>
 
       <DataTable<UnitBreakdownItem>
         tableId="unit-breakdown-table"
-        data={data}
+        exportVisibleColumnsOnly={true}
+        data={filteredData}
         columns={columns}
         pageSize={20}
         searchPlaceholder="Tìm theo bài học, kỹ năng..."
-        emptyMessage={data.length === 0 ? "Vui lòng chọn lớp học để xem thống kê chi tiết bài học." : "Chưa có dữ liệu bài học nào."}
+        emptyMessage="Chưa có dữ liệu bài học nào."
         exportFilename="thong_ke_ky_nang_unit"
         borderless={true}
         initialSorting={[{ id: 'avg_score', desc: false }]}

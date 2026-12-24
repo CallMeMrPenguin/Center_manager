@@ -263,6 +263,7 @@ export const StudentGradeHistoryTable: React.FC<StudentGradeHistoryTableProps> =
       </div>
       <DataTable
         tableId="reports-history-table"
+        exportVisibleColumnsOnly={true}
         data={sessionRecords}
         columns={historyColumns}
         loading={loading}

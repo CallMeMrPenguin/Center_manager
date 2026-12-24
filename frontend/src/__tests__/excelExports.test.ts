@@ -9,8 +9,11 @@ import {
   applySemanticTextStyle,
   applyTrendCellStyle,
   autoFitColumns,
+  computeAutoRowHeight,
   configureMinimalSheet,
+  EXCEL_COLORS,
 } from '../utils/excelTheme';
+import { getUserAvatarDataUri } from '../components/avatar';
 
 describe('Modern ExcelJS theme & workbook generation', () => {
   beforeEach(() => {
@@ -81,5 +84,40 @@ describe('Modern ExcelJS theme & workbook generation', () => {
     expect(nextRow).toBe(7);
     const buf = await wb.xlsx.writeBuffer();
     expect(buf.byteLength).toBeGreaterThan(1000);
+  });
+
+  it('auto-sizes STT >= 10, computes dynamic multi-line row height, and colors statuses accurately', async () => {
+    const wb = await createExcelWorkbook();
+    const ws = wb.addWorksheet('Students');
+    const headers = ['STT', 'Học Sinh', 'Giới Tính', 'Trạng Thái', 'Chuyên Đề Yếu'];
+    const multiLine = '• Unit 1 (2.0đ)\n• Unit 2 (3.5đ)\n• Unit 3 (4.0đ)\n• Unit 4 (4.2đ)';
+    const rows = [[1, 'Nguyễn Minh An', 'Nữ', 'Đang học', multiLine]];
+
+    const widths = autoFitColumns(ws, headers, rows);
+    expect(widths[0]).toBeGreaterThanOrEqual(10);
+    const dynamicHeight = computeAutoRowHeight(rows[0], widths);
+    expect(dynamicHeight).toBeGreaterThanOrEqual(65);
+
+    const row = ws.getRow(2);
+    row.getCell(3).value = 'Nữ';
+    applySemanticTextStyle(row.getCell(3), 'Nữ');
+    expect((row.getCell(3).font as any)?.color?.argb).toBe(EXCEL_COLORS.pinkText);
+
+    row.getCell(4).value = 'Đang học';
+    applySemanticTextStyle(row.getCell(4), 'Đang học');
+    expect((row.getCell(4).font as any)?.color?.argb).toBe(EXCEL_COLORS.emeraldText);
+
+    row.getCell(5).value = 'Cần Phụ Đạo Gấp';
+    applySemanticTextStyle(row.getCell(5), 'Cần Phụ Đạo Gấp');
+    expect((row.getCell(5).font as any)?.color?.argb).toBe(EXCEL_COLORS.roseText);
+  });
+
+  it('generates deterministic offline SVG data URI avatars', () => {
+    const a1 = getUserAvatarDataUri('student-101');
+    const a2 = getUserAvatarDataUri('student-101');
+    const b1 = getUserAvatarDataUri('student-102');
+    expect(a1.startsWith('data:image/svg+xml;utf8,')).toBe(true);
+    expect(a1).toBe(a2);
+    expect(a1).not.toBe(b1);
   });
 });

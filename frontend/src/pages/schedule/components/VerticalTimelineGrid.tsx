@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { ZoomIn, ZoomOut } from 'lucide-react';
 import { ClassSession } from '../types';
 import { useTheme } from '../../../context/ThemeContext';
-import { getVietnamHoliday } from '../../../utils/vietnamHolidays';
+import { getVietnamHoliday, subscribeHolidays } from '../../../utils/vietnamHolidays';
 import { computeDynamicHourRange } from './timelineHelpers';
 import {
   DayColumnData,
@@ -39,6 +39,8 @@ export const VerticalTimelineGrid: React.FC<VerticalTimelineGridProps> = ({
   hideToolbar = false,
 }) => {
   const { isDark } = useTheme();
+  const [, setHolidayTick] = useState(0);
+  useEffect(() => subscribeHolidays(() => setHolidayTick((t) => t + 1)), []);
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   // Default hour row height: 55px on mobile, 70px on desktop
   const [internalHourHeight, setInternalHourHeight] = useState<number>(() => (isMobile ? 55 : 70));

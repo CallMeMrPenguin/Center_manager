@@ -91,7 +91,7 @@ export const ChartControls: React.FC<ChartControlsProps> = ({
                   value={granularity}
                   onChange={setGranularity}
                   options={[
-                    { value: 'auto', label: 'Tự động' },
+                    { value: 'auto', label: 'Tự Động' },
                     { value: 'session', label: 'Buổi' },
                     { value: 'week', label: 'Tuần' },
                     { value: 'month', label: 'Tháng' },

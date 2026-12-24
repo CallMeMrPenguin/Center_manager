@@ -6,13 +6,14 @@ import { showToast } from './Toast';
 import { AuthUser } from '../utils/authUtils';
 import { Dock, DockItem, DockIcon, DockLabel } from './ui/dock';
 import { ChangePasswordModal } from './ChangePasswordModal';
+import { UserAvatar } from './avatar';
 
 export const SECTIONS = [
   { id: 'none', label: '' },
-  { id: 'main', label: 'Vận hành' },
-  { id: 'assessments', label: 'Học vụ & Đề thi' },
-  { id: 'resources', label: 'Tài nguyên' },
-  { id: 'settings', label: 'Thiết lập' },
+  { id: 'main', label: 'Vận Hành' },
+  { id: 'assessments', label: 'Học Vụ & Đề Thi' },
+  { id: 'resources', label: 'Tài Nguyên' },
+  { id: 'settings', label: 'Thiết Lập' },
 ] as const;
 
 interface SidebarProps {
@@ -214,7 +215,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       >
                         <div className="flex items-center min-w-0">
                           <Wrench size={16} className={isAnyToolActive ? 'text-blue-600' : 'text-slate-500'} />
-                          <span className="text-xs ml-2.5 truncate">Công cụ</span>
+                          <span className="text-xs ml-2.5 truncate">Công Cụ</span>
                           <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-500">
                             {toolItems.length}
                           </span>
@@ -355,9 +356,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           } flex items-center rounded-xl hover:bg-slate-100 text-slate-700 hover:text-slate-900 transition cursor-pointer border-0`}
           title={currentUser ? `${currentUser.name} (${currentUser.role})` : 'Tài khoản người dùng'}
         >
-          <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 border-0 flex items-center justify-center font-black text-xs shrink-0">
-            {currentUser?.name ? currentUser.name.slice(0, 2).toUpperCase() : 'CM'}
-          </div>
+          <UserAvatar
+            seed={currentUser?.username || currentUser?.name || 'center-admin'}
+            name={currentUser?.name || 'User'}
+            size="xs"
+            rounded="lg"
+          />
           {isSidebarExpanded && (
             <div className="flex flex-col text-left overflow-hidden min-w-0">
               <span className="text-xs font-black text-slate-900 truncate leading-tight">

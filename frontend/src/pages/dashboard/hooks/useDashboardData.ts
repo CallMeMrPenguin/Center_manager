@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../../../api';
 import { getLocalDateStr, trunc1Dec, format1Dec } from '../../../utils';
 import { showToast } from '../../../components/Toast';
@@ -46,9 +46,11 @@ function resolveRankingScore(r: any): number | null {
   return w > 0 ? trunc1Dec(sum / w) : null;
 }
 
-export function useDashboardData() {
+export function useDashboardData(isActive = true) {
   const todayStr = getLocalDateStr();
   const [loading, setLoading] = useState(true);
+  const reqIdRef = useRef(0);
+  const hasLoadedOnceRef = useRef(false);
   const [stats, setStats] = useState<DashboardStats>({
     totalStudents: 0,
     activeStudents: 0,
@@ -70,6 +72,7 @@ export function useDashboardData() {
   const [studentAlerts, setStudentAlerts] = useState<StudentAlertItem[]>([]);
 
   const loadDashboardData = useCallback(async (silent = false) => {
+    const reqId = ++reqIdRef.current;
     if (!silent) setLoading(true);
     try {
       const weekDates = getCurrentWeekDates(todayStr);
@@ -84,6 +87,7 @@ export function useDashboardData() {
           api.getAssignments().catch(() => []),
           ...uniqueMonths.map((m) => api.getClassSessions(0, m).catch(() => [])),
         ]);
+      if (reqId !== reqIdRef.current) return;
 
       const students = Array.isArray(studentsRes) ? studentsRes : [];
       const teachers = Array.isArray(teachersRes) ? teachersRes : [];
@@ -301,10 +305,13 @@ export function useDashboardData() {
       setRecentTrend(trendPts);
       setActiveClasses(activeList);
       setStudentAlerts(alerts.slice(0, 6));
+      hasLoadedOnceRef.current = students.length > 0 || classes.length > 0 || teachers.length > 0;
     } catch (err: any) {
       if (!silent) showToast('Lỗi khi tải dữ liệu bảng điều khiển: ' + err.message, 'error');
     } finally {
-      if (!silent) setLoading(false);
+      if (reqId === reqIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [todayStr]);
 
@@ -314,6 +321,13 @@ export function useDashboardData() {
     window.addEventListener('data-changed', onChanged);
     return () => window.removeEventListener('data-changed', onChanged);
   }, [loadDashboardData]);
+
+  // Recover cleanly if the tab becomes active after an earlier transient failure or empty boot
+  useEffect(() => {
+    if (isActive && !hasLoadedOnceRef.current) {
+      loadDashboardData(true);
+    }
+  }, [isActive, loadDashboardData]);
 
   return {
     todayStr,

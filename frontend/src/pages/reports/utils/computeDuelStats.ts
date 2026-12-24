@@ -43,6 +43,7 @@ export function computeDuelStats({
         avgCheck1: 0,
         avgCheck2: 0,
         avgHomework: 0,
+        avgMockTest: 0,
         improvingPct: 0,
         classSd: 0,
         tierDistribution: TIERS_CONFIG.slice().reverse().map(t => ({ ...t, count: 0, pct: 0 })),
@@ -62,6 +63,9 @@ export function computeDuelStats({
 
     const hwScores = cStudents.map(s => Number(s.avg_homework || 0)).filter(v => v > 0);
     const avgHw = hwScores.length > 0 ? trunc1Dec(hwScores.reduce((a, b) => a + b, 0) / hwScores.length) : 0;
+
+    const mtScores = cStudents.map(s => Number(s.avg_mock_test ?? s.mock_test ?? 0)).filter(v => v > 0);
+    const avgMt = mtScores.length > 0 ? trunc1Dec(mtScores.reduce((a, b) => a + b, 0) / mtScores.length) : 0;
 
     const cSessionRecords = sessionRecords.filter(r => String(r.class_id) === String(cObj.id));
     const rawClassSd = classAnalyticsMap[String(cObj.id)]?.std_dev !== undefined
@@ -113,6 +117,7 @@ export function computeDuelStats({
       avgCheck1: avgC1,
       avgCheck2: avgC2,
       avgHomework: avgHw,
+      avgMockTest: avgMt,
       improvingPct,
       classSd,
       tierDistribution,
@@ -134,5 +139,6 @@ export function computeDuelStats({
     c1Diff: trunc1Dec(statsA.avgCheck1 - statsB.avgCheck1),
     c2Diff: trunc1Dec(statsA.avgCheck2 - statsB.avgCheck2),
     hwDiff: trunc1Dec(statsA.avgHomework - statsB.avgHomework),
+    mtDiff: trunc1Dec(statsA.avgMockTest - statsB.avgMockTest),
   };
 }

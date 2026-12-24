@@ -1,5 +1,6 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { api } from '../../../api';
+import { dataCache } from '../../../utils/dataCache';
 import { useConfirm } from '../../../components/ConfirmDialog';
 import { showToast } from '../../../components/Toast';
 import { DocumentItem, FolderItem, DocumentAttachment } from '../types';
@@ -7,11 +8,16 @@ import { buildFolderTree, getFolderSelectOptions, getBreadcrumbsPath } from '../
 import { useDocumentTrash } from './useDocumentTrash';
 import { useDocumentBatchOps } from './useDocumentBatchOps';
 
-export function useDocumentManager() {
+export function useDocumentManager(isActive = true) {
   const confirm = useConfirm();
-  const [documents, setDocuments] = useState<DocumentItem[]>([]);
-  const [folders, setFolders] = useState<FolderItem[]>([]);
+  const cachedFolders = dataCache.get<{ success?: boolean; folders?: FolderItem[] }>('/api/document_folders')?.data?.folders;
+  const cachedRootDocs = dataCache.get<{ success?: boolean; documents?: DocumentItem[] }>('/api/documents?folder_id=')?.data?.documents;
+
+  const [documents, setDocuments] = useState<DocumentItem[]>(() => cachedRootDocs || []);
+  const [folders, setFolders] = useState<FolderItem[]>(() => cachedFolders || []);
   const [loading, setLoading] = useState(false);
+  const reqIdRef = useRef(0);
+  const hasFetchedRef = useRef(Boolean(cachedRootDocs || cachedFolders));
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFolderId, setSelectedFolderId] = useState<string>('null');
@@ -42,30 +48,39 @@ export function useDocumentManager() {
 
   const trash = useDocumentTrash();
 
-  const fetchFolders = async () => {
+  const fetchFolders = useCallback(async () => {
     try {
       const res = await api.getDocumentFolders();
       if (res.success) setFolders(res.folders);
     } catch (err: any) {
       console.error(err);
     }
-  };
+  }, []);
 
-  const fetchDocuments = async () => {
-    setLoading(true);
+  const fetchDocuments = useCallback(async (silent = false) => {
+    const reqId = ++reqIdRef.current;
+    if (!silent) setLoading(true);
     try {
       const res = await api.getDocuments({
         folder_id: selectedFolderId === 'null' ? '' : selectedFolderId,
         tag: selectedTag || undefined,
         search: searchQuery || undefined,
       });
-      if (res.success) setDocuments(res.documents);
+      if (reqId !== reqIdRef.current) return;
+      if (res.success) {
+        setDocuments(res.documents);
+        hasFetchedRef.current = true;
+      }
     } catch (err: any) {
-      showToast('Không thể tải danh sách tài liệu: ' + (err.message || err), 'error');
+      if (!silent) {
+        showToast('Không thể tải danh sách tài liệu: ' + (err.message || err), 'error');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === reqIdRef.current) {
+        setLoading(false);
+      }
     }
-  };
+  }, [selectedFolderId, selectedTag, searchQuery]);
 
   const batch = useDocumentBatchOps(selectedDocIds, setSelectedDocIds, setLoading, fetchDocuments);
 
@@ -73,11 +88,21 @@ export function useDocumentManager() {
     if (isTrash) {
       trash.fetchTrash(setDocuments, setLoading);
     } else {
+      const hasWarmCache =
+        selectedFolderId === 'null' && !selectedTag && !searchQuery && Boolean(cachedRootDocs);
       fetchFolders();
-      fetchDocuments();
+      fetchDocuments(hasWarmCache);
     }
     setSelectedDocIds([]);
-  }, [selectedFolderId, selectedTag, searchQuery]);
+  }, [selectedFolderId, selectedTag, searchQuery, isTrash]);
+
+  // Recover if user re-enters the tab after a failed initial load
+  useEffect(() => {
+    if (isActive && !isTrash && !hasFetchedRef.current) {
+      fetchFolders();
+      fetchDocuments(true);
+    }
+  }, [isActive, isTrash, fetchFolders, fetchDocuments]);
 
   const folderTree = useMemo(() => buildFolderTree(folders), [folders]);
   const folderSelectOptions = useMemo(() => getFolderSelectOptions(folderTree), [folderTree]);

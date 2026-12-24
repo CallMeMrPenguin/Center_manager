@@ -100,19 +100,19 @@ export const VerticalTimelineSessionCard: React.FC<VerticalTimelineSessionCardPr
         className={`absolute z-10 rounded-xl border border-l-[4px] px-2.5 py-2 flex flex-col justify-between cursor-pointer transition-all duration-150 hover:shadow-md hover:z-20 active:z-20 select-none group overflow-hidden ${
           isLive ? 'ring-2 ring-amber-500/80' : ''
         }`}
-        title={`${session.class_name || 'Lớp học'} — ${session.start_time}-${endTime} (${duration}p), ${teacherName || 'Chưa phân công GV'}, ${ssDisplay}`}
+        title={`${session.class_name || 'Lớp học'} — ${session.start_time} – ${endTime}, ${teacherName || 'Chưa phân công GV'}, ${ssDisplay}`}
       >
-        {/* TOP BLOCK: Title + Status + Time strip */}
+        {/* TOP BLOCK: Title + Status + Full Time Range */}
         <div className="space-y-1 min-w-0">
-          <div className="flex items-center justify-between gap-1.5 min-w-0">
+          <div className="flex items-start justify-between gap-1.5 min-w-0">
             <h4
-              className="text-[12px] font-black truncate tracking-tight leading-tight"
+              className="text-[12.5px] font-black tracking-tight leading-snug line-clamp-2 min-w-0"
               style={{ color: vs.titleColor }}
             >
               {session.class_name || 'Lớp học'}
             </h4>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1 shrink-0 pt-0.5">
               {isLive && <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />}
               <span
                 style={{ backgroundColor: vs.badgeBg, color: vs.badgeColor }}
@@ -123,30 +123,25 @@ export const VerticalTimelineSessionCard: React.FC<VerticalTimelineSessionCardPr
             </div>
           </div>
 
-          {/* Structured time + duration line */}
-          <div className="flex items-center justify-between gap-1.5 text-[10px] font-mono font-bold" style={{ color: vs.color }}>
-            <span className="truncate">
-              {session.start_time} – {endTime}
-            </span>
-            <span
-              className="px-1.5 py-0.2 rounded text-[9px] font-extrabold shrink-0"
-              style={{ backgroundColor: `${hexColor}18`, color: vs.titleColor }}
-            >
-              {duration}p
-            </span>
+          {/* Full untruncated time range (no minute duration pill) */}
+          <div
+            className="text-[11px] font-mono font-extrabold whitespace-nowrap tracking-tight"
+            style={{ color: vs.color }}
+          >
+            {session.start_time} – {endTime}
           </div>
 
-          {/* Middle Info Block (Teacher, Assistant, Room, Notes) */}
+          {/* Middle Info Block (Teacher, Room, Assistant, Notes) */}
           {!isCompact && (
-            <div className="pt-0.5 space-y-0.5 min-w-0">
-              <div className="flex items-center justify-between gap-1.5 text-[10.5px] font-semibold" style={{ color: vs.color }}>
+            <div className="pt-0.5 space-y-1 min-w-0">
+              <div className="flex items-center justify-between gap-1.5 text-[11px] font-semibold" style={{ color: vs.color }}>
                 <span className="truncate">
                   {teacherName ? `GV: ${teacherName}` : 'Chưa phân công GV'}
                 </span>
                 {session.room && (
                   <span
-                    className="text-[9.5px] font-bold px-1.5 py-0.2 rounded shrink-0 truncate max-w-[44%]"
-                    style={{ backgroundColor: 'rgba(255,255,255,0.65)', color: vs.titleColor }}
+                    className="text-[10px] font-bold px-1.5 py-0.2 rounded shrink-0 truncate max-w-[46%]"
+                    style={{ backgroundColor: 'rgba(255,255,255,0.7)', color: vs.titleColor }}
                   >
                     {session.room}
                   </span>
@@ -154,14 +149,14 @@ export const VerticalTimelineSessionCard: React.FC<VerticalTimelineSessionCardPr
               </div>
 
               {isTall && assistantName && (
-                <div className="text-[10px] font-medium truncate opacity-85" style={{ color: vs.color }}>
+                <div className="text-[10.5px] font-medium truncate opacity-90" style={{ color: vs.color }}>
                   TG: {assistantName}
                 </div>
               )}
 
               {isTall && cleanNote && (
                 <p
-                  className="text-[10px] font-medium leading-snug line-clamp-2 opacity-75 pt-0.5"
+                  className="text-[10.5px] font-medium leading-snug line-clamp-2 opacity-80"
                   style={{ color: vs.color }}
                 >
                   {cleanNote}
@@ -232,7 +227,7 @@ export const VerticalTimelineSessionCard: React.FC<VerticalTimelineSessionCardPr
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Thời gian</span>
-                <span className="font-bold font-mono">{session.start_time} – {endTime} ({duration}p)</span>
+                <span className="font-bold font-mono">{session.start_time} – {endTime}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Giáo viên</span>

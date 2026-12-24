@@ -8,6 +8,7 @@ import { TeacherCM } from '../../types';
 import { DataTable } from '../../components/DataTable';
 import { Button } from '../../components/button';
 import { PageHeader } from '../../components/layout';
+import { UserAvatar } from '../../components/avatar';
 import { notifyDataChanged } from '../../utils';
 import { TeacherDetailCard } from './components/TeacherDetailCard';
 import { TeacherModal } from './components/TeacherModal';
@@ -161,6 +162,7 @@ export function TeachersPage() {
     {
       id: 'stt',
       header: () => <div className="text-center w-full">STT</div>,
+      meta: { headerText: 'STT', exportValue: (_: TeacherCM, idx: number) => idx + 1 },
       size: 55,
       cell: ({ row }) => (
         <div className="text-center font-extrabold text-slate-700 dark:text-slate-300 text-sm sm:text-base">
@@ -175,13 +177,15 @@ export function TeachersPage() {
       sortingFn: vietnameseNameSortingFn,
       cell: ({ row }) => {
         const t = row.original;
-        const initial = t.full_name?.trim() ? t.full_name.trim().charAt(0).toUpperCase() : 'G';
         return (
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-indigo-50 border-0 text-indigo-700 dark:bg-[#1e2540] dark:text-[#a5b4fc] flex items-center justify-center font-black text-xs shrink-0 shadow-2xs">
-              {initial}
-            </div>
-            <span className="font-extrabold text-slate-900 dark:text-white text-base">{t.full_name}</span>
+            <UserAvatar
+              seed={`teacher-${t.id || t.full_name}`}
+              name={t.full_name}
+              size="sm"
+              rounded="full"
+            />
+            <span className="font-extrabold text-slate-900 text-sm sm:text-base">{t.full_name}</span>
           </div>
         );
       },
@@ -207,6 +211,10 @@ export function TeachersPage() {
     {
       id: 'account',
       header: 'Tài Khoản',
+      meta: {
+        headerText: 'Tài Khoản',
+        exportValue: (t: TeacherCM) => t.account_username || `gv_${String(t.id || 0).padStart(4, '0')}`,
+      },
       cell: ({ row }) => {
         const t = row.original;
         const username = t.account_username || `gv_${String(t.id || 0).padStart(4, '0')}`;
@@ -242,6 +250,10 @@ export function TeachersPage() {
     {
       id: 'account_status',
       header: () => <div className="text-center w-full">Trạng Thái</div>,
+      meta: {
+        headerText: 'Trạng Thái',
+        exportValue: (t: TeacherCM) => t.account_status || 'Hoạt động',
+      },
       size: 110,
       cell: ({ row }) => {
         const status = row.original.account_status || 'Hoạt động';

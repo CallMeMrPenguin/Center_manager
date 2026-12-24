@@ -9,8 +9,8 @@ import { DocumentCard } from './components/DocumentCard';
 import { SubfolderGrid } from './components/SubfolderGrid';
 import { DocumentModals } from './components/DocumentModals';
 
-export default function DocumentManager() {
-  const dm = useDocumentManager();
+export default function DocumentManager({ isActive = true }: { isActive?: boolean }) {
+  const dm = useDocumentManager(isActive);
   const [showFolderTree, setShowFolderTree] = useState(true);
 
   return (

@@ -106,42 +106,42 @@ export function resolveFullUnitInfo(
 }
 
 /**
- * Clean glowing badges with vibrant colors adhering to 4-tier mastery scale
+ * Flat Light UI badges aligned with the 4-tier score palette across the app
  */
 export function getBadgeStyle(ema?: number) {
   if (ema === undefined || ema === null || ema < 0) {
     return {
-      badgeClass: 'text-slate-400 dark:text-slate-600 font-normal hover:bg-slate-100 dark:hover:bg-slate-800/40',
+      badgeClass: 'text-slate-300 font-semibold hover:bg-slate-100/80',
       label: '-',
-      textColor: 'text-slate-500',
+      textColor: 'text-slate-400',
     };
   }
   const score = Number(ema);
   if (score >= 8.0) {
     return {
-      badgeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 hover:scale-105 font-black',
+      badgeClass: 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-black',
       label: trunc1Dec(score),
-      textColor: 'text-emerald-600 dark:text-emerald-400',
+      textColor: 'text-emerald-700',
     };
   }
   if (score >= 6.5) {
     return {
-      badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 hover:scale-105 font-bold',
+      badgeClass: 'bg-blue-50 text-blue-700 hover:bg-blue-100 font-extrabold',
       label: trunc1Dec(score),
-      textColor: 'text-amber-600 dark:text-amber-400',
+      textColor: 'text-blue-700',
     };
   }
   if (score >= 5.0) {
     return {
-      badgeClass: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 hover:bg-orange-500/25 hover:scale-105 font-bold',
+      badgeClass: 'bg-amber-50 text-amber-700 hover:bg-amber-100 font-extrabold',
       label: trunc1Dec(score),
-      textColor: 'text-orange-600 dark:text-orange-400',
+      textColor: 'text-amber-700',
     };
   }
   return {
-    badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 hover:bg-rose-500/25 hover:scale-105 font-black',
+    badgeClass: 'bg-rose-50 text-rose-700 hover:bg-rose-100 font-black',
     label: trunc1Dec(score),
-    textColor: 'text-rose-600 dark:text-rose-400',
+    textColor: 'text-rose-700',
   };
 }
 
@@ -149,35 +149,63 @@ export function getStatusBadge(status?: string, score?: number) {
   if (score === undefined || score === null || score < 0) {
     return {
       label: 'Chưa kiểm tra',
-      className: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400',
+      className: 'bg-slate-100 text-slate-500',
     };
   }
   if (status === 'mastered' || score >= 8.0) {
     return {
       label: 'Nắm Vững',
-      className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+      className: 'bg-emerald-50 text-emerald-700',
     };
   }
   if (status === 'regressed') {
     return {
       label: 'Giảm Phong Độ',
-      className: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+      className: 'bg-rose-50 text-rose-700',
     };
   }
   if (status === 'partial' || score >= 6.5) {
     return {
-      label: 'Đang Tiến Bộ',
-      className: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+      label: 'Khá Ổn Định',
+      className: 'bg-blue-50 text-blue-700',
     };
   }
   if (score >= 5.0) {
     return {
       label: 'Cần Củng Cố',
-      className: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
+      className: 'bg-amber-50 text-amber-700',
     };
   }
   return {
-    label: 'Chưa Đạt (Kèm Gấp)',
-    className: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+    label: 'Cần Phụ Đạo Gấp',
+    className: 'bg-rose-50 text-rose-700',
   };
+}
+
+export interface ParsedHeatmapUnit {
+  unit: HeatmapUnit;
+  colKey: string;
+  isGrammar: boolean;
+  unitLabel: string;
+  topicLabel: string;
+}
+
+export function parseHeatmapUnits(units: HeatmapUnit[], grade?: string): ParsedHeatmapUnit[] {
+  return units.map((u) => {
+    const colKey = u.unit_id || `${u.unit_key}__${u.skill}`;
+    const info = resolveFullUnitInfo(u.unit_key, u.unit_name, grade, u.skill, u.grammar_topic);
+    const isGrammar = u.skill === 'grammar';
+    const cleanKey = u.unit_key.replace(/\[K?\d+\]\s*/i, '').trim();
+    let unitLabel = cleanKey;
+    let topicLabel = u.grammar_topic || '';
+    if (cleanKey.includes(':')) {
+      const [uPart, gPart] = cleanKey.split(':');
+      unitLabel = uPart.trim();
+      if (!topicLabel) topicLabel = gPart.trim();
+    }
+    topicLabel = isGrammar
+      ? topicLabel || info.grammarTopic || info.grammarSummaryVi || 'Ngữ pháp'
+      : info.unitName || 'Từ vựng';
+    return { unit: u, colKey, isGrammar, unitLabel, topicLabel };
+  });
 }

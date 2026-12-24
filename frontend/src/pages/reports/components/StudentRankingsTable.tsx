@@ -119,6 +119,7 @@ export const StudentRankingsTable: React.FC<StudentRankingsTableProps> = React.m
       <DataTable
         tableId="reports-rankings-table-v2"
         exportFilename="bang_xep_hang_hoc_sinh"
+        exportVisibleColumnsOnly={true}
         data={filteredRankings}
         columns={rankingColumns}
         loading={loading}

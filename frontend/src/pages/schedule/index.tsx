@@ -124,14 +124,22 @@ export default function SchedulePage() {
       all.sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time));
       setSessions(all);
 
-      // Background sync holidays for the selected year
+      // Auto-sync Vietnam holidays for active visible years (Google Calendar iCal + Nager.Date fallback)
+      const yearsToSync = new Set<number>();
       const [yearStr] = selectedMonth.split('-');
-      const year = parseInt(yearStr) || new Date().getFullYear();
-      api.getHolidays(year, true).then((holidays: any[]) => {
-        if (holidays && Array.isArray(holidays)) {
-          registerGoogleHolidays(holidays);
-        }
-      }).catch(() => {});
+      const primaryYear = parseInt(yearStr, 10) || new Date().getFullYear();
+      yearsToSync.add(primaryYear);
+      yearsToSync.add(new Date().getFullYear());
+      if (customRange?.startStr) yearsToSync.add(parseInt(customRange.startStr.slice(0, 4), 10));
+      if (customRange?.endStr) yearsToSync.add(parseInt(customRange.endStr.slice(0, 4), 10));
+      yearsToSync.forEach((yrNum) => {
+        if (!Number.isFinite(yrNum)) return;
+        api.getHolidays(yrNum, true).then((holidays: any[]) => {
+          if (holidays && Array.isArray(holidays)) {
+            registerGoogleHolidays(holidays);
+          }
+        }).catch(() => {});
+      });
     } catch (e: any) {
       if (!isSilent) showToast('Không thể tải lịch học: ' + e.message, 'error');
     } finally {
@@ -319,7 +327,7 @@ export default function SchedulePage() {
               title={viewMode === 'week' ? 'Chuyển sang chế độ danh sách' : 'Chuyển sang chế độ lịch tuần'}
               leftIcon={viewMode === 'week' ? <List size={13} /> : <Calendar size={13} />}
             >
-              {viewMode === 'week' ? 'Danh sách' : 'Lịch tuần'}
+              {viewMode === 'week' ? 'Danh Sách' : 'Lịch Tuần'}
             </Button>
           </div>
         </div>

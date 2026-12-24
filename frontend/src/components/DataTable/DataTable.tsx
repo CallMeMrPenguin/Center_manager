@@ -29,8 +29,8 @@ export function DataTable<TData>({
   initialSorting = [], initialColumnVisibility = {}, initialColumnPinning = {},
   initialColumnAlignments = {}, onRowClick, onRowDoubleClick, onSelectionChange, renderSubComponent,
   onExportExcel, onExportDocx, onExportPdf, onExportPng, toolbarLeft, toolbarRight,
-  searchPlaceholder = 'Tìm kiếm...', exportFilename = 'export', tableId, borderless = false,
-  getRowClassName,
+  searchPlaceholder = 'Tìm kiếm...', exportFilename = 'export', exportVisibleColumnsOnly = false,
+  tableId, borderless = false, getRowClassName,
 }: DataTableProps<TData>) {
   const tableScrollRef = useRef<HTMLDivElement>(null);
 
@@ -261,6 +261,7 @@ export function DataTable<TData>({
         enableExport={enableExport}
         enableColumnVisibility={enableColumnVisibility}
         exportFilename={exportFilename}
+        exportVisibleColumnsOnly={exportVisibleColumnsOnly}
         columnAlignments={columnAlignments}
         onToggleAlignment={(colId) => {
           setColumnAlignments((prev) => {

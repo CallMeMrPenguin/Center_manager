@@ -22,16 +22,22 @@ export function getTextFromReactNode(node: any): string {
 }
 
 export function getColumnHeaderText(column: any, context: any): string {
+  if (String(column?.id || '').toLowerCase() === 'stt') {
+    return 'STT';
+  }
   if (typeof column.columnDef.meta?.headerText === 'string') {
-    return column.columnDef.meta.headerText;
+    const ht = column.columnDef.meta.headerText.trim();
+    return ht.toLowerCase() === 'stt' ? 'STT' : ht;
   }
   const headerDef = column.columnDef.header;
-  if (typeof headerDef === 'string') return headerDef;
+  if (typeof headerDef === 'string') {
+    return headerDef.trim().toLowerCase() === 'stt' ? 'STT' : headerDef;
+  }
   if (typeof headerDef === 'function') {
     try {
       const rendered = flexRender(headerDef, context);
       const text = getTextFromReactNode(rendered).trim();
-      if (text) return text;
+      if (text) return text.toLowerCase() === 'stt' ? 'STT' : text;
     } catch (e) {}
   }
   return column.id;
@@ -89,6 +95,7 @@ export interface DataTableProps<TData> {
 
   // Export & Storage
   exportFilename?: string;
+  exportVisibleColumnsOnly?: boolean;
   tableId?: string;
   borderless?: boolean;
   getRowClassName?: (row: TData, index: number) => string | undefined;
