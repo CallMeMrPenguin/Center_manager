@@ -1,6 +1,8 @@
 import os
 import sys
 import json
+import time
+import csv
 import subprocess
 import shutil
 from typing import List, Dict, Any, Optional
@@ -45,12 +47,20 @@ class ConvertDocxRequest(BaseModel):
     output_format: Optional[str] = 'json'
 
 class ExportTestExcelCsvRequest(BaseModel):
-    platform: str
-    questions: List[Dict[str, Any]]
+    exercises: Optional[List[Dict[str, Any]]] = None
+    questions: Optional[List[Dict[str, Any]]] = None
+    format: Optional[str] = 'xlsx'
+    platform: Optional[str] = None
     default_time: Optional[int] = 30
     default_points: Optional[int] = 1
+    num_versions: Optional[int] = 1
+    mix_options: Optional[bool] = True
+    grade: Optional[str] = ''
+    unit: Optional[str] = ''
     test_title: Optional[str] = 'English Test'
     exam_code: Optional[str] = ''
+    save_to_documents: Optional[bool] = False
+    save_folder_id: Optional[str] = None
 
 def get_compiler():
     try:
@@ -80,21 +90,38 @@ def get_docx_parser():
     except Exception:
         return None
 
-def get_file_path(filename: str) -> Optional[str]:
-    files_dir = get_setting('files_dir')
+def get_file_path(files_dir: str, filename: Optional[str] = None) -> str:
+    """Resolve a workspace file path safely (supports 2-arg (files_dir, filename) or 1-arg (filename))."""
+    if filename is None:
+        filename = files_dir
+        files_dir = get_setting('files_dir')
     if not files_dir or not os.path.exists(files_dir):
         files_dir = os.path.join(BASE_DIR, 'workspace_files')
+    os.makedirs(files_dir, exist_ok=True)
+
+    if filename.lower().endswith('.json') or filename.startswith('json/'):
+        json_dir = os.path.join(files_dir, 'json')
+        os.makedirs(json_dir, exist_ok=True)
+        clean_name = os.path.basename(filename[5:] if filename.startswith('json/') else filename)
+        return os.path.join(json_dir, clean_name)
+
     safe_base = os.path.abspath(files_dir)
-    p = os.path.abspath(os.path.join(files_dir, filename))
-    if not p.startswith(safe_base):
-        return None
-    if os.path.exists(p):
-        return p
-    fname = os.path.basename(filename)
+    clean_fname = os.path.basename(filename)
+    direct = os.path.abspath(os.path.join(files_dir, filename))
+    if direct.startswith(safe_base) and os.path.exists(direct):
+        return direct
+
+    flat = os.path.abspath(os.path.join(files_dir, clean_fname))
+    if flat.startswith(safe_base) and os.path.exists(flat):
+        return flat
+
     for root, _, files in os.walk(files_dir):
-        if fname in files:
-            return os.path.join(root, fname)
-    return None
+        if clean_fname in files:
+            found = os.path.abspath(os.path.join(root, clean_fname))
+            if found.startswith(safe_base):
+                return found
+
+    return flat
 
 @router.post("/api/test/compile")
 def api_compile_test(req: CompileModel):
@@ -236,10 +263,10 @@ def api_download_file(filename: str):
         else: media_type = "application/octet-stream"
 
     for candidate in candidates:
-        if candidate and os.path.exists(candidate):
+        if candidate and os.path.isfile(candidate):
             return FileResponse(
-                candidate, 
-                filename=fname, 
+                candidate,
+                filename=fname,
                 media_type=media_type
             )
         
@@ -379,90 +406,29 @@ def api_system_check():
 
 @router.post("/api/test/export-excel-csv")
 def api_export_test_excel_csv(req: ExportTestExcelCsvRequest):
-    import copy
-    import random
-    import re
+    from services.excel_theme import export_test_questions_excel, flatten_exercises_for_export
+
     files_dir = get_setting("files_dir")
     if not files_dir or not os.path.exists(files_dir):
         files_dir = os.path.join(BASE_DIR, "workspace_files")
     os.makedirs(files_dir, exist_ok=True)
 
-    filename = f"exported_test_{int(time.time())}.{req.format}"
+    fmt = (req.format or req.platform or "xlsx").lower().strip()
+    is_xlsx = fmt in ("xlsx", "excel", "excel_full", "kahoot", "quizizz")
+    ext = "xlsx" if is_xlsx else "csv"
+    filename = f"exported_test_{int(time.time())}.{ext}"
     filepath = os.path.join(files_dir, filename)
 
-    exercises = copy.deepcopy(req.exercises or [])
-
-    if req.mix_options:
-        def _mix_item(item: Dict[str, Any]):
-            opts = item.get("o", [])
-            raw_ans = str(item.get("a", "")).strip()
-            if opts and len(opts) > 1 and raw_ans:
-                match = re.search(r'\b([A-Ea-e])\b', raw_ans)
-                if match:
-                    correct_letter = match.group(1).upper()
-                    ans_idx = ord(correct_letter) - ord("A")
-                    if 0 <= ans_idx < len(opts):
-                        correct_val = opts[ans_idx]
-                        shuffled_opts = list(opts)
-                        random.shuffle(shuffled_opts)
-                        new_ans_idx = shuffled_opts.index(correct_val)
-                        item["o"] = shuffled_opts
-                        item["a"] = chr(ord("A") + new_ans_idx)
-
-        for ex in exercises:
-            _mix_item(ex)
-            for sub_key in ["k", "questions"]:
-                sub_list = ex.get(sub_key)
-                if isinstance(sub_list, list):
-                    for sub in sub_list:
-                        if isinstance(sub, dict):
-                            _mix_item(sub)
-
-    # Flatten questions list
-    flattened_rows = []
-    idx = 1
-    for ex in exercises:
-        ex_title = ex.get("title") or ex.get("instruction") or ex.get("x") or ex.get("t", "")
-        ex_type = ex.get("t", "")
-
-        sub_items = []
-        for sub_key in ["k", "questions"]:
-            if isinstance(ex.get(sub_key), list) and len(ex[sub_key]) > 0:
-                sub_items = ex[sub_key]
-                break
-
-        if sub_items:
-            for sub in sub_items:
-                if not isinstance(sub, dict):
-                    continue
-                opts = sub.get("o") or []
-                o1 = opts[0] if len(opts) > 0 else ""
-                o2 = opts[1] if len(opts) > 1 else ""
-                o3 = opts[2] if len(opts) > 2 else ""
-                o4 = opts[3] if len(opts) > 3 else ""
-                q_text = sub.get("x", "")
-                q_ans = sub.get("a", "")
-                flattened_rows.append([idx, ex_title, q_text, ex_type, o1, o2, o3, o4, q_ans])
-                idx += 1
-        else:
-            opts = ex.get("o") or []
-            o1 = opts[0] if len(opts) > 0 else ""
-            o2 = opts[1] if len(opts) > 1 else ""
-            o3 = opts[2] if len(opts) > 2 else ""
-            o4 = opts[3] if len(opts) > 3 else ""
-            q_text = ex.get("x", "")
-            q_ans = ex.get("a", "")
-            flattened_rows.append([idx, ex_title, q_text, ex_type, o1, o2, o3, o4, q_ans])
-            idx += 1
-
+    flattened_rows = flatten_exercises_for_export(
+        req.exercises or req.questions or [],
+        mix_options=bool(req.mix_options),
+    )
     headers = ["STT", "Dạng bài", "Nội dung câu hỏi", "Loại câu", "Phương án 1", "Phương án 2", "Phương án 3", "Phương án 4", "Đáp án"]
 
-    if req.format == "xlsx":
+    if is_xlsx:
         try:
-            from services.excel_theme import export_test_questions_excel
             export_test_questions_excel(filepath, headers, flattened_rows)
         except Exception:
-            # Fallback to CSV if openpyxl is unavailable
             with open(filepath, "w", newline="", encoding="utf-8-sig") as f:
                 writer = csv.writer(f)
                 writer.writerow(headers)

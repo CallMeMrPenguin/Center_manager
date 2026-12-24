@@ -10,6 +10,7 @@ import { getColumnHeaderText } from './types';
 import {
   EXCEL_FONT,
   EXCEL_COLORS,
+  createExcelWorkbook,
   solidFill,
   bottomHairline,
   configureMinimalSheet,
@@ -95,9 +96,7 @@ export function ExportDropdown<TData>({
     const rows = getExportRows();
 
     try {
-      const ExcelJSModule = await import('exceljs');
-      const ExcelJS = (ExcelJSModule as any).default || ExcelJSModule;
-      const workbook = new ExcelJS.Workbook();
+      const workbook = await createExcelWorkbook();
       const ws = workbook.addWorksheet('Dữ Liệu');
       const colCount = Math.max(1, headers.length);
 

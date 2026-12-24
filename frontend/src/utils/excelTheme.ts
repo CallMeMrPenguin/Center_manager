@@ -97,22 +97,49 @@ export function writeTitleBanner(
   return 4;
 }
 
+export async function createExcelWorkbook(): Promise<ExcelJS.Workbook> {
+  const mod: any = await import('exceljs');
+  const ExcelJSLib = mod?.default?.Workbook ? mod.default : mod?.Workbook ? mod : (globalThis as any).ExcelJS;
+  if (!ExcelJSLib || !ExcelJSLib.Workbook) {
+    throw new Error('Không thể khởi tạo thư viện ExcelJS');
+  }
+  return new ExcelJSLib.Workbook();
+}
+
+export function safeWorksheetName(rawName: string, usedNames?: Set<string>): string {
+  const cleaned = (rawName || 'Sheet')
+    .replace(/[\*\?:\/\\\[\]]/g, '')
+    .replace(/^'+|'+$/g, '')
+    .trim()
+    .slice(0, 31) || 'Sheet';
+  if (!usedNames) return cleaned;
+  let candidate = cleaned;
+  let suffix = 2;
+  while (usedNames.has(candidate.toLowerCase())) {
+    const tag = ` (${suffix++})`;
+    candidate = `${cleaned.slice(0, Math.max(1, 31 - tag.length))}${tag}`;
+  }
+  usedNames.add(candidate.toLowerCase());
+  return candidate;
+}
+
 export function writeKpiStrip(
   ws: ExcelJS.Worksheet,
   startRow: number,
   items: KpiStripItem[],
   colCount: number
 ): number {
-  if (items.length === 0) return startRow;
+  const visibleItems = items.slice(0, Math.max(1, colCount));
+  if (visibleItems.length === 0) return startRow;
   const labelRow = ws.getRow(startRow);
   const valueRow = ws.getRow(startRow + 1);
   labelRow.height = 18;
   valueRow.height = 24;
 
-  const span = Math.max(1, Math.floor(colCount / items.length));
-  items.forEach((item, idx) => {
+  const span = Math.max(1, Math.floor(colCount / visibleItems.length));
+  visibleItems.forEach((item, idx) => {
     const cStart = idx * span + 1;
-    const cEnd = idx === items.length - 1 ? Math.max(cStart, colCount) : Math.min(colCount, cStart + span - 1);
+    const cEnd = idx === visibleItems.length - 1 ? Math.max(cStart, colCount) : Math.min(colCount, cStart + span - 1);
     if (cStart > colCount) return;
 
     if (cEnd > cStart) {
@@ -249,12 +276,17 @@ export async function downloadExcelWorkbook(workbook: ExcelJS.Workbook, fileBase
   const blob = new Blob([buffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
+  const safeFile = fileBaseName.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'export';
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = fileBaseName.endsWith('.xlsx') ? fileBaseName : `${fileBaseName}.xlsx`;
+  a.download = safeFile.endsWith('.xlsx') ? safeFile : `${safeFile}.xlsx`;
+  a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  // Defer cleanup so Chromium's download manager finishes reading the blob URL
+  setTimeout(() => {
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, 1500);
 }

@@ -200,3 +200,55 @@ def export_test_questions_excel(filepath: str, headers: List[str], rows: List[Li
 
     configure_minimal_sheet(ws, header_row)
     wb.save(filepath)
+
+
+def flatten_exercises_for_export(exercises: List[Dict[str, Any]], mix_options: bool = True) -> List[List[Any]]:
+    import copy
+    import random
+    import re
+
+    cloned = copy.deepcopy(exercises or [])
+    if mix_options:
+        def _mix_item(item: Dict[str, Any]):
+            opts = item.get("o", [])
+            raw_ans = str(item.get("a", "")).strip()
+            if opts and len(opts) > 1 and raw_ans:
+                match = re.search(r"\b([A-Ea-e])\b", raw_ans)
+                if match:
+                    ans_idx = ord(match.group(1).upper()) - ord("A")
+                    if 0 <= ans_idx < len(opts):
+                        correct_val = opts[ans_idx]
+                        shuffled = list(opts)
+                        random.shuffle(shuffled)
+                        item["o"] = shuffled
+                        item["a"] = chr(ord("A") + shuffled.index(correct_val))
+
+        for ex in cloned:
+            _mix_item(ex)
+            for sub_key in ("k", "questions"):
+                sub_list = ex.get(sub_key)
+                if isinstance(sub_list, list):
+                    for sub in sub_list:
+                        if isinstance(sub, dict):
+                            _mix_item(sub)
+
+    rows: List[List[Any]] = []
+    idx = 1
+    for ex in cloned:
+        ex_title = ex.get("title") or ex.get("instruction") or ex.get("x") or ex.get("t", "")
+        ex_type = ex.get("t", "")
+        sub_items = next((ex[k] for k in ("k", "questions") if isinstance(ex.get(k), list) and ex[k]), [])
+        items = [s for s in sub_items if isinstance(s, dict)] if sub_items else [ex]
+        for item in items:
+            opts = item.get("o") or []
+            rows.append([
+                idx, ex_title, item.get("x", ""), ex_type,
+                opts[0] if len(opts) > 0 else "",
+                opts[1] if len(opts) > 1 else "",
+                opts[2] if len(opts) > 2 else "",
+                opts[3] if len(opts) > 3 else "",
+                item.get("a", ""),
+            ])
+            idx += 1
+    return rows
+

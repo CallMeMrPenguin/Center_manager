@@ -4,6 +4,8 @@ import { getStudentTier } from '../types';
 import {
   EXCEL_FONT,
   EXCEL_COLORS,
+  createExcelWorkbook,
+  safeWorksheetName,
   solidFill,
   bottomHairline,
   configureMinimalSheet,
@@ -25,10 +27,9 @@ const GROUP_THEME: Record<string, { bg: string; text: string }> = {
 };
 
 export async function exportGroupingExcel(smartGroups: any[], className: string) {
-  const ExcelJS = (await import('exceljs')).default;
-  const workbook = new ExcelJS.Workbook();
-  const safeClassName = className.replace(/[\*\?:\/\\\[\]]/g, '').slice(0, 22) || 'Lop';
-  const ws = workbook.addWorksheet(`Phân Nhóm ${safeClassName}`);
+  const workbook = await createExcelWorkbook();
+  const safeClassName = className.replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 22) || 'Lop';
+  const ws = workbook.addWorksheet(safeWorksheetName(`Phân Nhóm ${safeClassName}`));
 
   const headers = [
     'STT', 'Họ và Tên', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề',

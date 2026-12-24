@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import datetime
 from typing import Dict, Any, List, Optional
 import openpyxl
@@ -310,7 +311,8 @@ def export_class_excel(
     if not files_dir or not os.path.exists(files_dir):
         files_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "workspace_files")
     os.makedirs(files_dir, exist_ok=True)
-    filename = f"ClassReport_{class_name}_{date_str}_{ts}.xlsx"
+    safe_class = re.sub(r'[\\/:*?"<>|]+', '_', class_name).strip() or f"Class_{class_id}"
+    filename = f"ClassReport_{safe_class}_{date_str}_{ts}.xlsx"
     filepath = os.path.join(files_dir, filename)
     wb.save(filepath)
     return {"status": "success", "filename": filename, "filepath": filepath}

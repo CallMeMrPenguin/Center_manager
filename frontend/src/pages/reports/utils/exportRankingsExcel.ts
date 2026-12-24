@@ -1,9 +1,12 @@
 import { getStudentTier } from '../types';
 import { format1Dec, trunc1Dec, formatExportTimestamp } from '../../../utils';
 import { computeStudentOverallScore } from '../utils';
+import { showToast } from '../../../components/Toast';
 import {
   EXCEL_FONT,
   EXCEL_COLORS,
+  createExcelWorkbook,
+  safeWorksheetName,
   solidFill,
   bottomHairline,
   configureMinimalSheet,
@@ -175,8 +178,8 @@ export async function exportRankingsExcel({
   visibleColumnIds?: string[];
 }) {
   try {
-    const ExcelJS = (await import('exceljs')).default;
-    const workbook = new ExcelJS.Workbook();
+    const workbook = await createExcelWorkbook();
+    const usedSheetNames = new Set<string>();
 
     let activeCols: RankingColSpec[] = [];
     if (visibleColumnIds && visibleColumnIds.length > 0) {
@@ -209,7 +212,7 @@ export async function exportRankingsExcel({
     const nowStr = new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
     const addClassSheet = (sheetName: string, items: any[]) => {
-      const safeName = sheetName.replace(/[\*\?:\/\\\[\]]/g, '').slice(0, 31) || 'Bảng Xếp Hạng';
+      const safeName = safeWorksheetName(sheetName, usedSheetNames);
       const ws = workbook.addWorksheet(safeName);
       const colCount = activeCols.length;
 
@@ -310,7 +313,9 @@ export async function exportRankingsExcel({
     }
 
     await downloadExcelWorkbook(workbook, `bang_xep_hang_hoc_sinh_${formatExportTimestamp()}.xlsx`);
+    showToast('Đã xuất file Excel bảng xếp hạng!', 'success');
   } catch (err: any) {
     console.error('Lỗi xuất Excel xếp hạng:', err);
+    showToast('Xuất Excel bảng xếp hạng thất bại: ' + (err?.message || err), 'error');
   }
 }
