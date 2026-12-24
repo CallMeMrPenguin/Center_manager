@@ -140,7 +140,6 @@ export const TAB_DEFINITIONS: TabDefinition[] = [
     label: 'Whiteboard',
     icon: WhiteboardIcon,
     section: 'resources',
-    collapsibleGroup: 'tools',
     render: (props) => <CanvasBoardPage isActive={props.isActive} />,
   },
   {
