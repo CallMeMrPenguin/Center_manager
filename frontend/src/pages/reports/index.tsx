@@ -12,6 +12,7 @@ import { VercelTabs } from '../../components/VercelTabs';
 import { useReportsData } from './hooks/useReportsData';
 import { getStudentTier } from './types';
 import { generateAcademicYears, getCurrentAcademicYear, computeStudentOverallScore } from './utils';
+import { exportOverviewWorkbook } from './utils/exportOverviewWorkbook';
 
 import { getUrlParam, setUrlParams, useUrlSync } from '../../utils/navigation';
 
@@ -30,6 +31,7 @@ export const ReportsPage: React.FC = () => {
   const [editingRecord, setEditingRecord] = useState<any>(null);
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [phaseModalOpen, setPhaseModalOpen] = useState(false);
+  const [exportingOverview, setExportingOverview] = useState(false);
 
   // Data fetching hook
   const {
@@ -126,6 +128,21 @@ export const ReportsPage: React.FC = () => {
     }
   }, [selectedStudentId, activeReportTab]);
 
+  const handleExportOverviewExcel = async () => {
+    if (exportingOverview) return;
+    setExportingOverview(true);
+    try {
+      await exportOverviewWorkbook({
+        classes,
+        selectedClassId,
+        studentRankings: selectedClassId ? studentRankings : allStudentRankings,
+        sessionRecords: selectedClassId ? sessionRecords : allSessionRecords,
+      });
+    } finally {
+      setExportingOverview(false);
+    }
+  };
+
   return (
     <div ref={topRef} className="h-full w-full overflow-y-auto p-4 sm:p-6 space-y-5 bg-[#f1f5f9] text-slate-900 select-none font-sans scrollbar-thin">
       {/* 1. TOP BREADCRUMB & CONTROLS */}
@@ -147,6 +164,8 @@ export const ReportsPage: React.FC = () => {
         loading={loading}
         loadAnalyticsData={loadAnalyticsData}
         onOpenResetModal={() => setResetModalOpen(true)}
+        onExportOverviewExcel={handleExportOverviewExcel}
+        exportingOverview={exportingOverview}
       />
 
       {/* 2. REPORT MODE TAB SWITCHER (4 TABS WITH VERCEL TABS EFFECT) */}

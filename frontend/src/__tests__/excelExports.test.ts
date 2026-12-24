@@ -15,6 +15,13 @@ import {
   buildTimestampedExportFilename,
   EXCEL_COLORS,
 } from '../utils/excelTheme';
+import {
+  appendRankingsSheet,
+  appendGroupingSheet,
+  appendFluctuationsSheet,
+  appendHistorySheet,
+} from '../pages/reports/utils/overviewWorkbookSheets';
+import { appendUnitBreakdownSheet } from '../pages/reports/utils/overviewSkillSheets';
 
 describe('Modern ExcelJS theme & workbook generation', () => {
   beforeEach(() => {
@@ -147,5 +154,40 @@ describe('Modern ExcelJS theme & workbook generation', () => {
     expect(ws.getCell(4, 1).value).toBe('TỔNG HỌC SINH');
     expect(ws.getCell(4, 10).value).toBeNull();
     expect(ws.getCell(4, 10).fill).toBeUndefined();
+  });
+
+  it('builds a multi-sheet Overview workbook for both Trung Tâm and a specific class', async () => {
+    const fixedDate = new Date(2026, 11, 24, 21, 25, 0);
+    expect(buildTimestampedExportFilename('Báo Cáo Tổng Quan', 'Trung Tâm', 'xlsx', fixedDate)).toBe(
+      'Trung Tâm - Báo Cáo Tổng Quan - 21h25_24-12-2026.xlsx'
+    );
+    expect(buildTimestampedExportFilename('Báo Cáo Tổng Quan', 'Kid 8.1', 'xlsx', fixedDate)).toBe(
+      'Kid 8.1 - Báo Cáo Tổng Quan - 21h25_24-12-2026.xlsx'
+    );
+
+    const wb = await createExcelWorkbook();
+    const used = new Set<string>();
+    const sampleRankings = [
+      { student_id: 1, full_name: 'Nguyễn Minh An', class_id: 1, class_name: 'Kid 8.1', present_count: 10, total_sessions: 10, avg_vocab: 8.5, avg_grammar: 8.2, avg_homework: 9.0, avg_mock_test: 8.4, trend_slope: 0.3, ema_level: 8.4, performance_index: 84 },
+      { student_id: 2, full_name: 'Trần Gia Bảo', class_id: 1, class_name: 'Kid 8.1', present_count: 8, total_sessions: 10, avg_vocab: 5.5, avg_grammar: 5.2, avg_homework: 6.0, avg_mock_test: 5.0, trend_slope: -0.2, ema_level: 5.3, performance_index: 54 },
+    ];
+    const sampleRecords = [
+      { student_id: 1, full_name: 'Nguyễn Minh An', class_id: 1, class_name: 'Kid 8.1', date: '2026-12-24', status: 'Có mặt', check_1: 8.5, check_2: 8.2, homework: 9.0, mock_test: 8.4 },
+    ];
+    appendRankingsSheet(wb, used, { titleScope: 'Lớp Kid 8.1', items: sampleRankings, includeClassCol: false, nowStr: '21:25 24/12/2026' });
+    appendGroupingSheet(wb, used, { titleScope: 'Lớp Kid 8.1', students: sampleRankings, includeClassCol: false, nowStr: '21:25 24/12/2026' });
+    appendFluctuationsSheet(wb, used, { titleScope: 'Lớp Kid 8.1', rankings: sampleRankings, sessionRecords: sampleRecords, includeClassCol: false, nowStr: '21:25 24/12/2026' });
+    appendUnitBreakdownSheet(wb, used, { titleScope: 'Lớp Kid 8.1', units: [{ unit_key: 'Unit 1', skill: 'vocab', avg_score: 7.5, student_count: 2, mastered_count: 1, weak_count: 1, mastery_pct: 50, recommendation: 'Ôn tập thêm' }], includeClassCol: false, nowStr: '21:25 24/12/2026' });
+    appendHistorySheet(wb, used, { titleScope: 'Lớp Kid 8.1', sessionRecords: sampleRecords, includeClassCol: false, nowStr: '21:25 24/12/2026' });
+
+    expect(wb.worksheets.map((s) => s.name)).toEqual([
+      'Bảng Xếp Hạng',
+      'Phân Nhóm Học Lực',
+      'Biến Động Điểm Số',
+      'Thống Kê Unit',
+      'Lịch Sử Điểm Số',
+    ]);
+    const buf = await wb.xlsx.writeBuffer();
+    expect(buf.byteLength).toBeGreaterThan(3000);
   });
 });

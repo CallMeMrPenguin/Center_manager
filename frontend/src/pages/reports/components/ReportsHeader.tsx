@@ -1,7 +1,9 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import {
   ChevronRight,
+  FileSpreadsheet,
   GraduationCap,
+  Loader2,
   MoreVertical,
   RotateCcw,
 } from 'lucide-react';
@@ -28,6 +30,8 @@ interface ReportsHeaderProps {
   loading: boolean;
   loadAnalyticsData: () => void;
   onOpenResetModal: () => void;
+  onExportOverviewExcel?: () => void;
+  exportingOverview?: boolean;
 }
 
 export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
@@ -46,6 +50,8 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
   setSelectedStudentId,
   classes,
   onOpenResetModal,
+  onExportOverviewExcel,
+  exportingOverview = false,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -140,16 +146,37 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
             </Button>
 
             {menuOpen && (
-              <div className="absolute right-0 top-full mt-2 z-50 w-48 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 animate-mac-dropdown">
+              <div className="absolute right-0 top-full mt-2 z-50 w-56 bg-white border-0 rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] p-1.5 space-y-1 animate-mac-dropdown">
+                {activeReportTab === 'overview' && onExportOverviewExcel && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={exportingOverview}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onExportOverviewExcel();
+                      }}
+                      className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60 rounded-xl transition cursor-pointer border-0 bg-transparent text-left"
+                    >
+                      {exportingOverview ? (
+                        <Loader2 size={14} className="animate-spin shrink-0" />
+                      ) : (
+                        <FileSpreadsheet size={14} className="shrink-0" />
+                      )}
+                      <span>{exportingOverview ? 'Đang xuất Excel...' : 'Xuất Excel Tổng Hợp'}</span>
+                    </button>
+                    <div className="border-t border-slate-100 my-0.5" />
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
                     onOpenResetModal();
                   }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer border-0 text-left"
+                  className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer border-0 bg-transparent text-left"
                 >
-                  <RotateCcw size={13} />
+                  <RotateCcw size={13} className="shrink-0" />
                   <span>Đặt lại điểm số</span>
                 </button>
               </div>
