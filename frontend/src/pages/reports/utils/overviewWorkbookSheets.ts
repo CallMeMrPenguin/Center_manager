@@ -48,8 +48,8 @@ export function appendRankingsSheet(
   const sheetName = safeWorksheetName('Bảng Xếp Hạng', usedNames);
   const ws = workbook.addWorksheet(sheetName);
   const headers = includeClassCol
-    ? ['STT', 'Họ và Tên', 'Lớp', 'Chuyên cần', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Xu Hướng', 'Năng lực', 'Xếp Hạng']
-    : ['STT', 'Họ và Tên', 'Chuyên cần', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Xu Hướng', 'Năng lực', 'Xếp Hạng'];
+    ? ['Chọn', 'STT', 'Họ và Tên', 'Lớp', 'Chuyên cần', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Xu Hướng', 'Năng lực', 'Xếp Hạng']
+    : ['Chọn', 'STT', 'Họ và Tên', 'Chuyên cần', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Xu Hướng', 'Năng lực', 'Xếp Hạng'];
 
   const sorted = [...items].sort((a, b) => {
     const sa = computeStudentOverallScore(a);
@@ -69,6 +69,7 @@ export function appendRankingsSheet(
     const avg = computeStudentOverallScore(r);
     const tier = avg > 0 ? getStudentTier(avg) : null;
     return [
+      false,
       idx + 1,
       `${r.full_name}${r.nickname ? ` (${r.nickname})` : ''}`,
       ...(includeClassCol ? [r.class_name || '-'] : []),
@@ -85,6 +86,8 @@ export function appendRankingsSheet(
 
   const colCount = headers.length;
   const colWidths = autoFitColumns(ws, headers, rowsData, 10, 30);
+  ws.getColumn(1).width = 7;
+  colWidths[0] = 7;
   const scored = sorted.map((r) => computeStudentOverallScore(r)).filter((v) => v > 0);
   const avgAll = scored.length > 0 ? trunc1Dec(scored.reduce((a, b) => a + b, 0) / scored.length) : 0;
   const gioiCnt = scored.filter((v) => v >= 8.0).length;
@@ -111,13 +114,13 @@ export function appendRankingsSheet(
 
   const hRow = ws.getRow(headerRowNum);
   headers.forEach((h, i) => { hRow.getCell(i + 1).value = h; });
-  styleTableHeaderRow(hRow, colCount, new Set([2]));
+  styleTableHeaderRow(hRow, colCount, new Set([3]));
 
-  const scoreStartIdx = includeClassCol ? 4 : 3;
-  const pctIdx = includeClassCol ? 3 : 2;
-  const trendIdx = includeClassCol ? 8 : 7;
-  const avgIdx = includeClassCol ? 9 : 8;
-  const tierIdx = includeClassCol ? 10 : 9;
+  const scoreStartIdx = includeClassCol ? 5 : 4;
+  const pctIdx = includeClassCol ? 4 : 3;
+  const trendIdx = includeClassCol ? 9 : 8;
+  const avgIdx = includeClassCol ? 10 : 9;
+  const tierIdx = includeClassCol ? 11 : 10;
 
   rowsData.forEach((vals, rIdx) => {
     const row = ws.getRow(headerRowNum + 1 + rIdx);
@@ -131,12 +134,13 @@ export function appendRankingsSheet(
       cell.font = {
         name: EXCEL_FONT,
         size: 10,
-        bold: cIdx === 1,
-        color: { argb: cIdx === 1 ? EXCEL_COLORS.ink : cIdx === 0 ? EXCEL_COLORS.muted : EXCEL_COLORS.body },
+        bold: cIdx === 2,
+        color: { argb: cIdx === 2 ? EXCEL_COLORS.ink : cIdx === 1 ? EXCEL_COLORS.muted : EXCEL_COLORS.body },
       };
-      cell.alignment = { vertical: 'middle', horizontal: cIdx === 1 ? 'left' : 'center' };
+      cell.alignment = { vertical: 'middle', horizontal: cIdx === 2 ? 'left' : 'center' };
 
-      if (includeClassCol && cIdx === 2 && v && v !== '-') {
+      if (cIdx === 0) return;
+      if (includeClassCol && cIdx === 3 && v && v !== '-') {
         cell.fill = solidFill(EXCEL_COLORS.blueBg);
         cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.blueText } };
       } else if (cIdx === pctIdx) {
@@ -164,7 +168,6 @@ export function appendRankingsSheet(
     colWidths
   );
 
-  ws.autoFilter = { from: { row: headerRowNum, column: 1 }, to: { row: headerRowNum + rowsData.length, column: colCount } };
   configureMinimalSheet(ws, headerRowNum);
 
   return {
@@ -172,7 +175,7 @@ export function appendRankingsSheet(
     header_row: headerRowNum,
     row_count: rowsData.length,
     col_count: colCount,
-    name_col_index: 2,
+    name_col_index: 3,
     students: buildInteractiveStudentCardRows(sorted),
   };
 }

@@ -62,7 +62,7 @@ export const RANKINGS_COLUMN_ALIASES: Record<string, string> = {
   eval: 'overallAvg',
 };
 
-type ColKind = 'index' | 'name' | 'text' | 'pct' | 'score' | 'trend' | 'tier';
+type ColKind = 'checkbox' | 'index' | 'name' | 'text' | 'pct' | 'score' | 'trend' | 'tier';
 
 interface RankingColSpec {
   id: string;
@@ -72,6 +72,7 @@ interface RankingColSpec {
 }
 
 const ALL_COLS: Record<string, RankingColSpec> = {
+  select_box: { id: 'select_box', header: 'Chọn', kind: 'checkbox', getValue: () => false },
   stt: { id: 'stt', header: 'STT', kind: 'index', getValue: (_r, idx) => idx + 1 },
   full_name: {
     id: 'full_name',
@@ -211,6 +212,9 @@ export async function exportRankingsExcel({
       activeCols = defaultOrder.map((id) => ALL_COLS[id]).filter(Boolean);
     }
 
+    // Always place native Checkbox column first (Column A) for 1-click single-student focus in Excel
+    activeCols = [ALL_COLS.select_box, ...activeCols.filter((c) => c.id !== 'select_box')];
+
     const headers = activeCols.map((c) => c.header);
     const leftCols = new Set<number>();
     activeCols.forEach((c, idx) => {
@@ -240,6 +244,8 @@ export async function exportRankingsExcel({
 
       const rowsData = items.map((r, idx) => activeCols.map((c) => c.getValue(r, idx)));
       const colWidths = autoFitColumns(ws, headers, rowsData, 10, 32);
+      ws.getColumn(1).width = 7;
+      colWidths[0] = 7;
 
       const headerRowNum = writeKpiStrip(
         ws,
@@ -313,10 +319,6 @@ export async function exportRankingsExcel({
           colCount,
           colWidths
         );
-        ws.autoFilter = {
-          from: { row: headerRowNum, column: 1 },
-          to: { row: headerRowNum + rowsData.length, column: colCount },
-        };
         const nameColIdx = activeCols.findIndex((c) => c.id === 'full_name');
         if (nameColIdx >= 0) {
           interactiveSheets.push({

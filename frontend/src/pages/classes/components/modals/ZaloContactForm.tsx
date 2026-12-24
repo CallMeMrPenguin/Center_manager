@@ -39,7 +39,7 @@ export const ZaloContactForm: React.FC<ZaloContactFormProps> = ({
         type="text"
         value={formName}
         onChange={(e) => setFormName(e.target.value)}
-        placeholder="Tên liên hệ hoặc nhóm..."
+        placeholder="Tên người nhận hoặc nhóm..."
         className="bg-white rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-blue-500/25 border-0"
       />
       <CustomSelect

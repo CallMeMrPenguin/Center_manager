@@ -53,7 +53,6 @@ export const ZaloSendModal: React.FC<ZaloSendModalProps> = ({
   const [caption, setCaption] = useState('');
   const [autoSend, setAutoSend] = useState(true);
   const [sending, setSending] = useState(false);
-  const [importing, setImporting] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -148,7 +147,7 @@ export const ZaloSendModal: React.FC<ZaloSendModalProps> = ({
 
   const handleSaveContact = async () => {
     if (!formName.trim()) {
-      showToast('Vui lòng nhập tên liên hệ', 'warning');
+      showToast('Vui lòng nhập tên người nhận', 'warning');
       return;
     }
     setSavingContact(true);
@@ -162,16 +161,16 @@ export const ZaloSendModal: React.FC<ZaloSendModalProps> = ({
       };
       if (editingId) {
         await api.updateZaloContact(editingId, payload);
-        showToast('Đã cập nhật liên hệ Zalo', 'success');
+        showToast('Đã cập nhật người nhận', 'success');
       } else {
         const created = await api.createZaloContact(payload);
         if (created?.id) setSelectedIds((prev) => [...prev, created.id]);
-        showToast('Đã thêm liên hệ Zalo', 'success');
+        showToast('Đã thêm người nhận', 'success');
       }
       setFormOpen(false);
       await loadContacts();
     } catch (e: any) {
-      showToast('Lưu liên hệ thất bại: ' + (e?.message || e), 'error');
+      showToast('Lưu người nhận thất bại: ' + (e?.message || e), 'error');
     } finally {
       setSavingContact(false);
     }
@@ -183,29 +182,10 @@ export const ZaloSendModal: React.FC<ZaloSendModalProps> = ({
       await api.deleteZaloContact(editingId);
       setSelectedIds((prev) => prev.filter((x) => x !== editingId));
       setFormOpen(false);
-      showToast('Đã xóa liên hệ', 'success');
+      showToast('Đã xóa người nhận', 'success');
       await loadContacts();
     } catch (e: any) {
-      showToast('Xóa liên hệ thất bại: ' + (e?.message || e), 'error');
-    }
-  };
-
-  const handleImportParents = async () => {
-    setImporting(true);
-    try {
-      const res = await api.importClassParentsZalo(classItem.id);
-      if (Array.isArray(res?.contacts)) setContacts(res.contacts);
-      else await loadContacts();
-      showToast(
-        res?.added > 0
-          ? `Đã thêm ${res.added} SĐT phụ huynh từ lớp ${classItem.class_name}`
-          : 'Không có SĐT phụ huynh mới cần nhập',
-        res?.added > 0 ? 'success' : 'info'
-      );
-    } catch (e: any) {
-      showToast('Nhập danh bạ thất bại: ' + (e?.message || e), 'error');
-    } finally {
-      setImporting(false);
+      showToast('Xóa người nhận thất bại: ' + (e?.message || e), 'error');
     }
   };
 
@@ -228,7 +208,7 @@ export const ZaloSendModal: React.FC<ZaloSendModalProps> = ({
       if (selectedIds.length === 0) {
         showToast('Đã mở Zalo và sao chép ảnh JPG vào bộ nhớ tạm', 'success');
       } else if (autoSend && sentCount > 0) {
-        showToast(`Đã gửi ảnh JPG qua Zalo tới ${sentCount}/${selectedIds.length} liên hệ`, 'success');
+        showToast(`Đã gửi ảnh JPG qua Zalo tới ${sentCount}/${selectedIds.length} người nhận`, 'success');
       } else {
         showToast('Đã mở Zalo với ảnh JPG sẵn trong bộ nhớ tạm (Ctrl+V)', 'success');
       }
@@ -275,11 +255,8 @@ export const ZaloSendModal: React.FC<ZaloSendModalProps> = ({
                 Người nhận ({selectedIds.length}/{contacts.length})
               </span>
               <div className="flex items-center gap-1.5">
-                <Button variant="secondary" size="xs" type="button" onClick={handleImportParents} disabled={importing}>
-                  {importing ? 'Đang nhập...' : 'Nhập phụ huynh'}
-                </Button>
                 <Button variant="primary" size="xs" type="button" onClick={openAddForm} leftIcon={<Plus size={12} />}>
-                  Thêm
+                  Thêm người nhận
                 </Button>
               </div>
             </div>
@@ -315,10 +292,10 @@ export const ZaloSendModal: React.FC<ZaloSendModalProps> = ({
 
             <div className="flex-1 max-h-64 overflow-y-auto space-y-1 pr-0.5 scrollbar-thin">
               {loadingContacts ? (
-                <div className="py-10 text-center text-xs text-slate-400">Đang tải danh bạ...</div>
+                <div className="py-10 text-center text-xs text-slate-400">Đang tải danh sách người nhận...</div>
               ) : filteredContacts.length === 0 ? (
                 <div className="py-10 text-center text-xs text-slate-400 bg-slate-50 rounded-xl">
-                  Chưa có liên hệ Zalo. Nhấn Thêm hoặc Nhập phụ huynh.
+                  Chưa có người nhận. Nhấn Thêm người nhận để tạo mới.
                 </div>
               ) : (
                 filteredContacts.map((c) => {

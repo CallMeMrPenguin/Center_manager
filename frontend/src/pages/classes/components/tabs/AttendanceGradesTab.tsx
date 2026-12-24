@@ -105,6 +105,12 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
         onClick: onCircularSwap,
       });
     }
+    actions.push({
+      id: 'zalo-send',
+      label: 'Zalo',
+      icon: <ZaloIcon size={14} />,
+      onClick: () => setZaloModalOpen(true),
+    });
     return actions;
   }, [onOpenTestConfigModal, onCircularSwap]);
 
@@ -215,29 +221,17 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
           onExportPdf={handleExportPdf}
           onExportDocx={onExportDocx}
           toolbarRight={
-            <div className="flex items-center gap-1.5 shrink-0">
-              {autoSaveStatus === 'saving' ? (
-                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-bold shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                  <span>Đang lưu...</span>
-                </div>
-              ) : autoSaveStatus === 'saved' ? (
-                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span>Đã lưu</span>
-                </div>
-              ) : null}
-
-              <button
-                type="button"
-                onClick={() => setZaloModalOpen(true)}
-                title="Gửi ảnh buổi học qua Zalo"
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-blue-50 text-slate-600 hover:text-[#0068FF] text-xs font-bold border-0 shadow-none transition cursor-pointer shrink-0"
-              >
-                <ZaloIcon size={14} className="shrink-0" />
-                <span>Zalo</span>
-              </button>
-            </div>
+            autoSaveStatus === 'saving' ? (
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-bold shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                <span>Đang lưu...</span>
+              </div>
+            ) : autoSaveStatus === 'saved' ? (
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>Đã lưu</span>
+              </div>
+            ) : null
           }
         />
       </div>

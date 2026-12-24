@@ -343,14 +343,14 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
     finally:
         assert delete_zalo_contact(cid) is True
 
-    # 2. Interactive Excel Slicer + Linked Picture card test
+    # 2. Interactive Excel native checkbox + real-cell panel test (zero Slicer, zero floating Picture)
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Bảng Xếp Hạng"
-    ws.append(["", "", "", ""])
-    ws.append(["STT", "Họ và Tên", "Năng lực", "Chuyên cần"])
-    ws.append([1, "Nguyễn Minh An", 8.5, "100%"])
-    ws.append([2, "Trần Gia Bảo", 6.2, "80%"])
+    ws.append(["", "", "", "", ""])
+    ws.append(["Chọn", "STT", "Họ và Tên", "Năng lực", "Chuyên cần"])
+    ws.append([False, 1, "Nguyễn Minh An", 8.5, "100%"])
+    ws.append([False, 2, "Trần Gia Bảo", 6.2, "80%"])
     buf = io.BytesIO()
     wb.save(buf)
 
@@ -360,8 +360,8 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
             "sheet_name": "Bảng Xếp Hạng",
             "header_row": 2,
             "row_count": 2,
-            "col_count": 4,
-            "name_col_index": 2,
+            "col_count": 5,
+            "name_col_index": 3,
             "students": [
                 {"name": "Nguyễn Minh An", "class_name": "Kid 8.1", "rank_str": "#1", "nang_luc": "8.5 / 10", "chuyen_can": "100% (Tốt)", "vocab": "8.5", "grammar": "8.5", "btvn": "9.0", "mock_test": "8.5", "trend": "+0.2/buổi", "volatility": "Ổn định (0.4)", "comment": "Phong độ ổn định."},
                 {"name": "Trần Gia Bảo", "class_name": "Kid 8.1", "rank_str": "#2", "nang_luc": "6.2 / 10", "chuyen_can": "80% (Khá)", "vocab": "6.0", "grammar": "6.2", "btvn": "7.0", "mock_test": "6.3", "trend": "-0.1/buổi", "volatility": "Dao động nhẹ (1.4)", "comment": "Cần củng cố."},
@@ -372,6 +372,10 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
     wb_out = openpyxl.load_workbook(io.BytesIO(enhanced))
     assert "_HS_1" in wb_out.sheetnames
     assert wb_out["_HS_1"].sheet_state == "hidden"
+    ws_out = wb_out["Bảng Xếp Hạng"]
+    # Real cell formula on the right (column G = col_count + 2 = 7), zero Picture objects
+    assert "COUNTIF($A$3:$A$4,TRUE)=1" in str(ws_out.cell(row=2, column=7).value or "")
+    assert len(ws_out._images) == 0
 
 
 
