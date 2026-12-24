@@ -2,21 +2,19 @@ import React, { useMemo } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import { User } from 'lucide-react';
 import { DataTable } from '../../../components/DataTable';
-import { SinglePenButton } from '../../../components/button';
 import { ClassItem, getClassColor, hexToRGBA } from '../types';
 
 interface ClassTableViewProps {
   classes: ClassItem[];
   loading: boolean;
   onSelectClass: (cls: ClassItem) => void;
-  onEditClass: (cls: ClassItem) => void;
+  onEditClass?: (cls: ClassItem) => void;
 }
 
 export const ClassTableView: React.FC<ClassTableViewProps> = ({
   classes,
   loading,
   onSelectClass,
-  onEditClass,
 }) => {
   const columns = useMemo<ColumnDef<ClassItem>[]>(
     () => [
@@ -94,27 +92,8 @@ export const ClassTableView: React.FC<ClassTableViewProps> = ({
           );
         },
       },
-      {
-        id: 'actions',
-        header: 'Thao Tác',
-        enableSorting: false,
-        enableGlobalFilter: false,
-        size: 70,
-        cell: ({ row }) => {
-          const cls = row.original;
-          return (
-            <div className="flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
-              <SinglePenButton
-                onClick={() => onEditClass(cls)}
-                size={13}
-                title="Chỉnh sửa lớp học"
-              />
-            </div>
-          );
-        },
-      },
     ],
-    [onSelectClass, onEditClass]
+    [onSelectClass]
   );
 
   return (

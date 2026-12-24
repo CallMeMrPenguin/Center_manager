@@ -6,51 +6,142 @@ import { showToast } from '../Toast';
 import { isNameColumn } from '../../utils/vietnameseSort';
 import { filterWithNearMatchFallback } from '../../utils/fuzzySearch';
 
+export interface ResponsiveTableLayoutResult {
+  columnWidths: Record<string, number | undefined>;
+  tableMinWidth: number | undefined;
+  needsHorizontalScroll: boolean;
+}
+
+const COMPACT_METRIC_COL_RE = /^(avg_|check_|homework|mock_test|grade|gender|student_count|weak_count|score_discrepancy|sessioncount|delta|baseline|current)/i;
+const WIDE_TEXT_COL_RE = /^(notes|recommendation|weak_topics_list|unit_key|title|parents|enrolled_classes|classes|address|statuslabel)/i;
+
+function getColumnHardMinWidth(col: any): number {
+  const id = String(col.id || '');
+  const low = id.toLowerCase();
+  if (low === 'stt') return 46;
+  if (low === 'actions') return 64;
+  if (isNameColumn(col.columnDef) || ['student_name', 'full_name', 'name', 'ho_ten', 'hoten', 'display_name'].includes(low)) {
+    return 126;
+  }
+  if (low === 'overallavg') return 132;
+  if (WIDE_TEXT_COL_RE.test(low)) return 140;
+  if (COMPACT_METRIC_COL_RE.test(low)) return 68;
+  if (typeof col.columnDef?.minSize === 'number') {
+    return Math.max(56, Math.min(col.columnDef.minSize, 130));
+  }
+  return 82;
+}
+
+/**
+ * Computes responsive column widths that fill 100% of wide monitors proportionally
+ * with ZERO unnecessary horizontal scrollbar, while keeping STT/Actions locked compact
+ * and only activating horizontal scroll on genuinely narrow viewports.
+ */
 export function resolveDataTableColumnWidths(
   visibleFlatColumns: any[],
   columnSizing: Record<string, number>,
-  callerExplicitSizes: Record<string, number>
-): Record<string, number | undefined> {
-  const widths: Record<string, number | undefined> = {};
-  let hasFlexCol = false;
-
-  visibleFlatColumns.forEach((col: any) => {
-    const id = String(col.id);
-    const isStt = id.toLowerCase() === 'stt';
-    if (isStt) {
-      widths[id] = columnSizing[id] ? Math.min(columnSizing[id], 64) : (callerExplicitSizes[id] || 48);
-      return;
-    }
-    if (columnSizing[id]) {
-      widths[id] = columnSizing[id];
-      return;
-    }
-    const isName =
-      isNameColumn(col.columnDef) ||
-      ['student_name', 'full_name', 'name', 'ho_ten', 'hoten'].includes(id.toLowerCase());
-    if (isName && typeof col.columnDef?.maxSize !== 'number') {
-      widths[id] = undefined;
-      hasFlexCol = true;
-      return;
-    }
-    if (callerExplicitSizes[id]) {
-      widths[id] = callerExplicitSizes[id];
-    } else {
-      widths[id] = undefined;
-      hasFlexCol = true;
-    }
-  });
-
-  if (!hasFlexCol && visibleFlatColumns.length > 1) {
-    const fallbackFlex =
-      visibleFlatColumns.find((c: any) => c.id.toLowerCase() !== 'stt' && !columnSizing[c.id] && isNameColumn(c.columnDef)) ||
-      [...visibleFlatColumns]
-        .filter((c: any) => c.id.toLowerCase() !== 'stt' && !columnSizing[c.id])
-        .sort((a: any, b: any) => (widths[b.id] || 0) - (widths[a.id] || 0))[0];
-    if (fallbackFlex) widths[fallbackFlex.id] = undefined;
+  callerExplicitSizes: Record<string, number>,
+  containerWidth = 0
+): ResponsiveTableLayoutResult {
+  if (!visibleFlatColumns || visibleFlatColumns.length === 0) {
+    return { columnWidths: {}, tableMinWidth: undefined, needsHorizontalScroll: false };
   }
 
-  return widths;
+  const meta = visibleFlatColumns.map((col: any) => {
+    const id = String(col.id);
+    const low = id.toLowerCase();
+    const isStt = low === 'stt';
+    const isActions = low === 'actions';
+    const isLocked = isStt || isActions;
+    const isName =
+      isNameColumn(col.columnDef) ||
+      ['student_name', 'full_name', 'name', 'ho_ten', 'hoten', 'display_name'].includes(low);
+    const isWideText = WIDE_TEXT_COL_RE.test(low);
+    const hardMin = getColumnHardMinWidth(col);
+
+    const lockedWidth = isStt
+      ? Math.min(columnSizing[id] || callerExplicitSizes[id] || 48, 56)
+      : isActions
+      ? Math.min(columnSizing[id] || callerExplicitSizes[id] || 72, 92)
+      : 0;
+
+    const preferred = isLocked
+      ? lockedWidth
+      : columnSizing[id]
+      ? columnSizing[id]
+      : callerExplicitSizes[id]
+      ? callerExplicitSizes[id]
+      : isName
+      ? 190
+      : isWideText
+      ? 220
+      : COMPACT_METRIC_COL_RE.test(low)
+      ? 92
+      : 120;
+
+    return { col, id, low, isStt, isActions, isLocked, isName, isWideText, hardMin, lockedWidth, preferred };
+  });
+
+  const columnWidths: Record<string, number | undefined> = {};
+
+  // Initial SSR / pre-measurement frame: lock narrow utility cols, keep elastic cols fluid at 100%
+  if (containerWidth <= 0) {
+    let hasFlex = false;
+    meta.forEach((m) => {
+      if (m.isLocked) {
+        columnWidths[m.id] = m.lockedWidth;
+      } else {
+        columnWidths[m.id] = undefined;
+        hasFlex = true;
+      }
+    });
+    if (!hasFlex && meta.length > 0) columnWidths[meta[meta.length - 1].id] = undefined;
+    return { columnWidths, tableMinWidth: undefined, needsHorizontalScroll: false };
+  }
+
+  const totalHardMin = meta.reduce((sum, m) => sum + (m.isLocked ? m.lockedWidth : m.hardMin), 0);
+
+  // Genuine narrow viewport: activate horizontal scroll cleanly using compact hardMin / user widths
+  if (containerWidth < totalHardMin) {
+    let totalW = 0;
+    meta.forEach((m) => {
+      const w = m.isLocked
+        ? m.lockedWidth
+        : Math.max(m.hardMin, Math.min(m.preferred, m.isWideText || m.isName ? 220 : 140));
+      columnWidths[m.id] = w;
+      totalW += w;
+    });
+    return { columnWidths, tableMinWidth: totalW, needsHorizontalScroll: true };
+  }
+
+  // Fits inside viewport (desktop / 27" monitor): fill 100% proportionally with ZERO horizontal scrollbar
+  const lockedTotal = meta.reduce((sum, m) => sum + (m.isLocked ? m.lockedWidth : 0), 0);
+  const elasticCols = meta.filter((m) => !m.isLocked);
+  const availableElastic = Math.max(0, containerWidth - lockedTotal);
+  const elasticHardMinSum = elasticCols.reduce((sum, m) => sum + m.hardMin, 0);
+  const surplus = Math.max(0, availableElastic - elasticHardMinSum);
+  const totalPrefWeight = elasticCols.reduce((sum, m) => sum + m.preferred, 0) || 1;
+
+  // Choose primary flexible absorber column (`undefined` width) so subpixel rounding never overflows 100%
+  const absorber =
+    elasticCols.find((m) => m.isName) ||
+    elasticCols.find((m) => m.isWideText) ||
+    elasticCols[elasticCols.length - 1];
+
+  meta.forEach((m) => {
+    if (m.isLocked) {
+      columnWidths[m.id] = m.lockedWidth;
+      return;
+    }
+    if (absorber && m.id === absorber.id) {
+      columnWidths[m.id] = undefined;
+      return;
+    }
+    const share = m.hardMin + (surplus * m.preferred) / totalPrefWeight;
+    columnWidths[m.id] = Math.max(m.hardMin, Math.floor(share));
+  });
+
+  return { columnWidths, tableMinWidth: undefined, needsHorizontalScroll: false };
 }
 
 export function fastGlobalRowFilter(row: any, _columnId: string, filterValue: string): boolean {

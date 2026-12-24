@@ -1,6 +1,6 @@
 # Center_Manager_App — Current Status
 
-- **Last Updated**: `2026-12-24`
+- **Last Updated**: `2026-12-25`
 - **Status**: Active (Local Windows Desktop Server)
 - **Version**: `1.0.0` (`VERSION`)
 - **Primary Stack**: React 19, Vite, TypeScript, TailwindCSS v4 (`frontend/`) + Python FastAPI, Uvicorn, SQLite (`backend/`, `data/test_formatter.db`)
@@ -38,7 +38,7 @@ Full-stack local desktop tutoring center management system covering executive da
 | `installer/` | Windows `.exe` installer build scripts (`main_background.pyw`, `app.ico`) |
 | `scripts/` | Active local utility scripts (`dev.py`, `sync_upstream_tools.py` supporting `--check` and `--wasm-only`) |
 | `docs/` | Active local documentation (`IMPLEMENTATION.md`, `walkthrough.md`, `Do_later.md`, `ui_references/`) |
-| `tests/` | Automated pytest backend tests (`12` passing) and `frontend/src/__tests__/` Vitest tests (`18` passing) |
+| `tests/` | Automated pytest backend tests (`12` passing) and `frontend/src/__tests__/` Vitest tests (`19` passing) |
 
 ## 3. Current State & Recently Completed Work
 - **Full Visual UI Audit & P0/P1/P2 Cleanup Executed (`2026-12-24`)**:
@@ -85,7 +85,7 @@ Full-stack local desktop tutoring center management system covering executive da
       - **Staff-Friendly Excel Exports + Last-Sheet Glossary**: Added `frontend/src/utils/excelGlossary.ts` (`appendReportGlossarySheet` appending `Chú Giải Thuật Ngữ` as the last sheet on every Báo Cáo Học Tập / Báo Cáo Thống Kê / Kết Quả Học Tập Excel export, defining `EMA`, `α`, `ω/w`, `σ`, `IQR`, `PI`, `Slope`, and the 3-test recovery rule); removed technical statistical jargon (`EMA`, `σ`, `IQR`, `PI`, model names) from main Excel tables/headers/commentary (`reportExportCommentary.ts` + extracted `reportSkillExportCommentary.ts`, `exportReportSections.ts`, `exportGroupingExcel.ts`, `overviewWorkbookSheets.ts`, `exportRemedialExcel.ts`, `ResultHistoryTable.tsx`).
       - **Straight-to-Conclusion Distribution Commentary**: Simplified `DistributionCommentaryCard.tsx` and `distributionEvaluation.ts` to skip verbose MOET statistical bullets and `σ`/`IQR`/`vùng lõi 50%` preambles, going straight to concise actionable conclusions.
       - **Edit Button & DataTable Overhaul**: Replaced the circular `<Edit3 />` pen icon across `SinglePenButton.tsx` (`EditActionButton`), `StudentDetailCard`, `TeacherDetailCard`, `useScheduleColumns`, and `TimePhaseModal` with a clean flat `Sửa` tonal pill; updated `.agents/AGENTS.md` Section 3.5 & 4.1; removed dedicated checkbox & `_expander` columns from `DataTable` (click row auto-expands/closes, fixed blue row highlight + `Ctrl/Shift+Click` multi-select), and fixed `table-layout: fixed` column width resolution (`resolveDataTableColumnWidths` in `useDataTableLayout.ts`) so `STT` stays locked at `48–52px`.
-      - **Line Graph Visual Richness & Multi-Row Table Optimization**: Boosted line graph area gradient fill opacity (`0.18–0.34` + hover focus halos in `ChartSvgPlot.tsx`, `0.40–0.42` + `useId()` in `MiniTrendSparkline.tsx`); optimized multi-row tables with `React.memo`-wrapped `DataTableRow` & `MasteryHeatmapRow.tsx`, plain-DOM `MasteryTooltip.tsx`, fast substring-first `fastGlobalRowFilter`, auto-virtualization threshold `> 50` unpaginated rows, removed per-`<td>` CSS transitions & toolbar Framer Motion `layout`, decoupled `useAttendanceColumns` from `colAverages` via `tableMeta` + fixed `CheckScoreInput` `useLayoutEffect` deps, and precomputed `recentScoresByStudent` in `useRankingColumns.tsx`.
+      - **Class Card, Dashboard & Big-Monitor Responsive Table Polish (`2026-12-25`)**: Removed redundant `Sửa` button from `ClassCard.tsx` and `ClassTableView.tsx` (edit already lives in `ClassDetailHeader` `⋯` menu); replaced loud shadowed `Mở` button in Dashboard `ActiveClassesOverview.tsx` with a subtle `ChevronRight` on the clickable card; added live `ResizeObserver` proportional width allocation in `DataTable.tsx` (`resolveDataTableColumnWidths` in `useDataTableLayout.ts`) and `MasteryHeatmap.tsx` so tables expand cleanly across wide 27-inch monitors with zero forced horizontal scrollbar while keeping `STT`/`actions` compact and enabling horizontal scroll only on genuinely narrow viewports.
 
 ## 4. Known Issues, Gaps & Pending Work
 - Database table for roles currently contains both `"Quản Lý"` and `"Quản lý"` rows (deduplicated cleanly in UI by `PermissionsTab.tsx`); old duplicate DB row can be pruned via Settings/Roles UI anytime.
@@ -96,6 +96,7 @@ Full-stack local desktop tutoring center management system covering executive da
 - Gitignored local state/secrets: `.auth_secret`, `data/test_formatter.db`, `configs/config.json`, `workspace_files/`, `archive/`, `backups/`, `temp/`, `frontend/public/{wordcraft,pdfcraft,gridcraft}/`.
 
 ## 6. Recent Change Log
+- `2026-12-25`: Removed redundant `Sửa` action from `ClassCard` & `ClassTableView` (already in class detail `⋯` menu); replaced standout `Mở` button in Dashboard `ActiveClassesOverview` with a quiet chevron on the clickable card; rebuilt `DataTable` and `MasteryHeatmap` with live `ResizeObserver` proportional column scaling so wide 27-inch monitors fill 100% width with zero unnecessary horizontal scrollbar (`12/12` pytest, `19/19` Vitest, clean Vite build).
 - `2026-12-24`: Added research-backed 3-consecutive-test mastery recovery across backend & frontend; removed technical jargon from Excel exports for general staff while appending `Chú Giải Thuật Ngữ` as the last sheet on all Báo Cáo Học Tập exports; simplified MOET distribution commentary straight to conclusion; replaced pen icon edit button with flat `Sửa` pill; removed checkbox & expand columns in `DataTable` (auto-expand on row click, fixed highlight selection, locked compact `STT`); boosted line chart gradient fills and optimized multi-row table rendering (`12/12` pytest, `18/18` Vitest, clean Vite build).
 - `2026-12-24`: Added section-level Vietnamese commentary blocks (`writeCommentaryBlock` + `reportExportCommentary.ts` + `exportReportSections.ts`) to every class/center Excel export across `Báo Cáo Thống Kê` (Rankings, Grouping, Fluctuations, Remedial, Mastery Matrix, Unit Breakdown, Class Benchmark, Grade History, and multi-sheet `Báo Cáo Tổng Quan`), skipping commentary for individual student exports.
 - `2026-12-24`: Added multi-sheet `Xuất Excel Tổng Hợp` action to the `Tổng Quan` `⋮` 3-dots menu (`ReportsHeader.tsx` + `exportOverviewWorkbook.ts` + `overviewWorkbookSheets.ts` + `overviewSkillSheets.ts`), exporting all report sections except `So Sánh Lớp` into sheets as `Trung Tâm - Báo Cáo Tổng Quan - HHhMM_DD-MM-YYYY.xlsx` or `<Tên Lớp> - Báo Cáo Tổng Quan - HHhMM_DD-MM-YYYY.xlsx`.

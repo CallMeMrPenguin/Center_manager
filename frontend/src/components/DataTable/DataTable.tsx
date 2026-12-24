@@ -36,6 +36,29 @@ export function DataTable<TData>({
   exportVisibleColumnsOnly = false, tableId, borderless = false, getRowClassName, tableMeta,
 }: DataTableProps<TData>) {
   const tableScrollRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState<number>(0);
+
+  useEffect(() => {
+    const el = tableScrollRef.current;
+    if (!el) return;
+    let rafId = 0;
+    const measure = () => {
+      const nextW = Math.floor(el.clientWidth);
+      if (nextW > 0) {
+        setContainerWidth((prev) => (Math.abs(prev - nextW) > 1 ? nextW : prev));
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(measure);
+    });
+    ro.observe(el);
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, [loading, data.length]);
 
   const {
     columnSizing,
@@ -184,19 +207,14 @@ export function DataTable<TData>({
     [table, columnOrder, columnVisibility]
   );
 
-  const resolvedColumnWidths = useMemo(
-    () => resolveDataTableColumnWidths(visibleFlatColumns, columnSizing, callerExplicitSizes),
-    [visibleFlatColumns, columnSizing, callerExplicitSizes]
+  const {
+    columnWidths: resolvedColumnWidths,
+    tableMinWidth: totalMinTableWidth,
+    needsHorizontalScroll,
+  } = useMemo(
+    () => resolveDataTableColumnWidths(visibleFlatColumns, columnSizing, callerExplicitSizes, containerWidth),
+    [visibleFlatColumns, columnSizing, callerExplicitSizes, containerWidth]
   );
-
-  const totalMinTableWidth = useMemo(() => {
-    return visibleFlatColumns.reduce((acc: number, col: any) => {
-      const w = resolvedColumnWidths[col.id];
-      if (typeof w === 'number') return acc + w;
-      const minW = typeof col.columnDef?.minSize === 'number' ? col.columnDef.minSize : 110;
-      return acc + Math.max(minW, 110);
-    }, 0);
-  }, [visibleFlatColumns, resolvedColumnWidths]);
 
   const totalFiltered = table.getFilteredRowModel().rows.length;
   const hasActiveFilter = globalFilter !== '' || columnFilters.length > 0;
@@ -290,7 +308,7 @@ export function DataTable<TData>({
         <div className="relative flex-1 min-h-0 flex flex-col">
           <div
             ref={tableScrollRef}
-            className={`w-full overflow-x-auto relative ${useVirt ? 'overflow-y-auto flex-1 min-h-0' : 'overflow-y-visible'}`}
+            className={`w-full relative ${needsHorizontalScroll ? 'overflow-x-auto' : 'overflow-x-hidden'} ${useVirt ? 'overflow-y-auto flex-1 min-h-0' : 'overflow-y-visible'}`}
             style={{ overscrollBehaviorX: 'contain', WebkitOverflowScrolling: 'touch' }}
           >
             <DndContext
@@ -303,7 +321,7 @@ export function DataTable<TData>({
                   className="text-left text-sm data-table-main"
                   style={{
                     tableLayout: 'fixed',
-                    minWidth: totalMinTableWidth ? `${totalMinTableWidth}px` : '100%',
+                    minWidth: totalMinTableWidth ? `${totalMinTableWidth}px` : undefined,
                     width: '100%',
                     borderCollapse: 'separate',
                     borderSpacing: 0,

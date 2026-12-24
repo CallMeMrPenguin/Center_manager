@@ -1,7 +1,6 @@
 import React from 'react';
-import { ArrowRight, Users, DoorOpen, User } from 'lucide-react';
+import { ArrowRight, ChevronRight, Users, DoorOpen, User } from 'lucide-react';
 import { ActiveClassItem } from '../types';
-import { Button } from '../../../components/button';
 import { format1Dec } from '../../../utils';
 
 interface ActiveClassesOverviewProps {
@@ -41,11 +40,11 @@ export const ActiveClassesOverview: React.FC<ActiveClassesOverviewProps> = ({ cl
             <div
               key={cls.id}
               onClick={() => onNavigate('classes', { classId: cls.id })}
-              className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/80 hover:bg-slate-100/90 transition cursor-pointer group"
+              className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/80 hover:bg-blue-50/55 transition cursor-pointer group"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div
-                  className="w-9 h-9 rounded-xl font-black text-xs flex items-center justify-center shrink-0 text-white shadow-2xs"
+                  className="w-9 h-9 rounded-xl font-black text-xs flex items-center justify-center shrink-0 text-white"
                   style={{ backgroundColor: cls.color }}
                 >
                   {cls.class_name.slice(0, 2).toUpperCase()}
@@ -56,7 +55,7 @@ export const ActiveClassesOverview: React.FC<ActiveClassesOverviewProps> = ({ cl
                       {cls.class_name}
                     </span>
                     {cls.avg_score !== null && (
-                      <span className="text-[10px] font-mono font-black px-1.5 py-0.5 rounded-md bg-white text-blue-700 shadow-2xs">
+                      <span className="text-[10px] font-mono font-black px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700">
                         {format1Dec(cls.avg_score)}
                       </span>
                     )}
@@ -76,22 +75,15 @@ export const ActiveClassesOverview: React.FC<ActiveClassesOverviewProps> = ({ cl
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-slate-600 bg-white px-2 py-1 rounded-lg shadow-2xs">
+              <div className="flex items-center gap-2 shrink-0 text-slate-500">
+                <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-slate-600">
                   <Users size={11} className="text-slate-400" />
                   {cls.student_count}
                 </span>
-                <Button
-                  variant="white"
-                  size="xs"
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onNavigate('classes', { classId: cls.id });
-                  }}
-                >
-                  Mở
-                </Button>
+                <ChevronRight
+                  size={15}
+                  className="text-slate-300 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all"
+                />
               </div>
             </div>
           ))}

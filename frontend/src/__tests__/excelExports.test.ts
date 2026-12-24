@@ -19,6 +19,7 @@ import {
 import { buildRankingsCommentary } from '../pages/reports/utils/reportExportCommentary';
 import { buildDistributionEvaluation } from '../pages/reports/utils/distributionEvaluation';
 import { computeWeaknessRemedialList } from '../pages/reports/utils/computeWeaknessRemedial';
+import { resolveDataTableColumnWidths } from '../components/DataTable/useDataTableLayout';
 import {
   appendRankingsSheet,
   appendGroupingSheet,
@@ -296,5 +297,32 @@ describe('Modern ExcelJS theme & workbook generation', () => {
       ],
     });
     expect(rows.map((r) => r.student_id)).toEqual([2]);
+  });
+
+  it('fills 27-inch wide monitors proportionally without horizontal scroll while locking STT narrow', () => {
+    const cols = [
+      { id: 'stt', columnDef: { id: 'stt', size: 50 } },
+      { id: 'full_name', columnDef: { accessorKey: 'full_name', header: 'Họ và Tên', size: 160 } },
+      { id: 'class_name', columnDef: { accessorKey: 'class_name', header: 'Lớp', size: 86 } },
+      { id: 'avg_vocab', columnDef: { id: 'avg_vocab', size: 78 } },
+      { id: 'avg_grammar', columnDef: { id: 'avg_grammar', size: 82 } },
+      { id: 'avg_homework', columnDef: { id: 'avg_homework', size: 72 } },
+      { id: 'avg_mock_test', columnDef: { id: 'avg_mock_test', size: 82 } },
+      { id: 'overallAvg', columnDef: { id: 'overallAvg', size: 176 } },
+    ];
+    const explicit = { stt: 50, full_name: 160, class_name: 86, avg_vocab: 78, avg_grammar: 82, avg_homework: 72, avg_mock_test: 82, overallAvg: 176 };
+
+    // Wide 27-inch monitor (2100px table container) with stale wide localStorage columnSizing
+    const staleSizing = { stt: 50, full_name: 350, class_name: 260, avg_vocab: 240, avg_grammar: 240, avg_homework: 240, avg_mock_test: 240, overallAvg: 320 };
+    const wide = resolveDataTableColumnWidths(cols, staleSizing, explicit, 2100);
+    expect(wide.needsHorizontalScroll).toBe(false);
+    expect(wide.tableMinWidth).toBeUndefined();
+    expect(wide.columnWidths.stt).toBeLessThanOrEqual(56);
+    expect(wide.columnWidths.full_name).toBeUndefined(); // absorber fills remainder cleanly
+
+    // Narrow 480px viewport legitimately activates horizontal scroll
+    const narrow = resolveDataTableColumnWidths(cols, {}, explicit, 480);
+    expect(narrow.needsHorizontalScroll).toBe(true);
+    expect(narrow.tableMinWidth).toBeGreaterThan(480);
   });
 });

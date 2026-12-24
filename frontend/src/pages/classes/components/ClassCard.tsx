@@ -1,20 +1,18 @@
 import React from 'react';
 import { User, MapPin, Users } from 'lucide-react';
 import { ClassItem, getClassColor } from '../types';
-import { SinglePenButton } from '../../../components/button';
 
 interface ClassCardProps {
   cls: ClassItem;
   index: number;
   onSelect: (cls: ClassItem) => void;
-  onEdit: (cls: ClassItem) => void;
+  onEdit?: (cls: ClassItem) => void;
 }
 
 export const ClassCard: React.FC<ClassCardProps> = ({
   cls,
   index,
   onSelect,
-  onEdit,
 }) => {
   const cardColor = getClassColor(cls, index);
 
@@ -29,20 +27,11 @@ export const ClassCard: React.FC<ClassCardProps> = ({
         style={{ backgroundColor: cardColor }}
       />
 
-      {/* 1. Header: Class Name + Single Pen Edit */}
+      {/* 1. Header: Class Name */}
       <div className="flex items-center justify-between gap-2 pt-0.5">
         <h3 className="text-base font-black text-slate-900 tracking-tight truncate group-hover:text-blue-600 transition-colors">
           {cls.class_name}
         </h3>
-
-        <SinglePenButton
-          size={13}
-          onClick={(e) => {
-            e.stopPropagation();
-            onEdit(cls);
-          }}
-          title="Chỉnh sửa lớp học"
-        />
       </div>
 
       <div className="my-2.5 space-y-1.5 text-xs">
