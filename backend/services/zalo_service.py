@@ -191,125 +191,12 @@ def import_class_parents_to_zalo(class_id: int) -> Dict[str, Any]:
         conn.close()
 
 
-def _find_zalo_exe() -> Optional[str]:
-    local_app = os.environ.get("LOCALAPPDATA", "")
-    candidates = [
-        os.path.join(local_app, "Programs", "Zalo", "Zalo.exe"),
-        os.path.join(os.environ.get("PROGRAMFILES", ""), "Zalo", "Zalo.exe"),
-        os.path.join(os.environ.get("PROGRAMFILES(X86)", ""), "Zalo", "Zalo.exe"),
-    ]
-    for path in candidates:
-        if path and os.path.exists(path):
-            return path
-    return None
-
-
 def get_zalo_desktop_status() -> Dict[str, Any]:
-    exe = _find_zalo_exe()
-    running = False
-    try:
-        import win32gui
+    from services.zalo_desktop_driver import find_zalo_exe, find_main_zalo_hwnd
 
-        def _enum_cb(hwnd, found):
-            if win32gui.IsWindowVisible(hwnd):
-                title = win32gui.GetWindowText(hwnd) or ""
-                if "zalo" in title.lower():
-                    found.append(hwnd)
-
-        found_hwnds: List[int] = []
-        win32gui.EnumWindows(_enum_cb, found_hwnds)
-        running = len(found_hwnds) > 0
-    except Exception:
-        pass
+    exe = find_zalo_exe()
+    running = bool(find_main_zalo_hwnd(require_full_ui=False))
     return {"installed": bool(exe), "running": running, "exe_path": exe or ""}
-
-
-def _copy_image_to_clipboard(jpg_bytes: bytes) -> bool:
-    try:
-        from PIL import Image
-        import win32clipboard
-
-        img = Image.open(io.BytesIO(jpg_bytes)).convert("RGB")
-        bmp_buf = io.BytesIO()
-        img.save(bmp_buf, format="BMP")
-        dib_data = bmp_buf.getvalue()[14:]  # Strip 14-byte BITMAPFILEHEADER for CF_DIB
-
-        win32clipboard.OpenClipboard()
-        try:
-            win32clipboard.EmptyClipboard()
-            win32clipboard.SetClipboardData(win32clipboard.CF_DIB, dib_data)
-        finally:
-            win32clipboard.CloseClipboard()
-        return True
-    except Exception as e:
-        print("[Zalo clipboard image error]:", e)
-        return False
-
-
-def _copy_text_to_clipboard(text: str) -> bool:
-    try:
-        import win32clipboard
-        import win32con
-
-        win32clipboard.OpenClipboard()
-        try:
-            win32clipboard.EmptyClipboard()
-            win32clipboard.SetClipboardData(win32con.CF_UNICODETEXT, text)
-        finally:
-            win32clipboard.CloseClipboard()
-        return True
-    except Exception:
-        return False
-
-
-def _focus_zalo_window(timeout: float = 5.0) -> bool:
-    try:
-        import win32gui
-        import win32con
-
-        deadline = time.time() + timeout
-        while time.time() < deadline:
-            matches: List[int] = []
-
-            def _cb(hwnd, acc):
-                if win32gui.IsWindowVisible(hwnd):
-                    title = (win32gui.GetWindowText(hwnd) or "").strip()
-                    if title.lower().startswith("zalo"):
-                        acc.append(hwnd)
-
-            win32gui.EnumWindows(_cb, matches)
-            if matches:
-                hwnd = matches[0]
-                win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
-                try:
-                    win32gui.SetForegroundWindow(hwnd)
-                except Exception:
-                    pass
-                return True
-            time.sleep(0.25)
-    except Exception:
-        pass
-    return False
-
-
-def _ensure_zalo_launched() -> bool:
-    if _focus_zalo_window(timeout=0.5):
-        return True
-    exe = _find_zalo_exe()
-    if exe:
-        try:
-            subprocess.Popen([exe], close_fds=True)
-        except Exception:
-            return False
-        return _focus_zalo_window(timeout=6.0)
-    return False
-
-
-def _send_keys(keys: str):
-    import win32com.client
-
-    shell = win32com.client.Dispatch("WScript.Shell")
-    shell.SendKeys(keys)
 
 
 def send_session_jpg_via_zalo(
@@ -320,9 +207,22 @@ def send_session_jpg_via_zalo(
     auto_send: bool = True,
 ) -> Dict[str, Any]:
     """
-    Saves the session JPG, opens Zalo PC for each selected recipient, copies the JPG to
-    clipboard (CF_DIB), and optionally pastes + sends it automatically.
+    Saves the session JPG, waits until Zalo PC's full Electron renderer is loaded & responsive,
+    opens each selected recipient's chat, copies the JPG to clipboard (CF_DIB), and optionally
+    clicks the composer + pastes + sends using hardware-level keystrokes.
     """
+    import win32con
+    from services.zalo_desktop_driver import (
+        ensure_zalo_fully_open,
+        find_main_zalo_hwnd,
+        force_foreground,
+        copy_image_to_clipboard,
+        copy_text_to_clipboard,
+        press_ctrl_combo,
+        press_key,
+        click_chat_composer,
+    )
+
     if not image_base64:
         raise ValueError("Thiếu ảnh báo cáo buổi học để gửi")
 
@@ -339,7 +239,7 @@ def send_session_jpg_via_zalo(
     with open(filepath, "wb") as f:
         f.write(jpg_bytes)
 
-    # Resolve selected contacts
+    # Resolve selected recipients
     init_zalo_db()
     contacts: List[Dict[str, Any]] = []
     if contact_ids:
@@ -352,8 +252,9 @@ def send_session_jpg_via_zalo(
         finally:
             conn.close()
 
-    zalo_ready = _ensure_zalo_launched()
-    clipboard_ok = _copy_image_to_clipboard(jpg_bytes)
+    zalo_hwnd, launch_mode = ensure_zalo_fully_open()
+    zalo_ready = zalo_hwnd is not None
+    clipboard_ok = copy_image_to_clipboard(jpg_bytes)
 
     if not contacts:
         return {
@@ -361,12 +262,13 @@ def send_session_jpg_via_zalo(
             "filename": filename,
             "filepath": filepath,
             "zalo_opened": zalo_ready,
+            "launch_mode": launch_mode,
             "clipboard_ready": clipboard_ok,
             "results": [],
         }
 
     results: List[Dict[str, Any]] = []
-    for c in contacts:
+    for idx, c in enumerate(contacts):
         c_name = c.get("name", "")
         c_type = c.get("contact_type", "phone")
         c_phone = normalize_vn_phone(c.get("phone", "")) if c_type == "phone" else ""
@@ -379,36 +281,50 @@ def send_session_jpg_via_zalo(
                     os.startfile(f"zalo://conversation?phone={c_phone}")
                 except Exception:
                     os.startfile(f"https://zalo.me/{c_phone}")
-                time.sleep(1.5)
-                _focus_zalo_window(timeout=2.0)
+                # Give Zalo sufficient time to load the conversation pane
+                time.sleep(3.0 if idx == 0 else 2.2)
+                hwnd = find_main_zalo_hwnd(require_full_ui=True) or zalo_hwnd
+                if hwnd:
+                    force_foreground(hwnd)
+                    time.sleep(0.45)
             else:
-                if _focus_zalo_window(timeout=2.0):
+                hwnd = find_main_zalo_hwnd(require_full_ui=True) or zalo_hwnd
+                if hwnd:
+                    force_foreground(hwnd)
+                    time.sleep(0.4)
                     search_term = str(c.get("phone") or c_name).strip()
-                    _copy_text_to_clipboard(search_term)
-                    _send_keys("^f")
-                    time.sleep(0.35)
-                    _send_keys("^a")
-                    time.sleep(0.1)
-                    _send_keys("^v")
-                    time.sleep(0.9)
-                    _send_keys("{ENTER}")
-                    time.sleep(0.8)
+                    copy_text_to_clipboard(search_term)
+                    press_ctrl_combo("F")
+                    time.sleep(0.55)
+                    press_ctrl_combo("A")
+                    time.sleep(0.15)
+                    press_ctrl_combo("V")
+                    time.sleep(1.5)
+                    press_key(win32con.VK_RETURN)
+                    time.sleep(1.3)
 
             # Put JPG onto clipboard for pasting into chat
-            clipboard_ok = _copy_image_to_clipboard(jpg_bytes)
+            clipboard_ok = copy_image_to_clipboard(jpg_bytes)
 
             if auto_send and zalo_ready and clipboard_ok:
-                time.sleep(0.35)
-                _send_keys("^v")
-                time.sleep(0.85)
-                _send_keys("{ENTER}")
-                time.sleep(0.6)
-                if caption.strip():
-                    _copy_text_to_clipboard(caption.strip())
-                    _send_keys("^v")
+                hwnd = find_main_zalo_hwnd(require_full_ui=True) or zalo_hwnd
+                if hwnd:
+                    force_foreground(hwnd)
                     time.sleep(0.25)
-                    _send_keys("{ENTER}")
-                    time.sleep(0.4)
+                    click_chat_composer(hwnd)
+                    time.sleep(0.3)
+                press_ctrl_combo("V")
+                # Wait for Zalo Electron to finish rendering the pasted image preview
+                time.sleep(1.6)
+                press_key(win32con.VK_RETURN)
+                time.sleep(0.9)
+                if caption.strip():
+                    copy_text_to_clipboard(caption.strip())
+                    time.sleep(0.15)
+                    press_ctrl_combo("V")
+                    time.sleep(0.35)
+                    press_key(win32con.VK_RETURN)
+                    time.sleep(0.6)
                 status = "auto_sent"
                 detail = "Đã tự động dán và gửi ảnh JPG qua Zalo."
         except Exception as exc:
@@ -426,13 +342,14 @@ def send_session_jpg_via_zalo(
         )
 
     # Keep the JPG on clipboard at the end as a fallback
-    _copy_image_to_clipboard(jpg_bytes)
+    copy_image_to_clipboard(jpg_bytes)
 
     return {
         "success": True,
         "filename": filename,
         "filepath": filepath,
         "zalo_opened": zalo_ready,
+        "launch_mode": launch_mode,
         "clipboard_ready": clipboard_ok,
         "results": results,
     }

@@ -373,8 +373,10 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
     assert "_HS_1" in wb_out.sheetnames
     assert wb_out["_HS_1"].sheet_state == "hidden"
     ws_out = wb_out["Bảng Xếp Hạng"]
-    # Real cell formula on the right (column G = col_count + 2 = 7), zero Picture objects
-    assert "COUNTIF($A$3:$A$4,TRUE)=1" in str(ws_out.cell(row=2, column=7).value or "")
+    # Real cell formulas pinned in frozen rows 1..7 on the right (column G = col_count + 2 = 7), zero Picture objects
+    assert "COUNTIF($A$3:$A$4,TRUE)=1" in str(ws_out.cell(row=1, column=7).value or "")
+    assert "Năng lực:" in str(ws_out.cell(row=2, column=7).value or "")
+    assert "NHẬN XÉT" in str(ws_out.cell(row=3, column=7).value or "")
     assert len(ws_out._images) == 0
 
 

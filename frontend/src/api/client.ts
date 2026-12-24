@@ -8,6 +8,7 @@ export interface RequestOptions extends RequestInit {
   tags?: string[];
   ttlMs?: number;
   forceRefresh?: boolean;
+  timeoutMs?: number;
 }
 
 const revalidateTracker = new Map<string, number>();
@@ -99,10 +100,14 @@ export async function request<T>(path: string, options?: RequestOptions): Promis
   const url = `${API_BASE}${path}`;
 
   const executeFetch = async (): Promise<T> => {
-    const response = await fetchWithTimeout(url, {
-      ...options,
-      headers: mergedHeaders,
-    });
+    const response = await fetchWithTimeout(
+      url,
+      {
+        ...options,
+        headers: mergedHeaders,
+      },
+      options?.timeoutMs ?? DEFAULT_TIMEOUT_MS
+    );
 
     if (!response.ok) {
       const errText = await response.text();

@@ -292,5 +292,5 @@ export const api = {
     filename_hint?: string;
     caption?: string;
     auto_send?: boolean;
-  }) => request<any>('/api/zalo/send', { method: 'POST', body: JSON.stringify(payload) }),
+  }) => request<any>('/api/zalo/send', { method: 'POST', body: JSON.stringify(payload), timeoutMs: 90000 }),
 };

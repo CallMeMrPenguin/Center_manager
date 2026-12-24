@@ -338,8 +338,10 @@ describe('Modern ExcelJS theme & workbook generation', () => {
 
     const cards = buildInteractiveStudentCardRows([lowHw]);
     expect(cards).toHaveLength(1);
-    expect(cards[0].nang_luc).toBe('8.0 / 10');
-    expect(cards[0].comment).toContain('5.5–9.5đ');
-    expect(cards[0].comment).toContain('Dao động cao');
+    expect(cards[0].nang_luc).toBe('8.0/10');
+    expect(cards[0].nl_tone).toBe('emerald');
+    expect(cards[0].stab_tone).toBe('rose');
+    expect(cards[0].cmt_stab).toContain('5.5–9.5đ');
+    expect(cards[0].cmt_stab).toContain('Dao động cao');
   });
 });
