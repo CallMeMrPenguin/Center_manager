@@ -42,7 +42,7 @@ const TAG_HEADER_RE = /^(tài khoản|tên đăng nhập|lớp học|lớp|khố
 const LEFT_HEADER_RE = /họ và tên|học sinh|tên hiển thị|tên|ghi chú|địa chỉ|trường|email|phụ huynh|nội dung|chuyên đề|định hướng|unit/i;
 
 function prettifyTitle(filename: string): string {
-  const clean = filename.replace(/[_-]+/g, ' ').trim();
+  const clean = filename.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
   return clean ? clean.toUpperCase() : 'BÁO CÁO DỮ LIỆU';
 }
 
@@ -230,13 +230,13 @@ export function ExportDropdown<TData>({
       }
       configureMinimalSheet(ws, headerRowNum);
 
-      await downloadExcelWorkbook(workbook, `${filename}_${formatExportTimestamp()}.xlsx`);
+      await downloadExcelWorkbook(workbook, `${filename} - ${formatExportTimestamp()}.xlsx`);
     } catch (err) {
       console.error('ExcelJS export failed, falling back to XLSX:', err);
       const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Data');
-      XLSX.writeFile(wb, `${filename}_${formatExportTimestamp()}.xlsx`);
+      XLSX.writeFile(wb, `${filename} - ${formatExportTimestamp()}.xlsx`);
     }
     setOpen(false);
   };
@@ -265,7 +265,7 @@ export function ExportDropdown<TData>({
       headStyles: { fillColor: [241, 245, 249], textColor: [15, 23, 42], fontStyle: 'bold' },
       alternateRowStyles: { fillColor: [248, 250, 252] },
     });
-    doc.save(`${filename}.pdf`);
+    doc.save(`${filename} - ${formatExportTimestamp()}.pdf`);
     setOpen(false);
   };
 

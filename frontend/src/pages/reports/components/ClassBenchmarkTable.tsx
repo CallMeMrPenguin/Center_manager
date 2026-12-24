@@ -180,7 +180,7 @@ export const ClassBenchmarkTable: React.FC<ClassBenchmarkTableProps> = ({
 
       <DataTable
         tableId="reports-class-benchmark-table"
-        exportFilename="bang_so_sanh_cac_lop"
+        exportFilename="Bảng So Sánh Các Lớp"
         exportVisibleColumnsOnly={true}
         data={crossClassBenchmark}
         columns={classBenchmarkColumns}

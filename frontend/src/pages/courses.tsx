@@ -224,7 +224,7 @@ export default function CoursesPage() {
       <div className="flex-1 min-h-0">
         <DataTable
           tableId="courses-table"
-          exportFilename="danh_sach_khoa_hoc"
+          exportFilename="Danh Sách Khóa Học"
           data={courses}
           columns={columns}
           loading={loading}

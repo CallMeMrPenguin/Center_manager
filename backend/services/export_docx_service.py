@@ -90,12 +90,14 @@ def export_class_docx(
         row_cells[6].text = str(hw2) if hw2 > 0 else "-"
         row_cells[7].text = str(mt) if mt > 0 else "-"
 
+    from services.excel_theme import build_export_filename, format_vn_date
+
     files_dir = get_setting("files_dir")
     if not files_dir or not os.path.exists(files_dir):
         files_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "workspace_files")
     os.makedirs(files_dir, exist_ok=True)
-    ts = datetime.now().strftime("%S-%M-%H -%d=%m-%y")
-    filename = f"ClassReport_{class_name}_{date_str}_{ts}.docx"
+    vn_date = format_vn_date(date_str)
+    filename = build_export_filename(f"Báo Cáo Buổi Học ({vn_date})", class_name, "docx")
     filepath = os.path.join(files_dir, filename)
     doc.save(filepath)
     return {"status": "success", "filename": filename, "filepath": filepath}

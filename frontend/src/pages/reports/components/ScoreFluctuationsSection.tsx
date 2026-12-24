@@ -249,7 +249,7 @@ export const ScoreFluctuationsSection: React.FC<ScoreFluctuationsSectionProps> =
       <DataTable
         tableId="reports-fluctuations-table"
         exportFilename={appendClassToFilename(
-          'bien_dong_diem_so',
+          'Biến Động Điểm Số',
           scoreFluctuations[0]?.class_name
         )}
         exportVisibleColumnsOnly={true}

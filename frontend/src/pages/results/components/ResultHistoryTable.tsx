@@ -178,7 +178,7 @@ export const ResultHistoryTable: React.FC<ResultHistoryTableProps> = ({
         enableColumnVisibility={true}
         enableExport={true}
         exportFilename={appendClassToFilename(
-          studentName ? appendClassToFilename('ket_qua_hoc_tap', studentName) : 'ket_qua_hoc_tap',
+          studentName ? `Kết Quả Học Tập - ${studentName}` : 'Kết Quả Học Tập',
           selectedClassName
         )}
         searchPlaceholder="Tìm kiếm theo ngày, lớp, ghi chú..."

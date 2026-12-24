@@ -246,7 +246,7 @@ export const UnitBreakdownTable: React.FC<UnitBreakdownTableProps> = ({ data, cl
         pageSize={20}
         searchPlaceholder="Tìm theo bài học, kỹ năng..."
         emptyMessage="Chưa có dữ liệu bài học nào."
-        exportFilename={appendClassToFilename('thong_ke_ky_nang_unit', classNameLabel)}
+        exportFilename={appendClassToFilename('Thống Kê Kỹ Năng & Unit', classNameLabel)}
         borderless={true}
         initialSorting={[{ id: 'avg_score', desc: false }]}
       />

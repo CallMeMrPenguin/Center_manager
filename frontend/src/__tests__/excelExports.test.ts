@@ -11,6 +11,8 @@ import {
   autoFitColumns,
   computeAutoRowHeight,
   configureMinimalSheet,
+  buildExportFilename,
+  buildTimestampedExportFilename,
   EXCEL_COLORS,
 } from '../utils/excelTheme';
 
@@ -109,5 +111,41 @@ describe('Modern ExcelJS theme & workbook generation', () => {
     row.getCell(5).value = 'Cần Phụ Đạo Gấp';
     applySemanticTextStyle(row.getCell(5), 'Cần Phụ Đạo Gấp');
     expect((row.getCell(5).font as any)?.color?.argb).toBe(EXCEL_COLORS.roseText);
+  });
+
+  it('formats Vietnamese export filenames with class first, diacritics, and Vietnamese time_date', () => {
+    const fixedDate = new Date(2026, 11, 24, 21, 12, 0);
+    expect(buildExportFilename('Ma Trận Nắm Vững Kiến Thức', 'Kid 8.1')).toBe(
+      'Kid 8.1 - Ma Trận Nắm Vững Kiến Thức'
+    );
+    expect(buildExportFilename('Danh Sách Học Sinh', 'Tất cả lớp')).toBe('Danh Sách Học Sinh');
+    expect(
+      buildTimestampedExportFilename('Ma Trận Nắm Vững Kiến Thức', 'Kid 8.1', 'xlsx', fixedDate)
+    ).toBe('Kid 8.1 - Ma Trận Nắm Vững Kiến Thức - 21h12_24-12-2026.xlsx');
+  });
+
+  it('keeps KPI summary cards compact on wide sheets instead of stretching across all columns', async () => {
+    const wb = await createExcelWorkbook();
+    const ws = wb.addWorksheet('WideMatrix');
+    const colWidths = [10, 24, 13, ...Array(14).fill(18)];
+    colWidths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+
+    writeKpiStrip(
+      ws,
+      4,
+      [
+        { label: 'Tổng học sinh', value: '20 HS' },
+        { label: 'Số chuyên đề', value: '14 mục' },
+        { label: 'Điểm TB', value: '7.4 / 10' },
+        { label: 'Nắm vững', value: '45%' },
+      ],
+      colWidths.length,
+      colWidths
+    );
+
+    // Compact cards stay on the left (cols 1..6), leaving far-right columns cleanly untouched
+    expect(ws.getCell(4, 1).value).toBe('TỔNG HỌC SINH');
+    expect(ws.getCell(4, 10).value).toBeNull();
+    expect(ws.getCell(4, 10).fill).toBeUndefined();
   });
 });

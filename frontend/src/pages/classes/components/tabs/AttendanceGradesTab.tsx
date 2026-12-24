@@ -9,6 +9,7 @@ import { exportClassReportPng } from '../../utils/exportClassReportPng';
 import { SessionOverviewBanner } from './SessionOverviewBanner';
 import { MobileAttendanceMatrix } from './MobileAttendanceMatrix';
 import { showToast } from '../../../../components/Toast';
+import { buildExportFilename, formatVnDateForFilename } from '../../../../utils/excelTheme';
 
 interface AttendanceGradesTabProps {
   selectedClass: ClassItem;
@@ -193,7 +194,10 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
             );
           }}
           pageSize={20}
-          exportFilename={`diem_danh_${selectedClass?.class_name || ''}_${attendanceDate}`}
+          exportFilename={buildExportFilename(
+            `Điểm Danh & Điểm Số (${formatVnDateForFilename(attendanceDate)})`,
+            selectedClass?.class_name
+          )}
           onExportExcel={handleExportExcelWithThresholds}
           onExportPng={handleExportPng}
           onExportPdf={handleExportPdf}

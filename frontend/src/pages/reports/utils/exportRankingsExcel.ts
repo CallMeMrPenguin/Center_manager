@@ -1,5 +1,5 @@
 import { getStudentTier } from '../types';
-import { format1Dec, trunc1Dec, formatExportTimestamp } from '../../../utils';
+import { format1Dec, trunc1Dec } from '../../../utils';
 import { computeStudentOverallScore } from '../utils';
 import { showToast } from '../../../components/Toast';
 import {
@@ -17,7 +17,7 @@ import {
   applySemanticTextStyle,
   applyTrendCellStyle,
   autoFitColumns,
-  appendClassToFilename,
+  buildTimestampedExportFilename,
   downloadExcelWorkbook,
 } from '../../../utils/excelTheme';
 
@@ -230,6 +230,9 @@ export async function exportRankingsExcel({
         colCount
       );
 
+      const rowsData = items.map((r, idx) => activeCols.map((c) => c.getValue(r, idx)));
+      const colWidths = autoFitColumns(ws, headers, rowsData, 10, 32);
+
       const headerRowNum = writeKpiStrip(
         ws,
         kpiStart,
@@ -240,14 +243,13 @@ export async function exportRankingsExcel({
           { label: 'Đạt chuẩn (≥ 5.0)', value: `${scored.length ? Math.round((passCount / scored.length) * 100) : 0}%`, color: EXCEL_COLORS.body },
           { label: 'Cần bổ trợ (< 5.0)', value: `${riskCount} HS`, color: riskCount > 0 ? EXCEL_COLORS.roseText : EXCEL_COLORS.muted, bg: riskCount > 0 ? EXCEL_COLORS.roseBg : EXCEL_COLORS.summaryBg },
         ],
-        colCount
+        colCount,
+        colWidths
       );
 
       const hRow = ws.getRow(headerRowNum);
       headers.forEach((h, i) => { hRow.getCell(i + 1).value = h; });
       styleTableHeaderRow(hRow, colCount, leftCols);
-
-      const rowsData = items.map((r, idx) => activeCols.map((c) => c.getValue(r, idx)));
 
       rowsData.forEach((rowVals, rIdx) => {
         const row = ws.getRow(headerRowNum + 1 + rIdx);
@@ -295,11 +297,10 @@ export async function exportRankingsExcel({
           to: { row: headerRowNum + rowsData.length, column: colCount },
         };
       }
-      autoFitColumns(ws, headers, rowsData, 10, 32);
       configureMinimalSheet(ws, headerRowNum);
     };
 
-    let exportBase = 'bang_xep_hang_hoc_sinh';
+    let selectedClassName: string | undefined;
     if (!selectedClassId || selectedClassId === 'all') {
       addClassSheet('Tất Cả Lớp', studentRankings);
       const groups: Record<string, any[]> = {};
@@ -312,11 +313,14 @@ export async function exportRankingsExcel({
     } else {
       const selClassObj = classes.find((c) => String(c.id) === selectedClassId);
       const clsName = selClassObj?.class_name || 'Bảng Xếp Hạng';
-      exportBase = appendClassToFilename('bang_xep_hang_hoc_sinh', selClassObj?.class_name);
+      selectedClassName = selClassObj?.class_name;
       addClassSheet(clsName, filteredRankings);
     }
 
-    await downloadExcelWorkbook(workbook, `${exportBase}_${formatExportTimestamp()}.xlsx`);
+    await downloadExcelWorkbook(
+      workbook,
+      buildTimestampedExportFilename('Bảng Xếp Hạng Học Sinh', selectedClassName, 'xlsx')
+    );
     showToast('Đã xuất file Excel bảng xếp hạng!', 'success');
   } catch (err: any) {
     console.error('Lỗi xuất Excel xếp hạng:', err);

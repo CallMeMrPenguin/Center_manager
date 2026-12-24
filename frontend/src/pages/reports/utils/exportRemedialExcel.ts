@@ -1,4 +1,4 @@
-import { format1Dec, formatExportTimestamp, trunc1Dec } from '../../../utils';
+import { format1Dec, trunc1Dec } from '../../../utils';
 import { showToast } from '../../../components/Toast';
 import { StudentRemedialSummaryRow } from './computeWeaknessRemedial';
 import {
@@ -15,7 +15,7 @@ import {
   applySemanticTextStyle,
   autoFitColumns,
   computeAutoRowHeight,
-  appendClassToFilename,
+  buildTimestampedExportFilename,
   downloadExcelWorkbook,
 } from '../../../utils/excelTheme';
 
@@ -76,16 +76,22 @@ export async function exportRemedialExcel({
       colCount
     );
 
+    const colWidths = [10, 24, 14, 21, 16, 44, 34];
+    colWidths.forEach((w, i) => {
+      ws.getColumn(i + 1).width = w;
+    });
+
     const headerRowNum = writeKpiStrip(
       ws,
       kpiStart,
       [
-        { label: 'Học sinh cần bổ trợ', value: `${rows.length} HS`, color: EXCEL_COLORS.amberText, bg: EXCEL_COLORS.amberBg },
-        { label: 'Phụ đạo gấp (< 5.0đ)', value: `${urgentCount} HS`, color: EXCEL_COLORS.roseText, bg: EXCEL_COLORS.roseBg },
-        { label: 'Chuyên đề Ngữ Pháp yếu', value: `${totalGrammar} chuyên đề`, color: EXCEL_COLORS.purpleText, bg: EXCEL_COLORS.purpleBg },
-        { label: 'Chuyên đề Từ Vựng yếu', value: `${totalVocab} chuyên đề`, color: EXCEL_COLORS.blueText, bg: EXCEL_COLORS.blueBg },
+        { label: 'Học sinh bổ trợ', value: `${rows.length} HS`, color: EXCEL_COLORS.amberText, bg: EXCEL_COLORS.amberBg },
+        { label: 'Phụ đạo gấp (<5.0)', value: `${urgentCount} HS`, color: EXCEL_COLORS.roseText, bg: EXCEL_COLORS.roseBg },
+        { label: 'Ngữ Pháp yếu', value: `${totalGrammar} mục`, color: EXCEL_COLORS.purpleText, bg: EXCEL_COLORS.purpleBg },
+        { label: 'Từ Vựng yếu', value: `${totalVocab} mục`, color: EXCEL_COLORS.blueText, bg: EXCEL_COLORS.blueBg },
       ],
-      colCount
+      colCount,
+      colWidths
     );
 
     const leftCols = new Set<number>([2, 6, 7]);
@@ -115,11 +121,6 @@ export async function exportRemedialExcel({
         grammarLines || '–',
         vocabLines || '–',
       ];
-    });
-
-    const colWidths = [10, 24, 14, 21, 16, 44, 34];
-    colWidths.forEach((w, i) => {
-      ws.getColumn(i + 1).width = w;
     });
 
     formattedRows.forEach((vals, rIdx) => {
@@ -255,8 +256,10 @@ export async function exportRemedialExcel({
     }
     configureMinimalSheet(wsDetail, detailStart);
 
-    const exportBase = appendClassToFilename('danh_sach_can_phu_dao', className);
-    await downloadExcelWorkbook(workbook, `${exportBase}_${formatExportTimestamp()}.xlsx`);
+    await downloadExcelWorkbook(
+      workbook,
+      buildTimestampedExportFilename('Danh Sách Cần Phụ Đạo', className, 'xlsx')
+    );
     showToast('Đã xuất file Excel danh sách cần phụ đạo!', 'success');
   } catch (err: any) {
     console.error('Lỗi xuất Excel phụ đạo:', err);

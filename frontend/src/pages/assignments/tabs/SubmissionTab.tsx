@@ -5,6 +5,7 @@ import { DataTable } from '../../../components/DataTable';
 import { Assignment, AssignmentSubmission, AssignmentDailyLog, AssignmentQuizConfig } from '../types';
 import { WhitePaperAssignmentViewer } from '../components/WhitePaperAssignmentViewer';
 import { format1Dec } from '../../../utils';
+import { buildExportFilename } from '../../../utils/excelTheme';
 
 interface SubmissionTabProps {
   assignment: Assignment | null;
@@ -367,7 +368,7 @@ export const SubmissionTab: React.FC<SubmissionTabProps> = ({
         loading={loading}
         pageSize={20}
         onRowClick={(row) => setReviewingStudent(row)}
-        exportFilename={`nop_bai_${assignment.title.toLowerCase().replace(/\s+/g, '_')}`}
+        exportFilename={buildExportFilename(`Nộp Bài - ${assignment.title}`, assignment.class_name)}
         searchPlaceholder="Tìm theo tên học sinh..."
       />
     </div>

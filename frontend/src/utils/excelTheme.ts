@@ -1,38 +1,24 @@
 import type ExcelJS from 'exceljs';
+import { EXCEL_FONT, EXCEL_COLORS, solidFill } from './excelStyles';
 
-export const EXCEL_FONT = 'Segoe UI';
+export {
+  EXCEL_FONT,
+  EXCEL_COLORS,
+  solidFill,
+  bottomHairline,
+  applyScoreCellStyle,
+  applyPercentCellStyle,
+  applySemanticTextStyle,
+  applyTrendCellStyle,
+} from './excelStyles';
 
-export const EXCEL_COLORS = {
-  ink: 'FF0F172A',
-  body: 'FF1E293B',
-  muted: 'FF64748B',
-  accent: 'FF2563EB',
-  headerBg: 'FFF1F5F9',
-  headerBorder: 'FFCBD5E1',
-  rowDivider: 'FFE2E8F0',
-  zebraBg: 'FFF8FAFC',
-  white: 'FFFFFFFF',
-  summaryBg: 'FFF8FAFC',
-  // Semantic pastel fills & crisp text
-  emeraldBg: 'FFECFDF5',
-  emeraldText: 'FF047857',
-  blueBg: 'FFEFF6FF',
-  blueText: 'FF1D4ED8',
-  indigoBg: 'FFEEF2FF',
-  indigoText: 'FF3730A3',
-  purpleBg: 'FFF5F3FF',
-  purpleText: 'FF6D28D9',
-  pinkBg: 'FFFDF2F8',
-  pinkText: 'FFBE185D',
-  amberBg: 'FFFFFBEB',
-  amberText: 'FFB45309',
-  orangeBg: 'FFFFF7ED',
-  orangeText: 'FFC2410C',
-  roseBg: 'FFFFF1F2',
-  roseText: 'FFBE123C',
-  slateBg: 'FFF1F5F9',
-  slateText: 'FF475569',
-} as const;
+export {
+  sanitizeFilenamePart,
+  formatVnDateForFilename,
+  buildExportFilename,
+  buildTimestampedExportFilename,
+  appendClassToFilename,
+} from './exportFilename';
 
 export interface KpiStripItem {
   label: string;
@@ -40,19 +26,6 @@ export interface KpiStripItem {
   color?: string;
   bg?: string;
 }
-
-export const solidFill = (argb: string): ExcelJS.Fill => ({
-  type: 'pattern',
-  pattern: 'solid',
-  fgColor: { argb },
-});
-
-export const bottomHairline = (
-  color: string = EXCEL_COLORS.rowDivider,
-  style: ExcelJS.BorderStyle = 'thin'
-): Partial<ExcelJS.Borders> => ({
-  bottom: { style, color: { argb: color } },
-});
 
 export function configureMinimalSheet(ws: ExcelJS.Worksheet, freezeRow: number, freezeCols = 0) {
   ws.views = [
@@ -64,7 +37,7 @@ export function configureMinimalSheet(ws: ExcelJS.Worksheet, freezeRow: number, 
     },
   ];
   ws.pageSetup = {
-    paperSize: 9, // A4
+    paperSize: 9,
     orientation: 'landscape',
     fitToPage: true,
     fitToWidth: 1,
@@ -131,47 +104,89 @@ export function safeWorksheetName(rawName: string, usedNames?: Set<string>): str
   return candidate;
 }
 
+/**
+ * Writes compact, scannable KPI cards left-aligned above the table.
+ * Each card takes only 1–2 columns (~16–26 chars wide) instead of stretching across wide sheets.
+ */
 export function writeKpiStrip(
   ws: ExcelJS.Worksheet,
   startRow: number,
   items: KpiStripItem[],
-  colCount: number
+  colCount: number,
+  colWidths?: number[]
 ): number {
-  const visibleItems = items.slice(0, Math.max(1, colCount));
+  const safeCols = Math.max(1, colCount);
+  const visibleItems = items.slice(0, safeCols);
   if (visibleItems.length === 0) return startRow;
+
   const labelRow = ws.getRow(startRow);
   const valueRow = ws.getRow(startRow + 1);
-  labelRow.height = 18;
-  valueRow.height = 24;
+  labelRow.height = 17;
+  valueRow.height = 23;
 
-  const span = Math.max(1, Math.floor(colCount / visibleItems.length));
+  const getColWidth = (colNum: number): number => {
+    const provided = colWidths?.[colNum - 1];
+    if (typeof provided === 'number' && provided > 0) return provided;
+    const existing = ws.getColumn(colNum).width;
+    if (typeof existing === 'number' && existing > 0) return existing;
+    return colNum === 1 ? 9 : 16;
+  };
+
+  let cursor = 1;
   visibleItems.forEach((item, idx) => {
-    const cStart = idx * span + 1;
-    const cEnd = idx === visibleItems.length - 1 ? Math.max(cStart, colCount) : Math.min(colCount, cStart + span - 1);
-    if (cStart > colCount) return;
+    if (cursor > safeCols) return;
+    const remainingAfter = visibleItems.length - 1 - idx;
+    const maxAllowedEnd = safeCols - remainingAfter;
 
-    if (cEnd > cStart) {
-      ws.mergeCells(startRow, cStart, startRow, cEnd);
-      ws.mergeCells(startRow + 1, cStart, startRow + 1, cEnd);
+    const neededWidth = Math.min(
+      24,
+      Math.max(16, item.label.length + 3, String(item.value).length + 4)
+    );
+
+    let cEnd = cursor;
+    const firstWidth = getColWidth(cursor);
+    if (firstWidth < neededWidth && cursor + 1 <= maxAllowedEnd) {
+      const twoColWidth = firstWidth + getColWidth(cursor + 1);
+      if (twoColWidth <= 36 || firstWidth < 13) {
+        cEnd = cursor + 1;
+      }
+    }
+
+    if (cEnd > cursor) {
+      ws.mergeCells(startRow, cursor, startRow, cEnd);
+      ws.mergeCells(startRow + 1, cursor, startRow + 1, cEnd);
     }
 
     const bg = item.bg || EXCEL_COLORS.summaryBg;
-    const lCell = ws.getCell(startRow, cStart);
+    const lCell = ws.getCell(startRow, cursor);
     lCell.value = item.label.toUpperCase();
-    lCell.font = { name: EXCEL_FONT, size: 8.5, bold: true, color: { argb: EXCEL_COLORS.muted } };
+    lCell.font = { name: EXCEL_FONT, size: 8, bold: true, color: { argb: EXCEL_COLORS.muted } };
     lCell.alignment = { vertical: 'bottom', horizontal: 'left', indent: 1 };
 
-    const vCell = ws.getCell(startRow + 1, cStart);
+    const vCell = ws.getCell(startRow + 1, cursor);
     vCell.value = item.value;
-    vCell.font = { name: EXCEL_FONT, size: 12, bold: true, color: { argb: item.color || EXCEL_COLORS.ink } };
+    vCell.font = { name: EXCEL_FONT, size: 11.5, bold: true, color: { argb: item.color || EXCEL_COLORS.ink } };
     vCell.alignment = { vertical: 'top', horizontal: 'left', indent: 1 };
 
-    for (let c = cStart; c <= cEnd; c++) {
-      ws.getCell(startRow, c).fill = solidFill(bg);
-      ws.getCell(startRow + 1, c).fill = solidFill(bg);
-      ws.getCell(startRow, c).border = { top: { style: 'thin', color: { argb: EXCEL_COLORS.rowDivider } } };
-      ws.getCell(startRow + 1, c).border = { bottom: { style: 'thin', color: { argb: EXCEL_COLORS.rowDivider } } };
+    const thinSide = { style: 'thin' as const, color: { argb: EXCEL_COLORS.rowDivider } };
+    for (let c = cursor; c <= cEnd; c++) {
+      const topCell = ws.getCell(startRow, c);
+      const botCell = ws.getCell(startRow + 1, c);
+      topCell.fill = solidFill(bg);
+      botCell.fill = solidFill(bg);
+      topCell.border = {
+        top: thinSide,
+        ...(c === cursor ? { left: thinSide } : {}),
+        ...(c === cEnd ? { right: thinSide } : {}),
+      };
+      botCell.border = {
+        bottom: thinSide,
+        ...(c === cursor ? { left: thinSide } : {}),
+        ...(c === cEnd ? { right: thinSide } : {}),
+      };
     }
+
+    cursor = cEnd + 1;
   });
 
   ws.getRow(startRow + 2).height = 10;
@@ -196,115 +211,6 @@ export function styleTableHeaderRow(row: ExcelJS.Row, colCount: number, leftAlig
   }
 }
 
-export function applyScoreCellStyle(cell: ExcelJS.Cell, score: number) {
-  cell.numFmt = '0.0';
-  cell.alignment = { vertical: 'middle', horizontal: 'center' };
-  if (score >= 8.0) {
-    cell.fill = solidFill(EXCEL_COLORS.emeraldBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.emeraldText } };
-  } else if (score >= 6.5) {
-    cell.fill = solidFill(EXCEL_COLORS.blueBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.blueText } };
-  } else if (score >= 5.0) {
-    cell.fill = solidFill(EXCEL_COLORS.amberBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.amberText } };
-  } else {
-    cell.fill = solidFill(EXCEL_COLORS.roseBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.roseText } };
-  }
-}
-
-export function applyPercentCellStyle(cell: ExcelJS.Cell, pct: number) {
-  if (pct >= 80) {
-    cell.fill = solidFill(EXCEL_COLORS.emeraldBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.emeraldText } };
-  } else if (pct >= 65) {
-    cell.fill = solidFill(EXCEL_COLORS.blueBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.blueText } };
-  } else if (pct >= 50) {
-    cell.fill = solidFill(EXCEL_COLORS.amberBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.amberText } };
-  } else {
-    cell.fill = solidFill(EXCEL_COLORS.roseBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.roseText } };
-  }
-}
-
-export function applySemanticTextStyle(cell: ExcelJS.Cell, rawText: string) {
-  const t = rawText.trim().toLowerCase();
-  if (!t || t === '-' || t === '–') return;
-
-  if (t === 'nam') {
-    cell.fill = solidFill(EXCEL_COLORS.blueBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.blueText } };
-    return;
-  }
-  if (t === 'nữ' || t === 'nu') {
-    cell.fill = solidFill(EXCEL_COLORS.pinkBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.pinkText } };
-    return;
-  }
-
-  if (
-    t.includes('phụ đạo gấp') || t.includes('cần cố gắng') || t.includes('đã nghỉ') ||
-    t.includes('tạm khóa') || t.includes('khóa') || t.includes('vắng') ||
-    t === 'nghỉ' || t.includes('sụt giảm') || t.includes('nguy cơ') ||
-    t.includes('chưa đạt') || t.includes('yếu') || t.includes('kém') || t.includes('đồng')
-  ) {
-    cell.fill = solidFill(EXCEL_COLORS.roseBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.roseText } };
-  } else if (
-    t.includes('cần củng cố') || t.includes('bảo lưu') || t.includes('tạm dừng') ||
-    t.includes('đi muộn') || t.includes('trung bình') || t.includes('giảm nhẹ') ||
-    t.includes('vàng') || t.includes('bạc') || t.includes('cảnh báo')
-  ) {
-    cell.fill = solidFill(EXCEL_COLORS.amberBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.amberText } };
-  } else if (
-    t.includes('quản trị') || t.includes('ngữ pháp') || t.includes('tinh anh') ||
-    t.includes('cao thủ') || t.includes('vượt trội') || t.includes('ưu tú')
-  ) {
-    cell.fill = solidFill(EXCEL_COLORS.purpleBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.purpleText } };
-  } else if (
-    t.includes('đang học') || t.includes('hoạt động') || t.includes('online') ||
-    t.includes('có mặt') || t.includes('đã học') || t.includes('nắm vững') ||
-    t.includes('xuất sắc') || t.includes('xuất chúng') || t.includes('quán quân') ||
-    t.includes('giỏi') || t.includes('đạt yêu cầu') || t.includes('bứt phá') ||
-    t.includes('tiến bộ') || t.includes('trợ giảng') || t.includes('kế toán')
-  ) {
-    cell.fill = solidFill(EXCEL_COLORS.emeraldBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.emeraldText } };
-  } else if (
-    t.includes('giáo viên') || t.includes('từ vựng') || t.includes('sắp diễn ra') ||
-    t.includes('khá') || t.includes('bạch kim') || t.includes('kim cương') ||
-    t.includes('học sinh')
-  ) {
-    cell.fill = solidFill(EXCEL_COLORS.blueBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.blueText } };
-  } else if (t.includes('offline') || t.includes('chưa xếp lớp') || t.includes('chưa có')) {
-    cell.fill = solidFill(EXCEL_COLORS.slateBg);
-    cell.font = { name: EXCEL_FONT, size: 10, color: { argb: EXCEL_COLORS.muted } };
-  }
-}
-
-export function applyTrendCellStyle(cell: ExcelJS.Cell, text: string) {
-  const trimmed = text.trim();
-  if (trimmed.startsWith('+') && !trimmed.startsWith('+0.0')) {
-    cell.fill = solidFill(EXCEL_COLORS.emeraldBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.emeraldText } };
-  } else if (trimmed.startsWith('-') && !trimmed.startsWith('-0.0')) {
-    cell.fill = solidFill(EXCEL_COLORS.roseBg);
-    cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.roseText } };
-  } else {
-    cell.font = { name: EXCEL_FONT, size: 10, color: { argb: EXCEL_COLORS.muted } };
-  }
-}
-
-/**
- * Auto-fits column widths with generous AutoFilter dropdown buffer so headers & values never clip.
- * Returns the computed widths array for dynamic row height estimation.
- */
 export function autoFitColumns(
   ws: ExcelJS.Worksheet,
   headers: string[],
@@ -324,7 +230,6 @@ export function autoFitColumns(
       if (lineLen > dataMaxLine) dataMaxLine = lineLen;
     });
     const isStt = rawHeader.trim().toUpperCase() === 'STT';
-    // Reserve +5 chars on header length for Excel's AutoFilter arrow button
     const targetLen = Math.max(headerMaxLine + 5, dataMaxLine);
     const width = isStt
       ? 10
@@ -335,9 +240,6 @@ export function autoFitColumns(
   return widths;
 }
 
-/**
- * Estimates required Excel row height for wrapped / multi-line cell content so text never clips vertically.
- */
 export function computeAutoRowHeight(
   rowValues: any[],
   colWidths: number[],
@@ -360,20 +262,12 @@ export function computeAutoRowHeight(
   return Math.min(maxHeight, Math.max(minHeight, Math.ceil(maxLines * 15.5) + 10));
 }
 
-export function appendClassToFilename(base: string, className?: string): string {
-  const cleanClass = (className || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '');
-  if (!cleanClass || /^tất_cả/i.test(cleanClass) || /^all$/i.test(cleanClass)) {
-    return base;
-  }
-  return `${base}_${cleanClass}`;
-}
-
 export async function downloadExcelWorkbook(workbook: ExcelJS.Workbook, fileBaseName: string) {
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
-  const safeFile = fileBaseName.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'export';
+  const safeFile = fileBaseName.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Báo Cáo Dữ Liệu';
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

@@ -170,7 +170,7 @@ export const AssignmentListTab: React.FC<AssignmentListTabProps> = ({
       columns={columns}
       loading={loading}
       pageSize={20}
-      exportFilename={appendClassToFilename('danh_sach_bai_tap_venha', selectedClassName)}
+      exportFilename={appendClassToFilename('Danh Sách Bài Tập Về Nhà', selectedClassName)}
       searchPlaceholder={isStudent ? 'Tìm bài tập...' : 'Tìm theo tiêu đề, lớp học...'}
       onRowClick={(row) => {
         if (isStudent) {

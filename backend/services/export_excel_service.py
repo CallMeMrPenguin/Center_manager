@@ -19,6 +19,8 @@ from services.excel_theme import (
     write_title_banner,
     write_kpi_strip,
     style_score_cell,
+    format_vn_date,
+    build_export_filename,
 )
 
 
@@ -35,7 +37,7 @@ def export_class_excel(
 ) -> Dict[str, Any]:
     if not date_str:
         date_str = datetime.now().strftime("%Y-%m-%d")
-    ts = datetime.now().strftime("%S-%M-%H -%d=%m-%y")
+    vn_date = format_vn_date(date_str)
 
     cls_list = get_classes()
     cls_info = next((c for c in cls_list if c["id"] == class_id), None)
@@ -164,7 +166,11 @@ def export_class_excel(
     if t_mt > 0 or len(mt_vals) > 0:
         kpi_items.append({"label": "TB Luyện Đề", "value": f"{t_mt:.1f}" if t_mt > 0 else "-", "color": COLORS["amber_text"], "bg": COLORS["amber_bg"]})
 
-    header_row = write_kpi_strip(ws, kpi_start, kpi_items, num_cols)
+    col_widths = [cfg["width"] for cfg in active_columns]
+    for col_idx, cfg in enumerate(active_columns, 1):
+        ws.column_dimensions[get_column_letter(col_idx)].width = cfg["width"]
+
+    header_row = write_kpi_strip(ws, kpi_start, kpi_items, num_cols, col_widths)
 
     # Table Header
     max_topic_len = max(len(c1_content or ""), len(c2_content or ""))
@@ -302,17 +308,13 @@ def export_class_excel(
         else:
             ws.cell(row=r_idx, column=1, value=f"{title_text}: {names_text}").font = make_font(10, False, COLORS["body"])
 
-    for col_idx, cfg in enumerate(active_columns, 1):
-        ws.column_dimensions[get_column_letter(col_idx)].width = cfg["width"]
-
     configure_minimal_sheet(ws, header_row)
 
     files_dir = get_setting("files_dir")
     if not files_dir or not os.path.exists(files_dir):
         files_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "workspace_files")
     os.makedirs(files_dir, exist_ok=True)
-    safe_class = re.sub(r'[\\/:*?"<>|]+', '_', class_name).strip() or f"Class_{class_id}"
-    filename = f"ClassReport_{safe_class}_{date_str}_{ts}.xlsx"
+    filename = build_export_filename(f"Điểm Danh & Điểm Số ({vn_date})", class_name, "xlsx")
     filepath = os.path.join(files_dir, filename)
     wb.save(filepath)
     return {"status": "success", "filename": filename, "filepath": filepath}

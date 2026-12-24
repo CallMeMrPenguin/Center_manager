@@ -120,7 +120,7 @@ export const StudentRankingsTable: React.FC<StudentRankingsTableProps> = React.m
       <DataTable
         tableId="reports-rankings-table-v2"
         exportFilename={appendClassToFilename(
-          'bang_xep_hang_hoc_sinh',
+          'Bảng Xếp Hạng Học Sinh',
           classes.find((c) => String(c.id) === selectedClassId)?.class_name
         )}
         exportVisibleColumnsOnly={true}

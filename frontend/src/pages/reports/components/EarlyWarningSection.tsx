@@ -274,7 +274,7 @@ export const EarlyWarningSection: React.FC<EarlyWarningSectionProps> = ({
           <DataTable
             tableId="reports-warning-table"
             exportFilename={appendClassToFilename(
-              'hoc_sinh_nguy_co',
+              'Học Sinh Nguy Cơ',
               selectedClassId ? studentRankings.find((r) => String(r.class_id) === selectedClassId)?.class_name : undefined
             )}
             data={atRiskStudents}

@@ -129,7 +129,7 @@ export const ClassTableView: React.FC<ClassTableViewProps> = ({
       enableGlobalSearch={false}
       enableColumnVisibility={true}
       enableExport={true}
-      exportFilename="danh_sach_lop_hoc"
+      exportFilename="Danh Sách Lớp Học"
       onRowClick={onSelectClass}
     />
   );

@@ -371,7 +371,7 @@ export default function SchedulePage() {
             <DataTable
               tableId="schedule-table"
               exportFilename={appendClassToFilename(
-                'lich_hoc',
+                'Lịch Học',
                 classFilter ? classesList.find((c) => String(c.id) === String(classFilter))?.class_name : undefined
               )}
               data={sessions}

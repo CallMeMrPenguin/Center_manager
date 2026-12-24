@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
-import { format1Dec, formatExportTimestamp } from '../../../utils';
+import { format1Dec } from '../../../utils';
+import { buildTimestampedExportFilename } from '../../../utils/excelTheme';
 import { getStudentTier } from '../types';
 import { computeStudentOverallScore } from '../utils';
 import { showToast } from '../../../components/Toast';
@@ -235,8 +236,7 @@ export async function exportRankingsVisual({
   ctx.lineWidth = 2;
   ctx.strokeRect(0, 0, width, currentY);
 
-  const ts = formatExportTimestamp();
-  const baseName = `BangXepHang_${className.replace(/\s+/g, '_')}_${ts}`;
+  const baseName = buildTimestampedExportFilename('Bảng Xếp Hạng Học Sinh', className, '');
 
   if (asPdf) {
     const orientation = width >= totalH ? 'landscape' : 'portrait';

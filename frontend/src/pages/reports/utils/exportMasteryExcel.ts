@@ -1,4 +1,4 @@
-import { format1Dec, formatExportTimestamp, trunc1Dec } from '../../../utils';
+import { format1Dec, trunc1Dec } from '../../../utils';
 import { showToast } from '../../../components/Toast';
 import { HeatmapUnit, HeatmapStudent, resolveFullUnitInfo } from '../components/heatmapUtils';
 import {
@@ -11,7 +11,7 @@ import {
   writeTitleBanner,
   writeKpiStrip,
   applyScoreCellStyle,
-  appendClassToFilename,
+  buildTimestampedExportFilename,
   downloadExcelWorkbook,
 } from '../../../utils/excelTheme';
 
@@ -114,6 +114,19 @@ export async function exportMasteryExcel({
       colCount
     );
 
+    const colWidths: number[] = [
+      10,
+      24,
+      13,
+      ...parsedUnits.map((pu) => {
+        const longestLine = pu.headerLabel.split('\n').reduce((m, s) => Math.max(m, s.length), 0);
+        return Math.min(28, Math.max(15, Math.ceil(longestLine * 1.1) + 4));
+      }),
+    ];
+    colWidths.forEach((w, i) => {
+      ws.getColumn(i + 1).width = w;
+    });
+
     const headerRowNum = writeKpiStrip(
       ws,
       kpiStart,
@@ -121,9 +134,10 @@ export async function exportMasteryExcel({
         { label: 'Tổng học sinh', value: `${sortedStudents.length} HS`, color: EXCEL_COLORS.ink },
         { label: 'Số chuyên đề / Unit', value: `${parsedUnits.length} mục`, color: EXCEL_COLORS.purpleText, bg: EXCEL_COLORS.purpleBg },
         { label: 'Điểm TB toàn bảng', value: overallAvg > 0 ? `${format1Dec(overallAvg)} / 10` : '–', color: EXCEL_COLORS.blueText, bg: EXCEL_COLORS.blueBg },
-        { label: 'Tỷ lệ nắm vững (≥8.0)', value: `${masteredPct}%`, color: EXCEL_COLORS.emeraldText, bg: EXCEL_COLORS.emeraldBg },
+        { label: 'Nắm vững (≥8.0)', value: `${masteredPct}%`, color: EXCEL_COLORS.emeraldText, bg: EXCEL_COLORS.emeraldBg },
       ],
-      colCount
+      colCount,
+      colWidths
     );
 
     // Header Row with color-coded Từ Vựng (blue tint) & Ngữ Pháp (purple tint)
@@ -256,15 +270,6 @@ export async function exportMasteryExcel({
       }
     });
 
-    // Set generous explicit column widths so headers & AutoFilter arrows never collide
-    ws.getColumn(1).width = 10;
-    ws.getColumn(2).width = 24;
-    ws.getColumn(3).width = 13;
-    parsedUnits.forEach((pu, i) => {
-      const longestLine = pu.headerLabel.split('\n').reduce((m, s) => Math.max(m, s.length), 0);
-      ws.getColumn(4 + i).width = Math.min(28, Math.max(15, Math.ceil(longestLine * 1.1) + 4));
-    });
-
     ws.autoFilter = {
       from: { row: headerRowNum, column: 1 },
       to: { row: headerRowNum + studentRows.length, column: colCount },
@@ -273,8 +278,10 @@ export async function exportMasteryExcel({
     // Freeze header rows AND left 3 identifier columns (STT, Học Sinh, TB Cá Nhân)
     configureMinimalSheet(ws, headerRowNum, 3);
 
-    const exportBase = appendClassToFilename('ma_tran_nam_vung_kien_thuc', className);
-    await downloadExcelWorkbook(workbook, `${exportBase}_${formatExportTimestamp()}.xlsx`);
+    await downloadExcelWorkbook(
+      workbook,
+      buildTimestampedExportFilename('Ma Trận Nắm Vững Kiến Thức', className, 'xlsx')
+    );
     showToast('Đã xuất file Excel ma trận nắm vững kiến thức!', 'success');
   } catch (err: any) {
     console.error('Lỗi xuất Excel ma trận:', err);

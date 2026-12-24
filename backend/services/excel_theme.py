@@ -1,3 +1,5 @@
+import re
+from datetime import datetime
 from typing import List, Dict, Any, Optional, Tuple
 import openpyxl
 from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
@@ -84,36 +86,111 @@ def write_title_banner(ws, title: str, subtitle: str, num_cols: int) -> int:
     return 4
 
 
-def write_kpi_strip(ws, start_row: int, items: List[Dict[str, Any]], num_cols: int) -> int:
-    if not items:
-        return start_row
-    ws.row_dimensions[start_row].height = 18
-    ws.row_dimensions[start_row + 1].height = 24
+def format_export_timestamp(dt: Optional[datetime] = None) -> str:
+    """Vietnamese time_date filename suffix: HHhMM_DD-MM-YYYY (e.g. 21h12_24-12-2026)."""
+    now = dt or datetime.now()
+    return now.strftime("%Hh%M_%d-%m-%Y")
 
-    span = max(1, num_cols // len(items))
-    for idx, item in enumerate(items):
-        c_start = idx * span + 1
-        c_end = max(c_start, num_cols) if idx == len(items) - 1 else min(num_cols, c_start + span - 1)
-        if c_start > num_cols:
+
+def format_vn_date(date_str: Optional[str]) -> str:
+    """Converts YYYY-MM-DD into Vietnamese DD-MM-YYYY."""
+    s = (date_str or "").strip()
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", s)
+    if m:
+        return f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
+    return re.sub(r'[\\/:*?"<>|]+', " ", s).strip()
+
+
+def build_export_filename(
+    topic: str,
+    class_name: Optional[str] = None,
+    ext: str = "xlsx",
+    dt: Optional[datetime] = None,
+) -> str:
+    """Builds Vietnamese filename: '[Tên Lớp - ]Nội Dung Có Dấu - HHhMM_DD-MM-YYYY.ext'."""
+    def _clean(val: Optional[str]) -> str:
+        return re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|]+', " ", val or "")).strip()
+
+    clean_topic = _clean(topic) or "Báo Cáo Dữ Liệu"
+    clean_class = _clean(class_name)
+    ts = format_export_timestamp(dt)
+    clean_ext = ext.lstrip(".").strip()
+    prefix = f"{clean_class} - {clean_topic}" if clean_class else clean_topic
+    return f"{prefix} - {ts}.{clean_ext}" if clean_ext else f"{prefix} - {ts}"
+
+
+def write_kpi_strip(
+    ws,
+    start_row: int,
+    items: List[Dict[str, Any]],
+    num_cols: int,
+    col_widths: Optional[List[float]] = None,
+) -> int:
+    safe_cols = max(1, num_cols)
+    visible_items = items[:safe_cols]
+    if not visible_items:
+        return start_row
+
+    ws.row_dimensions[start_row].height = 17
+    ws.row_dimensions[start_row + 1].height = 23
+
+    def _col_w(c_num: int) -> float:
+        if col_widths and 0 <= c_num - 1 < len(col_widths) and col_widths[c_num - 1] > 0:
+            return float(col_widths[c_num - 1])
+        existing = ws.column_dimensions[get_column_letter(c_num)].width
+        if existing and existing > 0:
+            return float(existing)
+        return 9.0 if c_num == 1 else 16.0
+
+    thin_side = Side(style="thin", color=COLORS["row_divider"])
+    cursor = 1
+    for idx, item in enumerate(visible_items):
+        if cursor > safe_cols:
             break
-        if c_end > c_start:
-            ws.merge_cells(start_row=start_row, start_column=c_start, end_row=start_row, end_column=c_end)
-            ws.merge_cells(start_row=start_row + 1, start_column=c_start, end_row=start_row + 1, end_column=c_end)
+        remaining_after = len(visible_items) - 1 - idx
+        max_allowed_end = safe_cols - remaining_after
+
+        lbl_str = str(item["label"])
+        val_str = str(item["value"])
+        needed_w = min(24.0, max(16.0, len(lbl_str) + 3, len(val_str) + 4))
+
+        c_end = cursor
+        first_w = _col_w(cursor)
+        if first_w < needed_w and cursor + 1 <= max_allowed_end:
+            two_w = first_w + _col_w(cursor + 1)
+            if two_w <= 36.0 or first_w < 13.0:
+                c_end = cursor + 1
+
+        if c_end > cursor:
+            ws.merge_cells(start_row=start_row, start_column=cursor, end_row=start_row, end_column=c_end)
+            ws.merge_cells(start_row=start_row + 1, start_column=cursor, end_row=start_row + 1, end_column=c_end)
 
         bg = item.get("bg", COLORS["summary_bg"])
-        lbl = ws.cell(row=start_row, column=c_start, value=str(item["label"]).upper())
+        lbl = ws.cell(row=start_row, column=cursor, value=lbl_str.upper())
         lbl.font = make_font(8, True, COLORS["muted"])
         lbl.alignment = Alignment(horizontal="left", vertical="bottom", indent=1)
 
-        val = ws.cell(row=start_row + 1, column=c_start, value=item["value"])
-        val.font = make_font(12, True, item.get("color", COLORS["ink"]))
+        val = ws.cell(row=start_row + 1, column=cursor, value=item["value"])
+        val.font = make_font(11, True, item.get("color", COLORS["ink"]))
         val.alignment = Alignment(horizontal="left", vertical="top", indent=1)
 
-        for col in range(c_start, c_end + 1):
-            ws.cell(row=start_row, column=col).fill = solid_fill(bg)
-            ws.cell(row=start_row + 1, column=col).fill = solid_fill(bg)
-            ws.cell(row=start_row, column=col).border = KPI_TOP
-            ws.cell(row=start_row + 1, column=col).border = KPI_BOTTOM
+        for col in range(cursor, c_end + 1):
+            t_cell = ws.cell(row=start_row, column=col)
+            b_cell = ws.cell(row=start_row + 1, column=col)
+            t_cell.fill = solid_fill(bg)
+            b_cell.fill = solid_fill(bg)
+            t_cell.border = Border(
+                top=thin_side,
+                left=thin_side if col == cursor else None,
+                right=thin_side if col == c_end else None,
+            )
+            b_cell.border = Border(
+                bottom=thin_side,
+                left=thin_side if col == cursor else None,
+                right=thin_side if col == c_end else None,
+            )
+
+        cursor = c_end + 1
 
     ws.row_dimensions[start_row + 2].height = 10
     return start_row + 3

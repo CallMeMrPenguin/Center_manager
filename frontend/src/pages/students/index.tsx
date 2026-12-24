@@ -259,7 +259,7 @@ export function StudentsPage() {
           onSelectionChange={setSelectedStudents}
           searchPlaceholder="Tìm theo tên, biệt danh, SĐT, trường, tài khoản..."
           pageSize={20}
-          exportFilename="danh_sach_hoc_sinh"
+          exportFilename="Danh Sách Học Sinh"
           toolbarRight={
             selectedStudents.length > 0 ? (
               <Button

@@ -406,7 +406,11 @@ def api_system_check():
 
 @router.post("/api/test/export-excel-csv")
 def api_export_test_excel_csv(req: ExportTestExcelCsvRequest):
-    from services.excel_theme import export_test_questions_excel, flatten_exercises_for_export
+    from services.excel_theme import (
+        export_test_questions_excel,
+        flatten_exercises_for_export,
+        build_export_filename,
+    )
 
     files_dir = get_setting("files_dir")
     if not files_dir or not os.path.exists(files_dir):
@@ -416,7 +420,7 @@ def api_export_test_excel_csv(req: ExportTestExcelCsvRequest):
     fmt = (req.format or req.platform or "xlsx").lower().strip()
     is_xlsx = fmt in ("xlsx", "excel", "excel_full", "kahoot", "quizizz")
     ext = "xlsx" if is_xlsx else "csv"
-    filename = f"exported_test_{int(time.time())}.{ext}"
+    filename = build_export_filename("Bộ Câu Hỏi Đề Thi", None, ext)
     filepath = os.path.join(files_dir, filename)
 
     flattened_rows = flatten_exercises_for_export(

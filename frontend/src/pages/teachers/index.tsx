@@ -317,7 +317,7 @@ export function TeachersPage() {
           onSelectionChange={setSelectedTeachers}
           searchPlaceholder="Tìm theo tên, SĐT, tài khoản, vai trò..."
           pageSize={20}
-          exportFilename="danh_sach_giao_vien"
+          exportFilename="Danh Sách Giáo Viên"
           toolbarRight={
             selectedTeachers.length > 0 ? (
               <Button

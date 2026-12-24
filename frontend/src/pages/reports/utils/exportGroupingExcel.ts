@@ -1,4 +1,4 @@
-import { format1Dec, trunc1Dec, formatExportTimestamp } from '../../../utils';
+import { format1Dec, trunc1Dec } from '../../../utils';
 import { computeStudentOverallScore } from '../utils';
 import { getStudentTier } from '../types';
 import {
@@ -15,6 +15,7 @@ import {
   applyScoreCellStyle,
   applySemanticTextStyle,
   applyTrendCellStyle,
+  buildTimestampedExportFilename,
   downloadExcelWorkbook,
 } from '../../../utils/excelTheme';
 
@@ -46,6 +47,9 @@ export async function exportGroupingExcel(smartGroups: any[], className: string)
     colCount
   );
 
+  const widths = [10, 28, 12, 12, 11, 12, 13, 14, 10, 22];
+  widths.forEach((w, idx) => { ws.getColumn(idx + 1).width = w; });
+
   const headerRowNum = writeKpiStrip(
     ws,
     kpiStart,
@@ -58,7 +62,8 @@ export async function exportGroupingExcel(smartGroups: any[], className: string)
         bg: g.students.length > 0 ? theme.bg : EXCEL_COLORS.summaryBg,
       };
     }),
-    colCount
+    colCount,
+    widths
   );
 
   const hRow = ws.getRow(headerRowNum);
@@ -138,9 +143,10 @@ export async function exportGroupingExcel(smartGroups: any[], className: string)
     });
   });
 
-  const widths = [7, 28, 12, 12, 11, 12, 13, 14, 10, 22];
-  widths.forEach((w, idx) => { ws.getColumn(idx + 1).width = w; });
   configureMinimalSheet(ws, headerRowNum);
 
-  await downloadExcelWorkbook(workbook, `phan_nhom_hoc_tap_${safeClassName}_${formatExportTimestamp()}.xlsx`);
+  await downloadExcelWorkbook(
+    workbook,
+    buildTimestampedExportFilename('Phân Nhóm Học Tập', className, 'xlsx')
+  );
 }

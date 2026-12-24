@@ -357,7 +357,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
           enableGlobalSearch={true}
           enableColumnVisibility={true}
           enableExport={true}
-          exportFilename="tai_khoan_nhan_su"
+          exportFilename="Tài Khoản Nhân Sự"
           searchPlaceholder="Tìm nhân sự theo tên, vai trò..."
         />
       ) : (
@@ -374,7 +374,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
           enableColumnVisibility={true}
           enableExport={true}
           exportFilename={appendClassToFilename(
-            'tai_khoan_hoc_sinh',
+            'Tài Khoản Học Sinh',
             selectedClass !== 'all' ? selectedClass : undefined
           )}
           searchPlaceholder="Tìm học sinh theo tên, lớp..."

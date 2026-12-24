@@ -2,7 +2,8 @@ import jsPDF from 'jspdf';
 import { api } from '../../../api';
 import { showToast } from '../../../components/Toast';
 import { ClassItem, AttendanceRecord } from '../types';
-import { trunc1Dec, format1Dec, formatExportTimestamp } from '../../../utils';
+import { trunc1Dec, format1Dec } from '../../../utils';
+import { buildTimestampedExportFilename, formatVnDateForFilename } from '../../../utils/excelTheme';
 import {
   formatTopicString,
   getScoreStyle,
@@ -303,8 +304,8 @@ export async function exportClassReportPng({
   ctx.lineWidth = 2;
   ctx.strokeRect(0, 0, width, currentY);
 
-  const ts = formatExportTimestamp();
-  const baseName = `ClassReport_${className}_${attendanceDate}_${ts}`;
+  const vnDate = formatVnDateForFilename(attendanceDate);
+  const baseName = buildTimestampedExportFilename(`Báo Cáo Buổi Học (${vnDate})`, className, '');
 
   // 3. Save as PDF or PNG/JPG
   if (asPdf) {

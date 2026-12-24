@@ -277,8 +277,8 @@ export const StudentGradeHistoryTable: React.FC<StudentGradeHistoryTableProps> =
         initialSorting={[{ id: 'date', desc: true }]}
         exportFilename={
           selectedStudentObj
-            ? appendClassToFilename('lich_su_diem', selectedStudentObj.full_name)
-            : appendClassToFilename('lich_su_diem', selectedClassName)
+            ? appendClassToFilename(`Lịch Sử Điểm - ${selectedStudentObj.full_name}`, selectedClassName)
+            : appendClassToFilename('Lịch Sử Điểm Số', selectedClassName)
         }
       />
     </div>

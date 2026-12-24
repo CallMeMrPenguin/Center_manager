@@ -3,6 +3,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '../../../components/DataTable';
 import { SegmentedControl } from '../../../components/tabs/SegmentedControl';
 import { format1Dec } from '../../../utils';
+import { buildExportFilename } from '../../../utils/excelTheme';
 import {
   computeWeaknessRemedialList,
   StudentRemedialSummaryRow,
@@ -271,9 +272,7 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
     [skillFilter, expandedRowIds]
   );
 
-  const exportBaseName = classNameLabel
-    ? `danh_sach_hoc_sinh_can_phu_dao_${classNameLabel.replace(/[\\/:*?"<>|\s]+/g, '_')}`
-    : 'danh_sach_hoc_sinh_can_phu_dao';
+  const exportBaseName = buildExportFilename('Danh Sách Cần Phụ Đạo', classNameLabel);
 
   return (
     <div className="space-y-4 select-none">

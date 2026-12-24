@@ -90,18 +90,17 @@ export function formatDateTime(val: string | Date | null | undefined): string {
 }
 
 /**
- * Format timestamp for any exported file/image: dd-MM-yyyy_HH-mm-ss
- * Example: 29-10-2026_18-06-30 (Standard Vietnamese / International date & time, hours before minutes and seconds)
+ * Format timestamp for any exported file/image in Vietnamese time_date format: HHhMM_DD-MM-YYYY
+ * Example: 21h12_24-12-2026
  */
 export function formatExportTimestamp(d: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   const hh = pad(d.getHours());
   const mm = pad(d.getMinutes());
-  const ss = pad(d.getSeconds());
   const dd = pad(d.getDate());
   const MM = pad(d.getMonth() + 1);
   const yyyy = d.getFullYear();
-  return `${dd}-${MM}-${yyyy}_${hh}-${mm}-${ss}`;
+  return `${hh}h${mm}_${dd}-${MM}-${yyyy}`;
 }
 
 
