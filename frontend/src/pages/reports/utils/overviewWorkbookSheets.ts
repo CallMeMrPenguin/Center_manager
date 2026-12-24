@@ -174,8 +174,8 @@ export function appendGroupingSheet(
   const ws = workbook.addWorksheet(safeWorksheetName('Phân Nhóm Học Lực', usedNames));
   const headers = includeClassCol
     ? ['STT', 'Họ và Tên', 'Lớp', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Tổng Điểm', 'Xu Hướng', 'Xếp Hạng']
-    : ['STT', 'Họ và Tên', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Tổng Điểm', 'Xu Hướng', 'PI', 'Xếp Hạng'];
-  const widths = includeClassCol ? [10, 26, 14, 12, 12, 11, 12, 13, 14, 22] : [10, 28, 12, 12, 11, 12, 13, 14, 10, 22];
+    : ['STT', 'Họ và Tên', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề', 'Tổng Điểm', 'Xu Hướng', 'Phong Độ (/100)', 'Xếp Hạng'];
+  const widths = includeClassCol ? [10, 26, 14, 12, 12, 11, 12, 13, 14, 22] : [10, 28, 12, 12, 11, 12, 13, 14, 16, 22];
   widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
 
   const getScore = (s: any) => computeStudentOverallScore(s) || Number(s.ema_level || 0);

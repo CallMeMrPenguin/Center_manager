@@ -1,6 +1,5 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   HeatmapUnit,
   HeatmapStudent,
@@ -90,16 +89,10 @@ export const MasteryTooltip: React.FC<MasteryTooltipProps> = ({
       : unitInfo.unitName || 'Từ vựng';
 
     return createPortal(
-      <AnimatePresence>
-        <motion.div
-          key={`col-${unit.unit_id || unit.unit_key}`}
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.96 }}
-          transition={{ duration: 0.12, ease: 'easeOut' }}
-          style={{ position: 'fixed', left: `${left}px`, top: `${top}px`, width: `${CARD_WIDTH}px`, pointerEvents: 'none' }}
-          className="z-50 pointer-events-none bg-white border-0 p-3.5 rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] text-xs font-sans select-none"
-        >
+      <div
+        style={{ position: 'fixed', left: `${left}px`, top: `${top}px`, width: `${CARD_WIDTH}px`, pointerEvents: 'none' }}
+        className="z-50 pointer-events-none bg-white border-0 p-3.5 rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] text-xs font-sans select-none"
+      >
           <div className="font-black text-slate-900 border-b border-slate-100 pb-2 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               <span
@@ -157,8 +150,7 @@ export const MasteryTooltip: React.FC<MasteryTooltipProps> = ({
               </span>
             </div>
           </div>
-        </motion.div>
-      </AnimatePresence>,
+      </div>,
       document.body
     );
   }
@@ -183,16 +175,10 @@ export const MasteryTooltip: React.FC<MasteryTooltipProps> = ({
       : unitInfo.unitName || 'Từ vựng';
 
     return createPortal(
-      <AnimatePresence>
-        <motion.div
-          key={`cell-${student.student_id}-${unit.unit_id || unit.unit_key}`}
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.96 }}
-          transition={{ duration: 0.12, ease: 'easeOut' }}
-          style={{ position: 'fixed', left: `${left}px`, top: `${top}px`, width: `${CARD_WIDTH}px`, pointerEvents: 'none' }}
-          className="z-50 pointer-events-none bg-white border-0 p-3.5 rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] text-xs font-sans select-none"
-        >
+      <div
+        style={{ position: 'fixed', left: `${left}px`, top: `${top}px`, width: `${CARD_WIDTH}px`, pointerEvents: 'none' }}
+        className="z-50 pointer-events-none bg-white border-0 p-3.5 rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] text-xs font-sans select-none"
+      >
           <div className="font-black text-slate-900 border-b border-slate-100 pb-2 flex items-center justify-between gap-2">
             <span className="text-blue-600 font-extrabold truncate">
               {student.student_name}{student.nickname ? ` (${student.nickname})` : ''}
@@ -227,6 +213,14 @@ export const MasteryTooltip: React.FC<MasteryTooltipProps> = ({
                     </span>
                   </div>
                 )}
+                {data.consec_pass !== undefined && data.consec_pass >= 3 && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-teal-700">Đạt liên tiếp</span>
+                    <span className="font-mono font-black text-teal-700">
+                      {data.consec_pass} buổi (TB {format1Dec(data.recent_avg ?? data.ema_score)})
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-slate-700">Số lần test</span>
                   <span className="font-mono font-bold text-slate-600">{data.test_count} buổi</span>
@@ -250,8 +244,7 @@ export const MasteryTooltip: React.FC<MasteryTooltipProps> = ({
               </span>
             </div>
           </div>
-        </motion.div>
-      </AnimatePresence>,
+      </div>,
       document.body
     );
   }

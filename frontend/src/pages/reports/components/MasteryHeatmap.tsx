@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Palette, Search, FileSpreadsheet } from 'lucide-react';
 import { SegmentedControl } from '../../../components/SegmentedControl';
 import { format1Dec, trunc1Dec } from '../../../utils';
@@ -16,6 +16,7 @@ import {
   HoveredCellState,
 } from './MasteryTooltip';
 import { MasteryColorModal } from './MasteryColorModal';
+import { MasteryHeatmapRow } from './MasteryHeatmapRow';
 
 export * from './heatmapUtils';
 
@@ -113,25 +114,31 @@ export const MasteryHeatmap: React.FC<MasteryHeatmapProps> = ({
     });
   };
 
-  const handleCellEnter = (
-    e: React.MouseEvent<HTMLElement>,
-    student: HeatmapStudent,
-    unit: HeatmapUnit,
-    colKey: string,
-    data?: StudentUnitData
-  ) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setHoveredRowId(student.student_id);
-    setHoveredUnitKey(colKey);
-    setHoveredCol(null);
-    setHoveredCell({
-      student,
-      unit,
-      data,
-      targetRect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height, bottom: rect.bottom },
-      grade: student.grade || grade,
-    });
-  };
+  const handleCellEnter = useCallback(
+    (
+      e: React.MouseEvent<HTMLElement>,
+      student: HeatmapStudent,
+      unit: HeatmapUnit,
+      colKey: string,
+      data?: StudentUnitData
+    ) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      setHoveredRowId(student.student_id);
+      setHoveredUnitKey(colKey);
+      setHoveredCol(null);
+      setHoveredCell({
+        student,
+        unit,
+        data,
+        targetRect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height, bottom: rect.bottom },
+        grade: student.grade || grade,
+      });
+    },
+    [grade]
+  );
+
+  const handleCellLeave = useCallback(() => setHoveredCell(null), []);
+  const handleRowEnter = useCallback((sid: number) => setHoveredRowId(sid), []);
 
   const clearHover = () => {
     setHoveredCol(null);
@@ -260,82 +267,21 @@ export const MasteryHeatmap: React.FC<MasteryHeatmapProps> = ({
             </thead>
 
             <tbody>
-              {filteredStudents.map((student, idx) => {
-                const isRowHovered = hoveredRowId === student.student_id;
-                const stAvg = studentAvgMap.get(student.student_id) ?? null;
-                const avgStyle = getBadgeStyle(stAvg ?? undefined);
-                const rowBg = isRowHovered
-                  ? 'bg-blue-50/70'
-                  : idx % 2 === 1
-                  ? 'bg-slate-50/40'
-                  : 'bg-white';
-                const stickyBg = isRowHovered
-                  ? 'bg-[#eff6ff]'
-                  : idx % 2 === 1
-                  ? 'bg-[#f8fafc]'
-                  : 'bg-white';
-
-                return (
-                  <tr
-                    key={student.student_id}
-                    onMouseEnter={() => setHoveredRowId(student.student_id)}
-                    className={`${rowBg} transition-colors`}
-                  >
-                    <td className={`sticky left-0 z-20 ${stickyBg} border-b border-slate-100 px-2 py-2 text-center font-mono font-bold text-slate-400`}>
-                      {idx + 1}
-                    </td>
-
-                    <td
-                      onClick={() => onSelectStudent?.(student.student_id)}
-                      className={`sticky left-[44px] z-20 ${stickyBg} border-b border-slate-100 px-3 py-2 cursor-pointer group`}
-                    >
-                      <div className="font-extrabold text-slate-900 group-hover:text-blue-600 transition text-xs truncate max-w-[164px]">
-                        {student.student_name}
-                        {student.nickname ? (
-                          <span className="text-blue-600 font-bold ml-1">({student.nickname})</span>
-                        ) : null}
-                      </div>
-                    </td>
-
-                    <td className={`sticky left-[228px] z-20 ${stickyBg} border-b border-slate-100 px-1.5 py-1.5 text-center shadow-[4px_0_8px_-4px_rgba(15,23,42,0.08)]`}>
-                      <span className={`inline-flex items-center justify-center w-11 h-7 rounded-lg font-mono text-xs ${avgStyle.badgeClass}`}>
-                        {stAvg !== null ? format1Dec(stAvg) : '-'}
-                      </span>
-                    </td>
-
-                    {parsedUnits.map(({ unit, colKey }) => {
-                      const uData = student.units?.[colKey] || student.units?.[unit.unit_key];
-                      const ema = uData?.ema_score;
-                      const style = getBadgeStyle(ema);
-                      const isColHovered = hoveredUnitKey === colKey;
-                      const isTarget = isRowHovered && isColHovered;
-
-                      return (
-                        <td
-                          key={colKey}
-                          onMouseEnter={(e) => handleCellEnter(e, student, unit, colKey, uData)}
-                          onMouseLeave={() => setHoveredCell(null)}
-                          className={`border-b border-slate-100 px-1.5 py-1.5 text-center transition-colors ${
-                            isTarget
-                              ? 'bg-blue-100/60'
-                              : isColHovered
-                              ? 'bg-blue-50/50'
-                              : ''
-                          }`}
-                        >
-                          <span
-                            className={`inline-flex items-center justify-center w-12 h-7 rounded-lg font-mono text-xs transition-transform ${
-                              isTarget ? 'scale-105' : ''
-                            } ${style.badgeClass}`}
-                          >
-                            {ema !== undefined && ema !== null && ema >= 0 ? format1Dec(ema) : '-'}
-                          </span>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
+              {filteredStudents.map((student, idx) => (
+                <MasteryHeatmapRow
+                  key={student.student_id}
+                  student={student}
+                  idx={idx}
+                  stAvg={studentAvgMap.get(student.student_id) ?? null}
+                  parsedUnits={parsedUnits}
+                  isRowHovered={hoveredRowId === student.student_id}
+                  hoveredUnitKey={hoveredUnitKey}
+                  onRowEnter={handleRowEnter}
+                  onSelectStudent={onSelectStudent}
+                  onCellEnter={handleCellEnter}
+                  onCellLeave={handleCellLeave}
+                />
+              ))}
             </tbody>
 
             {/* Sticky Bottom Class Average Row */}

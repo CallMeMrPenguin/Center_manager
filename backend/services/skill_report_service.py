@@ -48,6 +48,7 @@ def get_skill_breakdown_report(conn, class_id: Optional[int] = None, student_id:
     mixed_avg = trunc_1_dec(sum(mixed_scores) / len(mixed_scores)) if mixed_scores else 0.0
 
     mastered_cnt = sum(1 for r in mastery_rows if r["mastery_status"] == "mastered")
+    recovered_cnt = sum(1 for r in mastery_rows if r["mastery_status"] == "recovered")
     partial_cnt = sum(1 for r in mastery_rows if r["mastery_status"] == "partial")
     regressed_cnt = sum(1 for r in mastery_rows if r["mastery_status"] == "regressed")
     not_yet_cnt = sum(1 for r in mastery_rows if r["mastery_status"] == "not_yet")
@@ -60,6 +61,7 @@ def get_skill_breakdown_report(conn, class_id: Optional[int] = None, student_id:
         "grammar_avg": grammar_avg,
         "mixed_avg": mixed_avg,
         "mastered_count": mastered_cnt,
+        "recovered_count": recovered_cnt,
         "partial_count": partial_cnt,
         "regressed_count": regressed_cnt,
         "not_yet_count": not_yet_cnt,
@@ -158,6 +160,7 @@ def get_skill_breakdown_report(conn, class_id: Optional[int] = None, student_id:
         scores = [it["ema_score"] for it in items if it.get("ema_score") is not None]
         avg_score = trunc_1_dec(sum(scores) / len(scores)) if scores else 0.0
         m_cnt = sum(1 for it in items if it["mastery_status"] == "mastered")
+        rec_cnt = sum(1 for it in items if it["mastery_status"] == "recovered")
         p_cnt = sum(1 for it in items if it["mastery_status"] == "partial")
         r_cnt = sum(1 for it in items if it["mastery_status"] == "regressed")
         w_cnt = sum(1 for it in items if it["mastery_status"] == "not_yet")
@@ -196,7 +199,7 @@ def get_skill_breakdown_report(conn, class_id: Optional[int] = None, student_id:
             else:
                 rec = f"Tốc độ phản xạ từ vựng chưa đồng đều ({w_cnt} HS cần phụ đạo, TB {avg_score}). Tăng cường bài tập điền từ theo ngữ cảnh câu thực tế cho '{name_display}'."
         elif m_pct >= 50.0 or avg_score >= 6.5:
-            rec = f"Đa số học sinh tiếp thu khá ổn ({m_cnt + p_cnt}/{st_count} HS đạt, TB {avg_score}). Giao bài tập mở rộng cho nhóm trên và bổ trợ nhanh cho {w_cnt} em còn yếu."
+            rec = f"Đa số học sinh tiếp thu khá ổn ({m_cnt + rec_cnt + p_cnt}/{st_count} HS đạt, TB {avg_score}). Giao bài tập mở rộng cho nhóm trên và bổ trợ nhanh cho {w_cnt} em còn yếu."
         else:
             rec = f"Tỷ lệ nắm vững đạt {m_pct}% (TB {avg_score}). Khuyến nghị 1 buổi ôn tập củng cố trọng tâm '{name_display}' cho {w_cnt} học sinh nhóm dưới."
 
@@ -208,6 +211,7 @@ def get_skill_breakdown_report(conn, class_id: Optional[int] = None, student_id:
             "avg_score": avg_score,
             "student_count": st_count,
             "mastered_count": m_cnt,
+            "recovered_count": rec_cnt,
             "partial_count": p_cnt,
             "regressed_count": r_cnt,
             "weak_count": w_cnt,
@@ -279,6 +283,8 @@ def get_skill_breakdown_report(conn, class_id: Optional[int] = None, student_id:
             "grammar_topic": u_grammar,
             "skill": r["skill"],
             "ema_score": r["ema_score"],
+            "recent_avg": r.get("recent_avg"),
+            "consec_pass": r.get("consec_pass", 0),
             "last_score": r.get("last_score"),
             "test_count": r["test_count"],
             "mastery_status": r["mastery_status"],

@@ -18,6 +18,7 @@ import {
   writeCommentaryBlock,
   buildTimestampedExportFilename,
   downloadExcelWorkbook,
+  appendReportGlossarySheet,
 } from '../../../utils/excelTheme';
 import { appendFluctuationsSheet, appendHistorySheet } from './overviewWorkbookSheets';
 import { appendUnitBreakdownSheet } from './overviewSkillSheets';
@@ -55,6 +56,7 @@ export async function exportFluctuationsExcel({
     includeClassCol: isAll,
     nowStr: nowVnStr(),
   });
+  appendReportGlossarySheet(wb, used);
   await downloadExcelWorkbook(wb, buildTimestampedExportFilename('Biến Động Điểm Số', className, 'xlsx'));
   showToast('Đã xuất Excel biến động điểm số kèm nhận xét!', 'success');
 }
@@ -79,6 +81,7 @@ export async function exportUnitBreakdownExcel({
     includeClassCol: isAll,
     nowStr: nowVnStr(),
   });
+  appendReportGlossarySheet(wb, used);
   await downloadExcelWorkbook(wb, buildTimestampedExportFilename('Thống Kê Kỹ Năng & Unit', className, 'xlsx'));
   showToast('Đã xuất Excel thống kê Unit kèm nhận xét!', 'success');
 }
@@ -112,6 +115,7 @@ export async function exportGradeHistoryExcel({
     nowStr: nowVnStr(),
     skipCommentary: isIndividual,
   });
+  appendReportGlossarySheet(wb, used);
 
   const topic = isIndividual ? `Lịch Sử Điểm - ${studentName}` : 'Lịch Sử Điểm Số';
   await downloadExcelWorkbook(wb, buildTimestampedExportFilename(topic, className, 'xlsx'));
@@ -125,7 +129,14 @@ export async function exportClassBenchmarkExcel(rows: any[]) {
   }
   const wb = await createExcelWorkbook();
   const ws = wb.addWorksheet(safeWorksheetName('So Sánh Các Lớp'));
-  const headers = ['STT', 'Tên Lớp Học', 'Khối', 'Sĩ Số', 'Chuyên Cần', 'Điểm EMA TB', 'Tỷ Lệ Tiến Bộ', 'Độ Lệch Chuẩn (σ)', 'Đánh Giá Hiệu Quả'];
+  const headers = ['STT', 'Tên Lớp Học', 'Khối', 'Sĩ Số', 'Chuyên Cần', 'Điểm Gần Nhất', 'Tỷ Lệ Tiến Bộ', 'Mức Phân Hóa', 'Đánh Giá Hiệu Quả'];
+  const describeSpread = (sdVal: number) => {
+    if (sdVal <= 0) return '-';
+    if (sdVal < 0.9) return 'Đồng đều';
+    if (sdVal <= 1.6) return 'Phân hóa vừa';
+    if (sdVal <= 2.5) return 'Phân hóa rõ';
+    return 'Phân hóa mạnh';
+  };
   const rowsData = rows.map((r, i) => [
     i + 1,
     r.class_name,
@@ -134,7 +145,7 @@ export async function exportClassBenchmarkExcel(rows: any[]) {
     `${r.attendancePct}%`,
     r.avgEma > 0 ? trunc1Dec(r.avgEma) : '-',
     `${r.improvingPct}%`,
-    `σ = ${format1Dec(Number(r.classSd || 0))}`,
+    describeSpread(Number(r.classSd || 0)),
     r.evaluation || '-',
   ]);
 
@@ -156,7 +167,7 @@ export async function exportClassBenchmarkExcel(rows: any[]) {
     [
       { label: 'Tổng số lớp', value: `${active.length} lớp`, color: EXCEL_COLORS.ink },
       { label: 'Tổng học sinh', value: `${totalHs} HS`, color: EXCEL_COLORS.blueText, bg: EXCEL_COLORS.blueBg },
-      { label: 'EMA TB trung tâm', value: avgAll > 0 ? `${format1Dec(avgAll)} / 10` : '-', color: EXCEL_COLORS.emeraldText, bg: EXCEL_COLORS.emeraldBg },
+      { label: 'Điểm TB trung tâm', value: avgAll > 0 ? `${format1Dec(avgAll)} / 10` : '-', color: EXCEL_COLORS.emeraldText, bg: EXCEL_COLORS.emeraldBg },
     ],
     headers.length,
     colWidths
@@ -182,6 +193,18 @@ export async function exportClassBenchmarkExcel(rows: any[]) {
         if (!isNaN(pct)) applyPercentCellStyle(cell, pct);
       } else if (cIdx === 5 && typeof v === 'number' && v > 0) {
         applyScoreCellStyle(cell, v);
+      } else if (cIdx === 7 && v && v !== '-') {
+        const s = String(v);
+        if (s.includes('mạnh')) {
+          cell.fill = solidFill(EXCEL_COLORS.roseBg);
+          cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.roseText } };
+        } else if (s.includes('rõ')) {
+          cell.fill = solidFill(EXCEL_COLORS.amberBg);
+          cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.amberText } };
+        } else if (s.includes('Đồng đều')) {
+          cell.fill = solidFill(EXCEL_COLORS.emeraldBg);
+          cell.font = { name: EXCEL_FONT, size: 10, bold: true, color: { argb: EXCEL_COLORS.emeraldText } };
+        }
       } else if (cIdx === 8) {
         applySemanticTextStyle(cell, String(v));
       }
@@ -200,6 +223,7 @@ export async function exportClassBenchmarkExcel(rows: any[]) {
 
   ws.autoFilter = { from: { row: headerRowNum, column: 1 }, to: { row: headerRowNum + rowsData.length, column: headers.length } };
   configureMinimalSheet(ws, headerRowNum);
+  appendReportGlossarySheet(wb);
 
   await downloadExcelWorkbook(wb, buildTimestampedExportFilename('Bảng So Sánh Các Lớp', 'Trung Tâm', 'xlsx'));
   showToast('Đã xuất Excel so sánh các lớp kèm nhận xét!', 'success');

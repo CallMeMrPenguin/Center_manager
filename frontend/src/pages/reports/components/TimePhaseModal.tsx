@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { Clock, X, Plus, Trash2, Edit3, Check } from 'lucide-react';
+import { Clock, X, Plus, Trash2, Check } from 'lucide-react';
+import { EditActionButton } from '../../../components/button';
 import { CustomDatePicker } from '../../../components/CustomDatePicker';
 import { CustomSelect } from '../../../components/CustomSelect';
 import { showToast } from '../../../components/Toast';
@@ -258,7 +259,6 @@ export const TimePhaseModal: React.FC<TimePhaseModalProps> = ({
           <div className="space-y-2.5">
             <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-700 flex items-center justify-between">
               <span>Giai Đoạn Chuẩn Bộ GD&ĐT ({mergedPhases.length})</span>
-              <span className="text-[10px] text-slate-500 font-normal">Bấm ✏️ để sửa tên & ngày lưu vào DB</span>
             </h4>
             <div className="space-y-2">
               {mergedPhases.map(p => (
@@ -280,15 +280,10 @@ export const TimePhaseModal: React.FC<TimePhaseModalProps> = ({
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
+                    <EditActionButton
                       onClick={() => handleStartEdit(p)}
-                      className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer flex items-center gap-1 text-[11px] font-bold"
                       title="Chỉnh sửa tên và ngày tháng"
-                    >
-                      <Edit3 size={13} />
-                      <span>Sửa</span>
-                    </button>
+                    />
                   </div>
                 </div>
               ))}
@@ -314,18 +309,14 @@ export const TimePhaseModal: React.FC<TimePhaseModalProps> = ({
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
+                      <EditActionButton
                         onClick={() => handleStartEdit(p)}
-                        className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
                         title="Chỉnh sửa giai đoạn này"
-                      >
-                        <Edit3 size={13} />
-                      </button>
+                      />
                       <button
                         type="button"
                         onClick={() => handleDeletePhase(p.id)}
-                        className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition cursor-pointer"
+                        className="h-7 px-2 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border-0 transition cursor-pointer inline-flex items-center justify-center"
                         title="Xóa giai đoạn này"
                       >
                         <Trash2 size={13} />

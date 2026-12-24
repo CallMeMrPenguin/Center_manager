@@ -20,9 +20,11 @@ export interface StudentUnitData {
   unit_name?: string;
   grammar_topic?: string;
   ema_score: number;
+  recent_avg?: number;
+  consec_pass?: number;
   last_score?: number;
   test_count: number;
-  mastery_status: 'mastered' | 'partial' | 'regressed' | 'not_yet';
+  mastery_status: 'mastered' | 'recovered' | 'partial' | 'regressed' | 'not_yet';
   last_tested?: string;
 }
 
@@ -156,6 +158,12 @@ export function getStatusBadge(status?: string, score?: number) {
     return {
       label: 'Nắm Vững',
       className: 'bg-emerald-50 text-emerald-700',
+    };
+  }
+  if (status === 'recovered') {
+    return {
+      label: 'Đã Đạt (Cải Thiện)',
+      className: 'bg-teal-50 text-teal-700',
     };
   }
   if (status === 'regressed') {

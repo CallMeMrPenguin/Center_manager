@@ -20,6 +20,8 @@ export {
   appendClassToFilename,
 } from './exportFilename';
 
+export { appendReportGlossarySheet } from './excelGlossary';
+
 export interface KpiStripItem {
   label: string;
   value: string | number;

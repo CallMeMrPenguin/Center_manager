@@ -245,15 +245,42 @@ export function generateAcademicInsights(params: {
       tooltipImpact: 'Giúp đặt mục tiêu cụ thể cho buổi học kế tiếp.',
     });
 
+    // Check 3-consecutive-test recovery override on individual pillars
+    const pillarRecovery = engine?.pillar_recovery || {};
+    const recoveredPillars = [
+      { key: 'vocab', label: labelOf('check_1', 'Từ Vựng') },
+      { key: 'grammar', label: labelOf('check_2', 'Ngữ Pháp') },
+      { key: 'mock_test', label: labelOf('mock_test', 'Luyện Đề') },
+    ].filter((p) => pillarRecovery[p.key]?.overcame_low_average);
+
+    if (recoveredPillars.length > 0) {
+      const recDetails = recoveredPillars
+        .map((p) => `${p.label} (${pillarRecovery[p.key].consec_pass} buổi gần nhất ≥ 6.5đ, TB ${format1Dec(pillarRecovery[p.key].recent_avg)}đ)`)
+        .join(', ');
+      metrics.push({
+        id: 'student_recovery',
+        label: 'Công nhận vượt chuẩn gần đây',
+        dotColor: '#0d9488',
+        text: `Đã vượt qua giai đoạn điểm thấp ban đầu ở ${recDetails}: Theo chuẩn đánh giá năng lực hiện tại (≥ 3 bài kiểm tra liên tiếp đạt chuẩn), học sinh được công nhận đã vượt qua mảng kiến thức này dù trung bình cả kỳ bị điểm cũ kéo xuống.`,
+        tooltipTitle: 'Quy Tắc Công Nhận Tiến Bộ (3 Bài Liên Tiếp)',
+        tooltipDesc: 'Theo chuẩn đánh giá năng lực (Mastery Learning), 3 bài kiểm tra liên tiếp đạt ≥ 6.5đ ở các buổi riêng biệt đủ độ tin cậy để xác nhận học sinh đã vượt qua lỗ hổng trước đó.',
+        tooltipFormula: '3 bài gần nhất liên tiếp ≥ 6.5đ → Đạt chuẩn',
+        tooltipImpact: 'Không để điểm yếu giai đoạn đầu khóa chặt xếp loại khi học sinh đã thực sự tiến bộ.',
+      });
+    }
+
     // Executive Summary + Priority Action
     const overviewSummary = overall > 0
       ? `${studentName} hiện xếp hạng ${tier.name} (${tier.title}) với điểm tổng ${format1Dec(overall)}/10, chỉ số phong độ PI ${format1Dec(pi)}/100${weak && best && weak.id !== best.id ? `, nổi trội ở ${best.label} (${format1Dec(best.score)}đ) và cần củng cố thêm ${weak.label} (${format1Dec(weak.score)}đ)` : ''}.`
       : `${studentName} chưa có đủ điểm kiểm tra để tổng kết xếp loại trong giai đoạn này.`;
 
+    const overallRecovered = Boolean(pillarRecovery.overall?.overcame_low_average);
     let riskAlert = '';
-    if (overall > 0 && overall < 5.0) {
+    if (overall > 0 && overall < 5.0 && !overallRecovered) {
       riskAlert = `Hành động ưu tiên: Học sinh thuộc nhóm cần phụ đạo sát (TB ${format1Dec(overall)}đ). Đề xuất củng cố lại kiến thức cốt lõi phần ${weak?.label || 'nền tảng'}, kiểm tra bài cũ từng buổi và trao đổi trực tiếp với phụ huynh.`;
-    } else if (mt > 0 && mt < 6.0 && mt < overall - 0.5) {
+    } else if (overallRecovered) {
+      riskAlert = `Ghi nhận tiến bộ: Tuy trung bình cả kỳ còn thấp (${format1Dec(overall)}đ) do các bài đầu khóa, học sinh đã đạt chuẩn trong ${pillarRecovery.overall.consec_pass} buổi liên tiếp gần nhất (TB ${format1Dec(pillarRecovery.overall.recent_avg)}đ) — tiếp tục giữ vững phong độ hiện tại.`;
+    } else if (mt > 0 && mt < 6.0 && mt < overall - 0.5 && !pillarRecovery.mock_test?.overcame_low_average) {
       riskAlert = `Hành động ưu tiên: Tập trung nâng điểm Luyện Đề (hiện ${format1Dec(mt)}đ, trọng số ${weightOf('mock_test', 35)}%) bằng cách chữa kỹ các câu sai mẫu và bấm giờ luyện đề ngắn để tăng tốc điểm tổng.`;
     } else if (trend <= -0.25) {
       riskAlert = `Hành động ưu tiên: Chặn đà giảm điểm (${format1Dec(trend)}đ/buổi) ngay từ buổi tới bằng bài ôn nhanh nội dung ${weak?.label || 'chuyên đề gần nhất'} và kiểm tra lại việc tự học ở nhà.`;

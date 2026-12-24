@@ -59,6 +59,12 @@ export function useAttendanceColumns({
     };
   }, [attendanceRecords]);
 
+  const enrolledMap = useMemo(() => {
+    const map = new Map<number, EnrolledStudent>();
+    enrolledStudents.forEach((s) => map.set(s.id, s));
+    return map;
+  }, [enrolledStudents]);
+
   const attendanceColumns = useMemo<ColumnDef<any>[]>(
     () => [
       {
@@ -78,7 +84,7 @@ export function useAttendanceColumns({
         meta: { headerText: 'Họ và Tên', exportValue: (r: any) => r.student_name },
         cell: ({ row }) => {
           const rec = row.original;
-          const enrolledInfo = enrolledStudents.find((s) => s.id === rec.student_id);
+          const enrolledInfo = enrolledMap.get(rec.student_id);
           return (
             <div
               className="pr-2 cursor-pointer select-none"
@@ -128,14 +134,17 @@ export function useAttendanceColumns({
       {
         accessorKey: 'check_1',
         minSize: 80,
-        header: () => (
-          <div className="flex flex-col items-center justify-center leading-tight py-0.5">
-            <span className="font-extrabold text-xs sm:text-sm">Check 1</span>
-            <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 mt-0.5">
-              {colAverages.c1 !== null ? colAverages.c1 : '-'}
-            </span>
-          </div>
-        ),
+        header: ({ table }) => {
+          const avgs = (table.options.meta as any)?.colAverages;
+          return (
+            <div className="flex flex-col items-center justify-center leading-tight py-0.5">
+              <span className="font-extrabold text-xs sm:text-sm">Check 1</span>
+              <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 mt-0.5">
+                {avgs?.c1 != null ? avgs.c1 : '-'}
+              </span>
+            </div>
+          );
+        },
         meta: { headerText: 'Check 1', exportValue: (r: any) => Number(r.check_1) > 0 ? format1Dec(Number(r.check_1)) : '-' },
         cell: ({ row }) => (
           <div className="flex justify-center">
@@ -152,14 +161,17 @@ export function useAttendanceColumns({
       {
         accessorKey: 'check_2',
         minSize: 80,
-        header: () => (
-          <div className="flex flex-col items-center justify-center leading-tight py-0.5">
-            <span className="font-extrabold text-xs sm:text-sm">Check 2</span>
-            <span className="text-[11px] font-bold text-purple-600 dark:text-purple-400 mt-0.5">
-              {colAverages.c2 !== null ? colAverages.c2 : '-'}
-            </span>
-          </div>
-        ),
+        header: ({ table }) => {
+          const avgs = (table.options.meta as any)?.colAverages;
+          return (
+            <div className="flex flex-col items-center justify-center leading-tight py-0.5">
+              <span className="font-extrabold text-xs sm:text-sm">Check 2</span>
+              <span className="text-[11px] font-bold text-purple-600 dark:text-purple-400 mt-0.5">
+                {avgs?.c2 != null ? avgs.c2 : '-'}
+              </span>
+            </div>
+          );
+        },
         meta: { headerText: 'Check 2', exportValue: (r: any) => Number(r.check_2) > 0 ? format1Dec(Number(r.check_2)) : '-' },
         cell: ({ row }) => (
           <div className="flex justify-center">
@@ -176,14 +188,17 @@ export function useAttendanceColumns({
       {
         accessorKey: 'homework',
         minSize: 80,
-        header: () => (
-          <div className="flex flex-col items-center justify-center leading-tight py-0.5">
-            <span className="font-extrabold text-xs sm:text-sm">BTVN 1</span>
-            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
-              {colAverages.hw1 !== null ? colAverages.hw1 : '-'}
-            </span>
-          </div>
-        ),
+        header: ({ table }) => {
+          const avgs = (table.options.meta as any)?.colAverages;
+          return (
+            <div className="flex flex-col items-center justify-center leading-tight py-0.5">
+              <span className="font-extrabold text-xs sm:text-sm">BTVN 1</span>
+              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                {avgs?.hw1 != null ? avgs.hw1 : '-'}
+              </span>
+            </div>
+          );
+        },
         meta: { headerText: 'BTVN 1', exportValue: (r: any) => Number(r.homework) > 0 ? format1Dec(Number(r.homework)) : '-' },
         cell: ({ row }) => (
           <div className="flex justify-center">
@@ -200,14 +215,17 @@ export function useAttendanceColumns({
       {
         accessorKey: 'homework_2',
         minSize: 80,
-        header: () => (
-          <div className="flex flex-col items-center justify-center leading-tight py-0.5">
-            <span className="font-extrabold text-xs sm:text-sm">BTVN 2</span>
-            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
-              {colAverages.hw2 !== null ? colAverages.hw2 : '-'}
-            </span>
-          </div>
-        ),
+        header: ({ table }) => {
+          const avgs = (table.options.meta as any)?.colAverages;
+          return (
+            <div className="flex flex-col items-center justify-center leading-tight py-0.5">
+              <span className="font-extrabold text-xs sm:text-sm">BTVN 2</span>
+              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                {avgs?.hw2 != null ? avgs.hw2 : '-'}
+              </span>
+            </div>
+          );
+        },
         meta: { headerText: 'BTVN 2', exportValue: (r: any) => Number(r.homework_2) > 0 ? format1Dec(Number(r.homework_2)) : '-' },
         cell: ({ row }) => (
           <div className="flex justify-center">
@@ -224,14 +242,17 @@ export function useAttendanceColumns({
       {
         accessorKey: 'mock_test',
         minSize: 80,
-        header: () => (
-          <div className="flex flex-col items-center justify-center leading-tight py-0.5">
-            <span className="font-extrabold text-xs sm:text-sm">Luyện Đề</span>
-            <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 mt-0.5">
-              {colAverages.mock !== null ? colAverages.mock : '-'}
-            </span>
-          </div>
-        ),
+        header: ({ table }) => {
+          const avgs = (table.options.meta as any)?.colAverages;
+          return (
+            <div className="flex flex-col items-center justify-center leading-tight py-0.5">
+              <span className="font-extrabold text-xs sm:text-sm">Luyện Đề</span>
+              <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 mt-0.5">
+                {avgs?.mock != null ? avgs.mock : '-'}
+              </span>
+            </div>
+          );
+        },
         meta: { headerText: 'Luyện Đề', exportValue: (r: any) => Number(r.mock_test) > 0 ? format1Dec(Number(r.mock_test)) : '-' },
         cell: ({ row }) => (
           <div className="flex justify-center">
@@ -321,7 +342,7 @@ export function useAttendanceColumns({
         },
       },
     ],
-    [enrolledStudents, onUpdateRecord, parseAndFormatScore, onOpenStudentActionModal, colAverages]
+    [enrolledMap, onUpdateRecord, parseAndFormatScore, onOpenStudentActionModal]
   );
 
   return { attendanceColumns, colAverages };

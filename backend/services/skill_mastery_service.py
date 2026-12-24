@@ -3,6 +3,11 @@ import math
 import re
 from typing import Dict, Any, List, Optional
 from datetime import datetime
+from services.mastery_recovery import evaluate_recency_recovery, RECOVERY_CONSECUTIVE_TESTS
+from services.legacy_topic_normalizer import (
+    LEGACY_GRAMMAR_TOPIC_ALIASES,
+    normalize_legacy_session_grammar_topics,
+)
 
 
 def parse_grammar_topics(raw_gt: str) -> List[str]:
@@ -68,6 +73,15 @@ def init_skill_mastery_db(conn):
         """)
 
     try:
+        cursor.execute("ALTER TABLE skill_mastery ADD COLUMN recent_avg REAL DEFAULT NULL")
+    except Exception:
+        pass
+    try:
+        cursor.execute("ALTER TABLE skill_mastery ADD COLUMN consec_pass INTEGER DEFAULT 0")
+    except Exception:
+        pass
+
+    try:
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_skill_mastery_class_student ON skill_mastery(class_id, student_id);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_skill_mastery_unit ON skill_mastery(skill, unit_key);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_cag_class_date ON class_attendance_grades(class_id, date);")
@@ -112,50 +126,82 @@ def calculate_ema(scores: List[float], alpha: float = 0.30) -> float:
 
 def evaluate_mastery_timeline(scores: List[float], alpha: float = 0.30) -> Dict[str, Any]:
     """
-    Evaluates mastery status across chronological score timeline with true historical regression tracking:
-    - 'mastered': EMA >= 8.0 AND test_count >= 2 AND last_score >= 6.8
-    - 'regressed': was ever in 'mastered' status previously, but last_score < 6.0 or current EMA < 7.0
+    Evaluates mastery status across chronological score timeline with historical regression
+    tracking and research-backed 3-consecutive-test recovery override:
+    - 'mastered': (EMA >= 8.0 AND test_count >= 2 AND last_score >= 6.8)
+                  OR (3+ consecutive recent tests >= 6.5 with recent-3 avg >= 8.0 & last >= 7.5)
+    - 'recovered': 3+ consecutive recent tests >= 6.5 (overrides low early baseline / EMA < 6.5)
+    - 'regressed': was ever mastered previously, but last_score < 6.0 or current EMA < 7.0
     - 'partial': EMA >= 6.5 OR (test_count == 1 AND last_score >= 7.0)
-    - 'not_yet': EMA < 6.5 (needs reinforcement)
+    - 'not_yet': EMA < 6.5 without 3-test recovery streak (needs reinforcement)
     """
     if not scores:
         return {
             "ema_score": 0.0,
+            "raw_ema": 0.0,
+            "recent_avg": 0.0,
+            "consec_pass": 0,
             "last_score": 0.0,
             "test_count": 0,
             "mastery_status": "not_yet",
             "was_ever_mastered": False,
+            "recovered_override": False,
         }
 
     running_ema = scores[0]
     was_ever_mastered = False
+    streak_pass = 0
 
     for i, s in enumerate(scores):
         if i > 0:
             running_ema = alpha * s + (1.0 - alpha) * running_ema
         cnt = i + 1
-        if cnt >= 2 and running_ema >= 8.0 and s >= 6.8:
+        streak_pass = streak_pass + 1 if s >= 6.5 else 0
+        win_avg = sum(scores[max(0, i - RECOVERY_CONSECUTIVE_TESTS + 1):i + 1]) / min(cnt, RECOVERY_CONSECUTIVE_TESTS)
+        if (cnt >= 2 and running_ema >= 8.0 and s >= 6.8) or (
+            streak_pass >= RECOVERY_CONSECUTIVE_TESTS and win_avg >= 8.0 and s >= 7.5
+        ):
             was_ever_mastered = True
 
-    final_ema = trunc_1_dec(running_ema)
+    raw_ema = trunc_1_dec(running_ema)
     last_score = trunc_1_dec(scores[-1])
     test_cnt = len(scores)
+    rec = evaluate_recency_recovery(scores)
+    recent_avg = rec["recent_avg"]
+    consec_pass = rec["consec_pass"]
+    recovered_override = False
+    effective_ema = raw_ema
 
-    if test_cnt >= 2 and final_ema >= 8.0 and last_score >= 6.8:
+    if rec["is_recovered_mastered"]:
         status = "mastered"
-    elif was_ever_mastered and (last_score < 6.0 or final_ema < 7.0):
+        effective_ema = max(raw_ema, recent_avg)
+        recovered_override = raw_ema < 8.0
+    elif test_cnt >= 2 and raw_ema >= 8.0 and last_score >= 6.8:
+        status = "mastered"
+    elif rec["is_recovered_pass"]:
+        effective_ema = max(raw_ema, recent_avg)
+        if raw_ema < 6.5 or rec["overcame_low_average"]:
+            status = "recovered"
+            recovered_override = True
+        else:
+            status = "partial"
+    elif was_ever_mastered and (last_score < 6.0 or raw_ema < 7.0):
         status = "regressed"
-    elif final_ema >= 6.5 or (test_cnt == 1 and last_score >= 7.0):
+    elif raw_ema >= 6.5 or (test_cnt == 1 and last_score >= 7.0):
         status = "partial"
     else:
         status = "not_yet"
 
     return {
-        "ema_score": final_ema,
+        "ema_score": effective_ema,
+        "raw_ema": raw_ema,
+        "recent_avg": recent_avg,
+        "consec_pass": consec_pass,
         "last_score": last_score,
         "test_count": test_cnt,
         "mastery_status": status,
         "was_ever_mastered": was_ever_mastered,
+        "recovered_override": recovered_override,
     }
 
 
@@ -168,130 +214,6 @@ def evaluate_mastery_status(ema_score: float, test_count: int, last_score: float
     if ema_score >= 6.5 or (test_count == 1 and last_score >= 7.0):
         return "partial"
     return "not_yet"
-
-
-LEGACY_GRAMMAR_TOPIC_ALIASES: Dict[str, Dict[str, set]] = {
-    "6": {
-        "3": {"Present Continuous for Future"},
-        "5": {"Superlative Adjectives & Modal Verbs (Must/Mustn't)"},
-        "6": {"Modal Verbs (Should/Shouldn't)"},
-        "7": {"Conjunctions (And/But/Although)"},
-        "9": {"Possessive Pronouns"},
-        "10": {"Future Simple (Will / Won't)"},
-        "11": {"First Conditional (If + Present Simple, Will + V)"},
-        "12": {"Superlatives of Short/Long Adjectives"},
-    },
-    "7": {
-        "2": {"Simple Sentences & Compound Sentences"},
-        "3": {"Past Simple & Present Perfect"},
-        "5": {"Countable/Uncountable Nouns & Quantifiers (Some/Any)"},
-        "7": {"It indicating distance & Used to"},
-        "8": {"Connectors (Although/Though/However/In spite of)"},
-        "9": {"Adverbial Clauses"},
-        "10": {"Future Continuous & Passive Voice"},
-        "11": {"Future Possibility (May/Might)"},
-        "12": {"Articles (A/An/The) & Zero Article"},
-    },
-    "8": {
-        "1": {"Verbs of Liking + Gerunds", "Verbs of Liking + Gerunds / To-infinitives"},
-        "2": {"Comparative Adverbs"},
-        "3": {"Simple, Compound, and Complex Sentences"},
-        "4": {"Articles & Questions words", "Articles", "Questions words"},
-        "5": {"Modal Verbs (Must, Have to, Should)"},
-        "6": {"Future Tenses Review"},
-        "7": {"Complex Sentences with Adverb Clauses"},
-        "8": {"Adverbs of Frequency & Present Simple for Timetables"},
-        "9": {"Past Continuous & Past Simple with When/While"},
-        "10": {"Prepositions & Possessive Pronouns"},
-    },
-    "9": {
-        "2": {"Comparison of Adjectives and Adverbs"},
-        "3": {"Modal Verbs in First Conditional"},
-        "4": {
-            "Used to & Expressing Wishes in the Present",
-            "Used to & Expressing Wishes in the Present , Expressing Wishes in the Present",
-            "Used to",
-            "Expressing Wishes in the Present",
-        },
-        "5": {"Present Perfect vs Past Simple"},
-        "6": {"Past Continuous & Adverbs", "Past Continuous"},
-        "7": {"Passive Voice with Modal Verbs"},
-        "8": {"Compound Nouns & Defining Relative Clauses", "Defining Relative Clauses"},
-        "9": {"Conditional Sentences Type 2"},
-        "10": {"Relative Clauses (Defining & Non-defining)"},
-        "11": {"Relative Pronouns & Adverbs"},
-        "12": {"Review of Tenses & Modals"},
-    },
-}
-
-
-def normalize_legacy_session_grammar_topics(conn) -> int:
-    """Normalizes any legacy misaligned grammar_topic entries in class_sessions to the official Global Success curriculum."""
-    try:
-        from config.unit_config import DEFAULT_UNIT_DATA
-    except Exception:
-        return 0
-
-    cursor = conn.cursor()
-    try:
-        cursor.execute("""
-            SELECT s.id, cl.grade, s.test_config_json
-            FROM class_sessions s
-            LEFT JOIN classes cl ON s.class_id = cl.id
-            WHERE s.test_config_json IS NOT NULL AND TRIM(s.test_config_json) != ''
-        """)
-        rows = [dict(r) for r in cursor.fetchall()]
-    except Exception:
-        return 0
-
-    updated = 0
-    for r in rows:
-        grade_raw = str(r.get("grade") or "")
-        m = re.search(r'(1[0-2]|[6-9])', grade_raw)
-        g_key = m.group(1) if m else "8"
-        g_units = DEFAULT_UNIT_DATA.get(g_key, {})
-
-        cfg = parse_test_config(r.get("test_config_json"))
-        if not cfg:
-            continue
-
-        changed = False
-        for chk_key in ("check_1", "check_2"):
-            chk = cfg.get(chk_key)
-            if not isinstance(chk, dict):
-                continue
-            units = chk.get("units") or []
-            u_nums = []
-            for u in units:
-                um = re.search(r'(\d+)', str(u))
-                if um and um.group(1) in g_units:
-                    u_nums.append(um.group(1))
-            if not u_nums:
-                continue
-
-            expected_topic = " , ".join(g_units[un]["name"] for un in u_nums if un in g_units)
-            if not chk.get("topic"):
-                chk["topic"] = expected_topic
-                changed = True
-
-            cur_gt = str(chk.get("grammar_topic") or "").strip()
-            first_u = u_nums[0]
-            official_gt = g_units[first_u]["grammar"]
-            legacy_set = LEGACY_GRAMMAR_TOPIC_ALIASES.get(g_key, {}).get(first_u, set())
-
-            if cur_gt in legacy_set or (not cur_gt and chk.get("skill") == "grammar"):
-                if cur_gt != official_gt:
-                    chk["grammar_topic"] = official_gt
-                    changed = True
-
-        if changed:
-            new_json = json.dumps(cfg, ensure_ascii=False)
-            cursor.execute("UPDATE class_sessions SET test_config_json = ? WHERE id = ?", (new_json, r["id"]))
-            updated += 1
-
-    if updated > 0:
-        conn.commit()
-    return updated
 
 
 def compute_skill_mastery_from_records(conn, class_id: Optional[int] = None, student_id: Optional[int] = None) -> List[Dict[str, Any]]:
@@ -421,17 +343,21 @@ def compute_skill_mastery_from_records(conn, class_id: Optional[int] = None, stu
 
         eval_res = evaluate_mastery_timeline(scores, alpha=0.30)
         ema = eval_res["ema_score"]
+        recent_avg = eval_res["recent_avg"]
+        consec_pass = eval_res["consec_pass"]
         last_score = eval_res["last_score"]
         test_cnt = eval_res["test_count"]
         status = eval_res["mastery_status"]
 
-        batch_params.append((sid, cid, skill, unit_key, ema, last_score, test_cnt, status, last_date, now_str))
+        batch_params.append((sid, cid, skill, unit_key, ema, last_score, test_cnt, status, last_date, now_str, recent_avg, consec_pass))
         mastery_records.append({
             "student_id": sid,
             "class_id": cid,
             "skill": skill,
             "unit_key": unit_key,
             "ema_score": ema,
+            "recent_avg": recent_avg,
+            "consec_pass": consec_pass,
             "last_score": last_score,
             "test_count": test_cnt,
             "mastery_status": status,
@@ -448,15 +374,17 @@ def compute_skill_mastery_from_records(conn, class_id: Optional[int] = None, stu
 
         cursor.executemany("""
             INSERT INTO skill_mastery (
-                student_id, class_id, skill, unit_key, ema_score, last_score, test_count, mastery_status, last_tested, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                student_id, class_id, skill, unit_key, ema_score, last_score, test_count, mastery_status, last_tested, updated_at, recent_avg, consec_pass
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(student_id, class_id, skill, unit_key) DO UPDATE SET
                 ema_score = excluded.ema_score,
                 last_score = excluded.last_score,
                 test_count = excluded.test_count,
                 mastery_status = excluded.mastery_status,
                 last_tested = excluded.last_tested,
-                updated_at = excluded.updated_at
+                updated_at = excluded.updated_at,
+                recent_avg = excluded.recent_avg,
+                consec_pass = excluded.consec_pass
         """, batch_params)
         conn.commit()
 

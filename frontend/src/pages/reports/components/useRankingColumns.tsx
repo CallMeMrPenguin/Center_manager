@@ -11,6 +11,39 @@ interface UseRankingColumnsProps {
 }
 
 export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps) {
+  // Pre-compute recent 5 weighted session scores once per student so MiniTrendSparkline memoization stays stable
+  const recentScoresByStudent = useMemo(() => {
+    const map = new Map<string, number[]>();
+    Object.entries(studentSessionsMap || {}).forEach(([sid, list]) => {
+      const valid = (list || []).filter(
+        (sess) =>
+          Number(sess.check_1) > 0 ||
+          Number(sess.check_2) > 0 ||
+          Number(sess.homework) > 0 ||
+          Number(sess.homework_2) > 0 ||
+          Number(sess.mock_test) > 0
+      );
+      const pts = valid
+        .slice(-5)
+        .map((sess) => {
+          const c1 = Number(sess.check_1 || 0);
+          const c2 = Number(sess.check_2 || 0);
+          const hw = Number(sess.homework || 0);
+          const mt = Number(sess.mock_test || 0);
+          let wSum = 0;
+          let wTot = 0;
+          if (c1 > 0) { wSum += c1 * 0.30; wTot += 0.30; }
+          if (c2 > 0) { wSum += c2 * 0.30; wTot += 0.30; }
+          if (hw > 0) { wSum += hw * 0.05; wTot += 0.05; }
+          if (mt > 0) { wSum += mt * 0.35; wTot += 0.35; }
+          return wTot > 0 ? wSum / wTot : 0;
+        })
+        .filter((v) => v > 0);
+      map.set(String(sid), pts);
+    });
+    return map;
+  }, [studentSessionsMap]);
+
   const rankingColumns = useMemo<ColumnDef<any>[]>(() => [
     {
       id: 'stt',
@@ -196,30 +229,7 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
       enableGlobalFilter: false,
       cell: ({ row }) => {
         const r = row.original;
-        const sSessions = (studentSessionsMap[r.student_id] || []).filter(
-          (sess) =>
-            Number(sess.check_1) > 0 ||
-            Number(sess.check_2) > 0 ||
-            Number(sess.homework) > 0 ||
-            Number(sess.homework_2) > 0 ||
-            Number(sess.mock_test) > 0
-        );
-        const recentScores = sSessions
-          .slice(-5)
-          .map((sess) => {
-            const c1 = Number(sess.check_1 || 0);
-            const c2 = Number(sess.check_2 || 0);
-            const hw = Number(sess.homework || 0);
-            const mt = Number(sess.mock_test || 0);
-            let wSum = 0;
-            let wTot = 0;
-            if (c1 > 0) { wSum += c1 * 0.30; wTot += 0.30; }
-            if (c2 > 0) { wSum += c2 * 0.30; wTot += 0.30; }
-            if (hw > 0) { wSum += hw * 0.05; wTot += 0.05; }
-            if (mt > 0) { wSum += mt * 0.35; wTot += 0.35; }
-            return wTot > 0 ? wSum / wTot : 0;
-          })
-          .filter((v) => v > 0);
+        const recentScores = recentScoresByStudent.get(String(r.student_id)) || [];
         const slope = Number(r.trend_slope || 0);
         const ema = Number(r.ema_level || 0);
         return <MiniTrendSparkline points={recentScores} slope={slope} ema={ema} />;
@@ -268,7 +278,7 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
         );
       },
     },
-  ], [studentSessionsMap]);
+  ], [recentScoresByStudent]);
 
   return { rankingColumns };
 }

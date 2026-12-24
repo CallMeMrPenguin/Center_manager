@@ -59,10 +59,9 @@ Toàn bộ ứng dụng sử dụng giao diện **Light UI**, phong cách **Flat
 - Không dùng dấu gạch đứng (`|`) hoặc dấu chấm tròn (`•`) để ngăn cách các trường dữ liệu trong chuỗi văn bản.
 - Phân tách thông tin bằng flex badges cấu trúc phẳng, phân cấp typography hoặc khoảng cách hợp lý.
 
-### 3.5. Một Nút Bút Sửa Duy Nhất (Single Pen Button)
-- Không đặt icon thùng rác bên cạnh icon bút sửa trên thẻ hoặc hàng.
-- Chỉ hiển thị một icon Bút Sửa (`<Edit3 />` / `SinglePenButton`). Chức năng xóa được đặt là nút Xóa màu đỏ bên trong modal chỉnh sửa.
-- Các icon và nút dùng chung BẮT BUỘC có file riêng trong `src/components/button/` hoặc thư mục chuyên biệt, không viết inline rời rạc.
+### 3.5. Một Nút Chỉnh Sửa Duy Nhất (Single Edit Action Button — Không Dùng Icon Bút)
+- Không đặt icon thùng rác bên cạnh nút sửa trên thẻ hoặc hàng, và **không dùng icon bút chì (`<Edit3 />`)**.
+- Chỉ hiển thị một nút phẳng tối giản `Sửa` (`<EditActionButton />` / alias `<SinglePenButton />` trong `src/components/button/`). Chức năng xóa được đặt là nút Xóa màu đỏ bên trong modal chỉnh sửa.
 - Riêng bảng điểm danh/nhập điểm: Mở chi tiết học sinh bằng thao tác Double-click vào tên/hàng, loại bỏ hoàn toàn cột Thao Tác thừa thãi.
 
 ### 3.6. Nghiêm Cấm Nút Có Viền & Card Có Viền (Borderless Flat UI With Subtle Shadow)
@@ -91,7 +90,10 @@ Toàn bộ ứng dụng sử dụng giao diện **Light UI**, phong cách **Flat
 4. **Bộ Lọc Tiêu Đề Cột (Chuẩn Ngân Hàng Câu Hỏi)**:
    - Icon lọc bên cạnh tiêu đề cột trong `<th>`. Khi có lọc/sắp xếp, icon sáng màu chủ đạo.
    - Popover nổi gồm: Tiêu đề cột, Sắp xếp Tăng/Giảm (A-Z, Z-A), ô tìm kiếm giá trị, danh sách checkbox chọn nhiều giá trị, nút Xóa bộ lọc cột.
-5. **Double-click mở bản ghi**: Hỗ trợ prop `onRowDoubleClick` để xem chi tiết bản ghi, giữ bảng sạch sẽ không cần cột thao tác thừa.
+5. **Click hàng tự mở rộng & Bôi sáng cố định (Không cột checkbox, không cột expand riêng)**:
+   - Không tách cột icon mở rộng (`>`) riêng — click trực tiếp vào hàng tự mở/đóng chi tiết (`renderSubComponent`).
+   - Không dùng cột checkbox chọn hàng — dùng **bôi sáng cố định** (Click / `Ctrl+Click` / `Shift+Click`) và luôn khóa cột `STT` hẹp (`48–52px`).
+   - Hỗ trợ prop `onRowDoubleClick` để mở modal sửa bản ghi.
 
 ### 4.2. Mẫu Khai Báo Cột Chuẩn
 ```tsx
@@ -179,7 +181,7 @@ Khi được yêu cầu phát hành bản cập nhật hoặc bump version:
 | Bộ lọc mờ `backdrop-blur-*` | Nền solid phẳng, độ tương phản cao, 0 lag GPU |
 | Dropdown `<select>` gốc của trình duyệt | Dùng `<CustomSelect />` light theme phẳng |
 | DatePicker `<input type="date">` gốc | Dùng `<CustomDatePicker />` light theme phẳng |
-| Icon thùng rác đứng cạnh bút sửa | Một icon Bút Sửa (`<Edit3 />`), nút Xóa đặt trong Modal |
+| Icon thùng rác đứng cạnh nút sửa hoặc dùng icon bút chì | Một nút phẳng `Sửa` (`<EditActionButton />`), nút Xóa đặt trong Modal |
 | Dấu phân cách Pipe `|` hoặc Chấm `•` | Dùng flex badges, spacing và typography |
 | Điểm chưa nhập lưu thành `0` hoặc `0.0` | Lưu thành `NULL` |
 | Làm tròn điểm số lên/xuống | Cắt gọn đúng 1 chữ số thập phân (`trunc1Dec`) |

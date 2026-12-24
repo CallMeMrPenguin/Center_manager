@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { 
-  Phone, Home, GraduationCap, Edit3, 
+  Phone, Home, GraduationCap,
   KeyRound, AlertCircle, Eye, EyeOff
 } from 'lucide-react';
 import { Student } from '../../../types';
@@ -61,10 +61,9 @@ export const StudentDetailCard: React.FC<StudentDetailCardProps> = ({ student, o
           <button
             type="button"
             onClick={onEdit}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black shadow-sm transition cursor-pointer"
+            className="inline-flex items-center justify-center px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer border-0 shadow-none"
           >
-            <Edit3 size={13} />
-            <span>Sửa thông tin</span>
+            Sửa thông tin
           </button>
         </div>
       </div>

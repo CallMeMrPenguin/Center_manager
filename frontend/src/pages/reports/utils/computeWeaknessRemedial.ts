@@ -52,6 +52,14 @@ export function computeWeaknessRemedialList({
         if (!uKey.includes('__') && (st.units?.[`${uKey}__vocab`] || st.units?.[`${uKey}__grammar`])) {
           return;
         }
+        // Research-backed 3-test recovery rule: skip if already mastered or passed 3+ consecutive recent tests (>= 6.5)
+        const isRecoveredPass =
+          uData.mastery_status === 'mastered' ||
+          uData.mastery_status === 'recovered' ||
+          (Number(uData.consec_pass || 0) >= 3 && Number(uData.recent_avg ?? uData.last_score ?? 0) >= 6.5);
+        if (isRecoveredPass) {
+          return;
+        }
         if (uData.ema_score !== undefined && uData.ema_score !== null && uData.ema_score < 6.5) {
           const cleanTopic = uData.unit_key || uKey.replace(/__(vocab|grammar)$/, '');
           const isVocab = uData.skill === 'vocab' || uKey.endsWith('__vocab') || uKey.toLowerCase().includes('từ vựng') || uKey.toLowerCase().includes('vocab') || cleanTopic.toLowerCase().includes('từ vựng');
@@ -99,6 +107,8 @@ export function computeWeaknessRemedialList({
   }
   if (!list || list.length === 0) return [];
 
+  const sortedList = [...list].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+
   const studentScoreMap = new Map<number, {
     name: string;
     nickname: string;
@@ -106,7 +116,7 @@ export function computeWeaknessRemedialList({
     unitMap: Map<string, { unit_key: string; skill: 'vocab' | 'grammar'; topic_name: string; scores: number[] }>;
   }>();
 
-  list.forEach(r => {
+  sortedList.forEach(r => {
     const uKey = r.topic || r.unit_key || null;
     if (!uKey) return;
 
@@ -149,6 +159,11 @@ export function computeWeaknessRemedialList({
 
     stData.unitMap.forEach((uData) => {
       if (uData.scores.length > 0) {
+        const last3 = uData.scores.slice(-3);
+        const passedLast3Consec = last3.length >= 3 && last3.every((sc) => sc >= 6.5);
+        if (passedLast3Consec) {
+          return;
+        }
         const avg = trunc1Dec(uData.scores.reduce((a, b) => a + b, 0) / uData.scores.length);
         if (avg < 6.5) {
           weakUnits.push({

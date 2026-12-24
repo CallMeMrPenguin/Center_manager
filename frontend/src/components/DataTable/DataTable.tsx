@@ -8,16 +8,18 @@ import {
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
-import { RefreshCw, AlertCircle, ChevronRight } from 'lucide-react';
-import { filterWithNearMatchFallback } from '../../utils/fuzzySearch';
+import { RefreshCw, AlertCircle } from 'lucide-react';
 import { vietnameseNameSortingFn, isNameColumn } from '../../utils/vietnameseSort';
 import { DataTableProps } from './types';
-import { IndeterminateCheckbox } from './IndeterminateCheckbox';
 import { DataTableHeader } from './DataTableHeader';
 import { DataTableToolbar } from './DataTableToolbar';
 import { DataTablePagination } from './DataTablePagination';
 import { DataTableBody } from './DataTableBody';
-import { useDataTableLayout } from './useDataTableLayout';
+import {
+  useDataTableLayout,
+  resolveDataTableColumnWidths,
+  fastGlobalRowFilter,
+} from './useDataTableLayout';
 
 export function DataTable<TData>({
   data, columns, loading = false, loadingMessage = 'Đang tải dữ liệu...',
@@ -31,7 +33,7 @@ export function DataTable<TData>({
   onColumnVisibilityChange, renderSubComponent,
   onExportExcel, onExportDocx, onExportPdf, onExportPng, toolbarLeft, toolbarRight,
   extraMenuActions, searchPlaceholder = 'Tìm kiếm...', exportFilename = 'export',
-  exportVisibleColumnsOnly = false, tableId, borderless = false, getRowClassName,
+  exportVisibleColumnsOnly = false, tableId, borderless = false, getRowClassName, tableMeta,
 }: DataTableProps<TData>) {
   const tableScrollRef = useRef<HTMLDivElement>(null);
 
@@ -59,10 +61,10 @@ export function DataTable<TData>({
   });
 
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
-
   useEffect(() => {
     onColumnVisibilityChange?.(columnVisibility);
   }, [columnVisibility, onColumnVisibilityChange]);
+
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
@@ -74,85 +76,31 @@ export function DataTable<TData>({
   }));
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize });
 
-  const finalColumns = useMemo<ColumnDef<TData, any>[]>(() => {
-    const cols: ColumnDef<TData, any>[] = [];
-    if (enableRowSelection) {
-      cols.push({
-        id: 'select',
-        header: ({ table }) => (
-          <div className="w-full flex items-center justify-center">
-            <IndeterminateCheckbox
-              checked={table.getIsAllPageRowsSelected()}
-              indeterminate={table.getIsSomePageRowsSelected()}
-              onChange={table.getToggleAllPageRowsSelectedHandler()}
-            />
-          </div>
-        ),
-        cell: ({ row }) => (
-          <div className="w-full flex items-center justify-center">
-            <IndeterminateCheckbox
-              checked={row.getIsSelected()}
-              disabled={!row.getCanSelect()}
-              indeterminate={row.getIsSomeSelected()}
-              onChange={row.getToggleSelectedHandler()}
-            />
-          </div>
-        ),
-        enableSorting: false,
-        enableResizing: false,
-        size: 40,
-        minSize: 40,
-        maxSize: 40,
-      });
-    }
-
-    if (enableRowExpansion && renderSubComponent) {
-      cols.push({
-        id: '_expander',
-        size: 36,
-        minSize: 36,
-        maxSize: 36,
-        enableResizing: false,
-        enableSorting: false,
-        enableGlobalFilter: false,
-        header: () => null,
-        cell: ({ row }) => (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              row.toggleExpanded();
-            }}
-            className="p-1 rounded-lg text-slate-400 hover:text-blue-600 dark:hover:text-cyan-400 hover:bg-slate-100 dark:hover:bg-white/10 transition cursor-pointer flex items-center justify-center border-0 outline-none"
-            title={row.getIsExpanded() ? 'Thu gọn chi tiết' : 'Xem thông tin chi tiết'}
-          >
-            <ChevronRight
-              size={15}
-              className={`transition-transform duration-200 ${
-                row.getIsExpanded() ? 'rotate-90 text-blue-600 dark:text-cyan-400' : ''
-              }`}
-            />
-          </button>
-        ),
-      });
-    }
-
-    columns.forEach((col) => {
-      const isName = isNameColumn(col);
-      cols.push(isName && !col.sortingFn ? { ...col, sortingFn: vietnameseNameSortingFn } : col);
+  // Track which column IDs actually had an explicit `size` passed by the caller
+  // (TanStack Table injects a default size=150 onto every columnDef internally).
+  const callerExplicitSizes = useMemo(() => {
+    const map: Record<string, number> = {};
+    columns.forEach((col: any) => {
+      const id = String(col.id || col.accessorKey || '');
+      if (id && typeof col.size === 'number') {
+        map[id] = id.toLowerCase() === 'stt' ? Math.min(col.size, 52) : col.size;
+      }
     });
-    return cols;
-  }, [columns, enableRowSelection, enableRowExpansion, renderSubComponent]);
+    return map;
+  }, [columns]);
 
-  const globalFuzzyFilterFn = useCallback((row: any, _columnId: string, filterValue: string): boolean => {
-    if (!filterValue) return true;
-    const values: string[] = Object.values(row.original || {}).map((v) => (v === null || v === undefined ? '' : String(v)));
-    return filterWithNearMatchFallback([values.join(' ')], filterValue, (item) => item).results.length > 0;
-  }, []);
+  // No dedicated checkbox or expand column: clicking row auto-expands and uses fixed highlight selection
+  const finalColumns = useMemo<ColumnDef<TData, any>[]>(() => {
+    return columns.map((col) => {
+      const isName = isNameColumn(col);
+      return isName && !col.sortingFn ? { ...col, sortingFn: vietnameseNameSortingFn } : col;
+    });
+  }, [columns]);
 
   const table: Table<TData> = useReactTable({
     data,
     columns: finalColumns,
+    meta: tableMeta,
     state: {
       sorting, columnFilters, globalFilter, columnVisibility,
       rowSelection, grouping, expanded, columnPinning,
@@ -172,9 +120,10 @@ export function DataTable<TData>({
       setRowSelection((prev) => {
         const next = typeof updater === 'function' ? updater(prev) : updater;
         if (onSelectionChange) {
+          const rowsById = table.getCoreRowModel().rowsById;
           const selectedRows = Object.keys(next)
             .filter((k) => next[k])
-            .map((k) => table.getRowModel().rowsById[k]?.original)
+            .map((k) => rowsById[k]?.original)
             .filter(Boolean);
           onSelectionChange(selectedRows as TData[]);
         }
@@ -209,17 +158,17 @@ export function DataTable<TData>({
     columnResizeMode: 'onChange',
     enableMultiSort,
     enableRowSelection,
-    globalFilterFn: globalFuzzyFilterFn,
+    globalFilterFn: fastGlobalRowFilter,
   });
 
   const allRows = table.getRowModel().rows;
-  const useVirt = enableVirtualization ?? (!showPagination && data.length > 500);
+  const useVirt = enableVirtualization ?? (!showPagination && allRows.length > 50);
 
   const rowVirtualizer = useVirtualizer({
     count: allRows.length,
     getScrollElement: () => tableScrollRef.current,
     estimateSize: () => 44,
-    overscan: 10,
+    overscan: 8,
     enabled: useVirt,
   });
 
@@ -229,18 +178,36 @@ export function DataTable<TData>({
   const paddingBottom = virtualItems && virtualItems.length > 0 ? totalVirtualSize - virtualItems[virtualItems.length - 1].end : 0;
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
-  const orderedHeaderIds = useMemo(() => table.getHeaderGroups()[0]?.headers.map((h: any) => h.id) || [], [table, columnOrder]);
+  const visibleFlatColumns = table.getVisibleFlatColumns();
+  const orderedHeaderIds = useMemo(
+    () => table.getHeaderGroups()[0]?.headers.map((h: any) => h.id) || [],
+    [table, columnOrder, columnVisibility]
+  );
+
+  const resolvedColumnWidths = useMemo(
+    () => resolveDataTableColumnWidths(visibleFlatColumns, columnSizing, callerExplicitSizes),
+    [visibleFlatColumns, columnSizing, callerExplicitSizes]
+  );
+
+  const totalMinTableWidth = useMemo(() => {
+    return visibleFlatColumns.reduce((acc: number, col: any) => {
+      const w = resolvedColumnWidths[col.id];
+      if (typeof w === 'number') return acc + w;
+      const minW = typeof col.columnDef?.minSize === 'number' ? col.columnDef.minSize : 110;
+      return acc + Math.max(minW, 110);
+    }, 0);
+  }, [visibleFlatColumns, resolvedColumnWidths]);
 
   const totalFiltered = table.getFilteredRowModel().rows.length;
   const hasActiveFilter = globalFilter !== '' || columnFilters.length > 0;
-  const selectedCount = Object.keys(rowSelection).filter((k) => rowSelection[k]).length;
+  const selectedCount = useMemo(
+    () => Object.keys(rowSelection).filter((k) => rowSelection[k]).length,
+    [rowSelection]
+  );
 
-  const totalMinTableWidth = useMemo(() => {
-    return table.getVisibleFlatColumns().reduce((acc: number, col: any) => {
-      const d = col.columnDef;
-      return acc + (columnSizing[col.id] || (typeof d?.size === 'number' ? d.size : typeof d?.minSize === 'number' ? d.minSize : 100));
-    }, 0);
-  }, [table, columnSizing]);
+  const handleClearSelection = useCallback(() => {
+    table.resetRowSelection();
+  }, [table]);
 
   return (
     <div className={`flex flex-col w-full h-full min-h-0 bg-white dark:bg-[#0c0f1e] ${borderless ? '' : 'rounded-2xl border-0 overflow-hidden shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]'}`}>
@@ -255,6 +222,7 @@ export function DataTable<TData>({
         toolbarRight={toolbarRight}
         extraMenuActions={extraMenuActions}
         selectedCount={selectedCount}
+        onClearSelection={handleClearSelection}
         totalFiltered={totalFiltered}
         hasActiveFilter={hasActiveFilter}
         onClearFilters={() => {
@@ -277,7 +245,7 @@ export function DataTable<TData>({
             return next;
           });
         }}
-        onAutoFitColumnWidths={() => handleAutoFitColumnWidths(table.getVisibleFlatColumns())}
+        onAutoFitColumnWidths={() => handleAutoFitColumnWidths(visibleFlatColumns)}
         onResetColumnWidths={handleResetColumnWidths}
         onMoveColumn={(colId, dir) => {
           const curr = columnOrder.length ? columnOrder : (table.getAllLeafColumns().map((c: any) => c.id) as string[]);
@@ -334,11 +302,7 @@ export function DataTable<TData>({
                 <table
                   className="text-left text-sm data-table-main"
                   style={{
-                    tableLayout:
-                      Object.keys(columnSizing).length > 0 ||
-                      table.getVisibleFlatColumns().some((c: any) => typeof c.columnDef?.size === 'number')
-                        ? 'fixed'
-                        : 'auto',
+                    tableLayout: 'fixed',
                     minWidth: totalMinTableWidth ? `${totalMinTableWidth}px` : '100%',
                     width: '100%',
                     borderCollapse: 'separate',
@@ -346,17 +310,9 @@ export function DataTable<TData>({
                   }}
                 >
                   <colgroup>
-                    {table.getVisibleFlatColumns().map((col: any) => {
-                      if (columnSizing[col.id]) {
-                        return <col key={col.id} style={{ width: `${columnSizing[col.id]}px` }} />;
-                      }
-                      const isSTT = col.id === 'stt' || col.columnDef?.id === 'stt';
-                      if (isSTT) {
-                        const sttWidth = typeof col.columnDef?.size === 'number' ? col.columnDef.size : 48;
-                        return <col key={col.id} style={{ width: `${sttWidth}px`, maxWidth: `${sttWidth + 4}px` }} />;
-                      }
-                      const manualWidth = typeof col.columnDef?.size === 'number' ? col.columnDef.size : undefined;
-                      return <col key={col.id} style={manualWidth ? { width: `${manualWidth}px` } : undefined} />;
+                    {visibleFlatColumns.map((col: any) => {
+                      const w = resolvedColumnWidths[col.id];
+                      return <col key={col.id} style={w ? { width: `${w}px` } : undefined} />;
                     })}
                   </colgroup>
 
@@ -369,22 +325,24 @@ export function DataTable<TData>({
                     isResizingColumn={table.getState().columnSizingInfo.isResizingColumn !== false}
                     columnAlignments={columnAlignments}
                     onAutoFitColumn={handleAutoFitSingleColumn}
-                    columnSizing={columnSizing}
+                    resolvedColumnWidths={resolvedColumnWidths}
                   />
 
                   <DataTableBody<TData>
                     allRows={allRows}
-                    visibleFlatColumns={table.getVisibleFlatColumns()}
+                    visibleFlatColumns={visibleFlatColumns}
                     virtualItems={virtualItems}
                     useVirt={useVirt}
                     paddingTop={paddingTop}
                     paddingBottom={paddingBottom}
                     columnAlignments={columnAlignments}
+                    enableRowSelection={enableRowSelection}
+                    setRowSelection={setRowSelection}
                     onRowClick={onRowClick}
                     onRowDoubleClick={onRowDoubleClick}
                     renderSubComponent={renderSubComponent}
                     getRowClassName={getRowClassName}
-                    columnSizing={columnSizing}
+                    resolvedColumnWidths={resolvedColumnWidths}
                   />
                 </table>
               </SortableContext>

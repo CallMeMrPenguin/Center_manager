@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
-import { Edit3 } from 'lucide-react';
+import { EditActionButton } from '../../../components/button';
 import { ClassSession, getSessionColor, calcEndTime, getDynamicSessionInfo } from '../types';
 
 export function useScheduleColumns(onEdit: (sess: ClassSession) => void) {
@@ -63,14 +63,10 @@ export function useScheduleColumns(onEdit: (sess: ClassSession) => void) {
       size: 70,
       cell: ({ row }) => (
         <div className="flex items-center justify-center">
-          <button
-            type="button"
+          <EditActionButton
             onClick={() => onEdit(row.original)}
-            className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition cursor-pointer border-0 shadow-2xs hover:shadow-xs"
             title="Sửa buổi học"
-          >
-            <Edit3 size={13} />
-          </button>
+          />
         </div>
       ),
     },

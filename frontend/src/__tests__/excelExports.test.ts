@@ -13,8 +13,12 @@ import {
   configureMinimalSheet,
   buildExportFilename,
   buildTimestampedExportFilename,
+  appendReportGlossarySheet,
   EXCEL_COLORS,
 } from '../utils/excelTheme';
+import { buildRankingsCommentary } from '../pages/reports/utils/reportExportCommentary';
+import { buildDistributionEvaluation } from '../pages/reports/utils/distributionEvaluation';
+import { computeWeaknessRemedialList } from '../pages/reports/utils/computeWeaknessRemedial';
 import {
   appendRankingsSheet,
   appendGroupingSheet,
@@ -212,5 +216,85 @@ describe('Modern ExcelJS theme & workbook generation', () => {
 
     const buf = await wb.xlsx.writeBuffer();
     expect(buf.byteLength).toBeGreaterThan(3000);
+  });
+
+  it('appends Chú Giải Thuật Ngữ glossary as last sheet and keeps Excel commentary jargon-free for general staff', async () => {
+    const wb = await createExcelWorkbook();
+    const used = new Set<string>();
+    wb.addWorksheet('Bảng Xếp Hạng');
+    appendReportGlossarySheet(wb, used);
+
+    const lastSheet = wb.worksheets[wb.worksheets.length - 1];
+    expect(lastSheet.name).toBe('Chú Giải Thuật Ngữ');
+    const glossaryTerms = Array.from({ length: lastSheet.rowCount }, (_, i) =>
+      String(lastSheet.getCell(i + 1, 1).value || '')
+    ).join(' ');
+    expect(glossaryTerms).toContain('EMA');
+    expect(glossaryTerms).toContain('α (Alpha)');
+    expect(glossaryTerms).toContain('σ (Sigma / SD)');
+    expect(glossaryTerms).toContain('ω / w (Omega');
+
+    const commentary = buildRankingsCommentary(
+      [
+        { full_name: 'An', avg_vocab: 8.2, avg_grammar: 7.5, avg_homework: 8.5, avg_mock_test: 7.8, present_count: 10, total_sessions: 10, trend_slope: 0.2 },
+        { full_name: 'Bình', avg_vocab: 4.5, avg_grammar: 4.2, avg_homework: 5.0, avg_mock_test: 4.0, present_count: 8, total_sessions: 10, trend_slope: -0.2 },
+      ],
+      'Kid 8.1',
+      true
+    );
+    const joinedText = commentary.map((c) => `${c.label} ${c.text}`).join(' ');
+    expect(joinedText).not.toMatch(/\bEMA\b|\bIQR\b|\bPI\b|σ\s*=|Damped Holt|Decay Weighted|Bayes Shrinkage/);
+  });
+
+  it('simplifies MOET distribution dispersionWarning straight to conclusion without σ/IQR preamble', () => {
+    const { evaluation } = buildDistributionEvaluation({
+      n: 20,
+      mean: 7.1,
+      median: 7.2,
+      sd: 1.3,
+      q1: 6.4,
+      q3: 7.9,
+      iqr: 1.5,
+      passPct: 90,
+      excellentPct: 30,
+      bands: [
+        { id: 'weak', name: '<5', title: 'Yếu', minScore: 0, maxScore: 4.9, count: 2, pct: 10, color: '#e11d48', bg: '', border: '', text: '' },
+        { id: 'avg', name: '5-6.4', title: 'TB', minScore: 5, maxScore: 6.4, count: 4, pct: 20, color: '#f59e0b', bg: '', border: '', text: '' },
+        { id: 'good', name: '6.5-7.9', title: 'Khá', minScore: 6.5, maxScore: 7.9, count: 8, pct: 40, color: '#06b6d4', bg: '', border: '', text: '' },
+        { id: 'excel', name: '>=8', title: 'Giỏi', minScore: 8, maxScore: 10, count: 6, pct: 30, color: '#10b981', bg: '', border: '', text: '' },
+      ],
+      skillName: 'Tổng hợp',
+      distributionRating: 'Khá Tốt',
+    });
+    expect(evaluation.conclusion.dispersionWarning).toContain('2 trường hợp dưới 5.0đ (10%)');
+    expect(evaluation.conclusion.dispersionWarning).not.toMatch(/σ|IQR|vùng lõi 50%/);
+  });
+
+  it('clears students from remedial list when they pass 3 consecutive recent tests (>= 6.5)', () => {
+    const rows = computeWeaknessRemedialList({
+      selectedClassId: '1',
+      sessionRecords: [],
+      heatmapStudents: [
+        {
+          student_id: 1,
+          student_name: 'Recovered Student',
+          nickname: '',
+          class_name: 'Kid 8.1',
+          units: {
+            'Unit 1__vocab': { unit_key: 'Unit 1', skill: 'vocab', ema_score: 6.2, recent_avg: 7.2, consec_pass: 3, mastery_status: 'recovered', test_count: 5 },
+          },
+        },
+        {
+          student_id: 2,
+          student_name: 'Still Weak Student',
+          nickname: '',
+          class_name: 'Kid 8.1',
+          units: {
+            'Unit 1__vocab': { unit_key: 'Unit 1', skill: 'vocab', ema_score: 5.1, recent_avg: 5.5, consec_pass: 1, mastery_status: 'not_yet', test_count: 5 },
+          },
+        },
+      ],
+    });
+    expect(rows.map((r) => r.student_id)).toEqual([2]);
   });
 });

@@ -4,6 +4,7 @@ import {
   createExcelWorkbook,
   buildTimestampedExportFilename,
   downloadExcelWorkbook,
+  appendReportGlossarySheet,
 } from '../../../utils/excelTheme';
 import { computeWeaknessRemedialList, StudentRemedialSummaryRow } from './computeWeaknessRemedial';
 import {
@@ -171,6 +172,9 @@ export async function exportOverviewWorkbook({
       includeClassCol: isAllClasses,
       nowStr,
     });
+
+    // 8. Chú Giải Thuật Ngữ (sheet cuối cùng)
+    appendReportGlossarySheet(workbook, usedNames);
 
     const filename = buildTimestampedExportFilename('Báo Cáo Tổng Quan', scopePrefix, 'xlsx');
     await downloadExcelWorkbook(workbook, filename);

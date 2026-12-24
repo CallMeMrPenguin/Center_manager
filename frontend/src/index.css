@@ -1054,20 +1054,24 @@ button.btn-danger:hover {
   animation: liquidRotateWaveReverse 6.5s linear infinite;
 }
 
-/* ── Universal Data Table Row Hover Highlight ────────────────────────────── */
+/* ── Universal Data Table Row Hover & Fixed Highlight ────────────────────── */
+table.data-table-main tbody tr[data-selected='true'] > td {
+  background-color: #dbeafe !important;
+}
+table.data-table-main tbody tr[data-selected='true'] > td:first-child {
+  box-shadow: inset 3px 0 0 #2563eb;
+}
+table.data-table-main tbody tr[data-expanded='true']:not([data-selected='true']) > td {
+  background-color: #eff6ff !important;
+}
+table.data-table-main tbody tr[data-expanded='true']:not([data-selected='true']) > td:first-child {
+  box-shadow: inset 3px 0 0 #60a5fa;
+}
 table.data-table-main tbody tr:not([data-selected='true']):hover > td {
   background-color: #eff6ff !important;
 }
-.dark table.data-table-main tbody tr:not([data-selected='true']):hover > td,
-[data-theme='dark'] table.data-table-main tbody tr:not([data-selected='true']):hover > td {
-  background-color: #1e284a !important;
-}
 table.data-table-main tbody tr[data-selected='true']:hover > td {
   background-color: #bfdbfe !important;
-}
-.dark table.data-table-main tbody tr[data-selected='true']:hover > td,
-[data-theme='dark'] table.data-table-main tbody tr[data-selected='true']:hover > td {
-  background-color: #24325e !important;
 }
 
 /* ── MS Word Document Editor Styles ────────────────────────────── */
@@ -1168,4 +1172,4 @@ table.data-table-main tbody tr[data-selected='true']:hover > td {
     margin: 0 !important;
   }
 }
-
+

@@ -117,13 +117,15 @@ export function buildDistributionEvaluation({
   ];
 
   const overviewSummary = n > 0
-    ? `Phổ điểm ${skillName.toLowerCase()} xếp loại ${distributionRating} với trung bình ${format1Dec(mean)}/10 và trung vị ${format1Dec(median)}/10 (${goodAndAbovePct}% đạt Khá trở lên — ${goodAndAboveCount}/${n}, trong đó Giỏi chiếm ${bands[3].pct}%).`
+    ? `Phổ điểm ${skillName.toLowerCase()} đạt mức ${distributionRating.toLowerCase()} với trung bình ${format1Dec(mean)}/10 (${goodAndAbovePct}% đạt Khá trở lên — ${goodAndAboveCount}/${n}, trong đó Giỏi chiếm ${bands[3].pct}%).`
     : `Chưa có dữ liệu điểm ${skillName.toLowerCase()} trong khoảng thời gian đang chọn.`;
 
   const dispersionWarning = n > 0
-    ? sd > 1.6 || bands[0].count > 0
-      ? `Phân hóa σ = ${format1Dec(sd)} (vùng lõi 50% từ ${format1Dec(q1)} đến ${format1Dec(q3)}đ, IQR = ${format1Dec(iqr)}đ)${bands[0].count > 0 ? `: có ${bands[0].count} trường hợp dưới 5.0đ (${bands[0].pct}%) cần ôn bổ trợ có mục tiêu.` : ': khoảng cách nhóm giỏi và nhóm trung bình khá rộng, nên áp dụng bài tập phân tầng.'}`
-      : `Phân hóa đồng đều (σ = ${format1Dec(sd)}, vùng lõi ${format1Dec(q1)} – ${format1Dec(q3)}đ): kiến thức ${skillName.toLowerCase()} được tiếp thu chắc và ít chênh lệch.`
+    ? bands[0].count > 0
+      ? `Có ${bands[0].count} trường hợp dưới 5.0đ (${bands[0].pct}%) cần ôn bổ trợ có mục tiêu${sd > 1.6 ? '; mặt bằng lớp phân hóa rộng nên cần áp dụng thêm bài tập phân tầng.' : '.'}`
+      : sd > 1.6
+      ? 'Khoảng cách giữa nhóm giỏi và nhóm trung bình khá rộng, nên áp dụng bài tập phân tầng theo năng lực.'
+      : `Mặt bằng lớp đồng đều, kiến thức ${skillName.toLowerCase()} được tiếp thu chắc và ít chênh lệch.`
     : '';
 
   const subjectTitle = className ? `ĐÁNH GIÁ PHỔ ĐIỂM CHI TIẾT - ${className.toUpperCase()}` : 'ĐÁNH GIÁ PHỔ ĐIỂM & PHÂN PHỐI HỌC LỰC';

@@ -18,6 +18,7 @@ import {
   writeCommentaryBlock,
   buildTimestampedExportFilename,
   downloadExcelWorkbook,
+  appendReportGlossarySheet,
 } from '../../../utils/excelTheme';
 import { buildGroupingCommentary } from './reportExportCommentary';
 
@@ -36,7 +37,7 @@ export async function exportGroupingExcel(smartGroups: any[], className: string)
 
   const headers = [
     'STT', 'Họ và Tên', 'Từ Vựng', 'Ngữ Pháp', 'BTVN', 'Luyện Đề',
-    'Tổng Điểm', 'Xu Hướng', 'PI', 'Xếp Hạng',
+    'Tổng Điểm', 'Xu Hướng', 'Phong Độ (/100)', 'Xếp Hạng',
   ];
   const colCount = headers.length;
   const totalStudents = smartGroups.reduce((sum, g) => sum + g.students.length, 0);
@@ -49,7 +50,7 @@ export async function exportGroupingExcel(smartGroups: any[], className: string)
     colCount
   );
 
-  const widths = [10, 28, 12, 12, 11, 12, 13, 14, 10, 22];
+  const widths = [10, 28, 12, 12, 11, 12, 13, 14, 16, 22];
   widths.forEach((w, idx) => { ws.getColumn(idx + 1).width = w; });
 
   const headerRowNum = writeKpiStrip(
@@ -154,6 +155,7 @@ export async function exportGroupingExcel(smartGroups: any[], className: string)
     widths
   );
   configureMinimalSheet(ws, headerRowNum);
+  appendReportGlossarySheet(workbook);
 
   await downloadExcelWorkbook(
     workbook,

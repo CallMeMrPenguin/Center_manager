@@ -152,11 +152,8 @@ export const CheckScoreInput: React.FC<CheckScoreInputProps> = React.memo(({
 
   useLayoutEffect(() => {
     const active = (window as any).__activeScoreField;
-    const shouldBeFocused =
-      isFocusedRef.current ||
-      (active && active.studentId === rec.student_id && active.field === field);
-
-    if (shouldBeFocused && inputRef.current && document.activeElement !== inputRef.current) {
+    if (!active || active.studentId !== rec.student_id || active.field !== field) return;
+    if (inputRef.current && document.activeElement !== inputRef.current) {
       isFocusedRef.current = true;
       inputRef.current.focus({ preventScroll: true });
       const caret = active?.caret ?? inputRef.current.value.length;
@@ -164,7 +161,7 @@ export const CheckScoreInput: React.FC<CheckScoreInputProps> = React.memo(({
         inputRef.current.setSelectionRange(caret, caret);
       } catch (_) {}
     }
-  });
+  }, [rec.student_id, field, rec[field]]);
 
   const commitValue = useCallback((rawVal: string, immediate = false) => {
     let cleanVal = rawVal;

@@ -13,10 +13,10 @@ interface DataTableHeaderProps {
   isResizingColumn: boolean;
   columnAlignments: Record<string, 'center' | 'left'>;
   onAutoFitColumn: (colId: string) => void;
-  columnSizing?: Record<string, number>;
+  resolvedColumnWidths?: Record<string, number | undefined>;
 }
 
-export function DataTableHeader({
+export const DataTableHeader = React.memo(function DataTableHeader({
   headerGroups,
   borderless,
   stickyHeader,
@@ -25,7 +25,7 @@ export function DataTableHeader({
   isResizingColumn,
   columnAlignments,
   onAutoFitColumn,
-  columnSizing,
+  resolvedColumnWidths,
 }: DataTableHeaderProps) {
   return (
     <thead
@@ -40,7 +40,7 @@ export function DataTableHeader({
       {headerGroups.map((headerGroup) => (
         <tr key={headerGroup.id} className="divide-x divide-slate-200/70">
           {headerGroup.headers.map((header) => {
-            const isSelectCol = header.column.id === 'select' || header.column.id === '_expander';
+            const isSttCol = String(header.column.id || '').toLowerCase() === 'stt';
             const isPersonName =
               isNameColumn(header.column.columnDef) ||
               ['student_name', 'full_name', 'name', 'ho_ten', 'hoten'].includes(
@@ -50,18 +50,18 @@ export function DataTableHeader({
               columnAlignments[header.column.id] ||
               (header.column.columnDef as any)?.meta?.align ||
               (isPersonName ? 'left' : 'center');
-            const align = isSelectCol ? 'center' : colAlign;
+            const align = isSttCol ? 'center' : colAlign;
 
             return (
               <DraggableHeader
                 key={header.id}
                 header={header}
-                enableReorder={enableColumnReorder && !isSelectCol}
-                enableColumnResizing={enableColumnResizing}
+                enableReorder={enableColumnReorder && !isSttCol}
+                enableColumnResizing={enableColumnResizing && !isSttCol}
                 align={align}
                 isAnyColumnResizing={isResizingColumn}
                 onAutoFitColumn={onAutoFitColumn}
-                width={columnSizing?.[header.column.id]}
+                width={resolvedColumnWidths?.[header.column.id]}
               >
                 <div
                   className={`inline-flex items-center ${
@@ -100,4 +100,4 @@ export function DataTableHeader({
       ))}
     </thead>
   );
-}
+});

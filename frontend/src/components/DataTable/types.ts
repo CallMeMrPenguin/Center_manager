@@ -109,4 +109,5 @@ export interface DataTableProps<TData> {
   tableId?: string;
   borderless?: boolean;
   getRowClassName?: (row: TData, index: number) => string | undefined;
+  tableMeta?: Record<string, any>;
 }

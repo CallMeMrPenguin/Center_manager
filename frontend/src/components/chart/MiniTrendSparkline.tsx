@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { format1Dec } from '../../utils';
 import { SVG_CENTER_ORIGIN_STYLE } from './chartConfig';
 
@@ -9,6 +9,7 @@ export interface MiniTrendSparklineProps {
 }
 
 export const MiniTrendSparkline: React.FC<MiniTrendSparklineProps> = React.memo(({ points, slope = 0 }) => {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '_');
   const dataPoints = (points || []).filter(
     (p) => typeof p === 'number' && !isNaN(p) && p > 0
   );
@@ -47,7 +48,7 @@ export const MiniTrendSparkline: React.FC<MiniTrendSparklineProps> = React.memo(
   const isImproving = slope > 0.1 || delta > 0.3;
 
   const strokeColor = isDeclining ? '#ef4444' : isImproving ? '#059669' : '#2563eb';
-  const uniqueId = `spark-${Math.abs(Math.sin((recentPoints[0] || 1) * 100 + (recentPoints[count - 1] || 1) * 10)).toString(36).substr(2, 6)}`;
+  const uniqueId = `spark_${uid}`;
 
   const width = 100;
   const height = 28;
@@ -77,8 +78,8 @@ export const MiniTrendSparkline: React.FC<MiniTrendSparklineProps> = React.memo(
       <svg width={width} height={height} className="overflow-visible">
         <defs>
           <linearGradient id={uniqueId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={strokeColor} stopOpacity="0.25" />
-            <stop offset="100%" stopColor={strokeColor} stopOpacity="0.0" />
+            <stop offset="0%" stopColor={strokeColor} stopOpacity="0.40" />
+            <stop offset="100%" stopColor={strokeColor} stopOpacity="0.04" />
           </linearGradient>
         </defs>
 

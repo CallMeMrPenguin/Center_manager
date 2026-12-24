@@ -89,7 +89,7 @@ export const ChartSvgPlot: React.FC<ChartSvgPlotProps> = React.memo(({
   const showStaticDots = pxPerPoint >= 26;
   const dotOuterR = pxPerPoint >= 46 ? 5 : 3.5;
   const dotInnerR = pxPerPoint >= 46 ? 2.4 : 1.7;
-  const lineStrokeWidth = pxPerPoint >= 28 ? 2.5 : 2;
+  const lineStrokeWidth = pxPerPoint >= 28 ? 2.75 : 2.25;
 
   const seriesPoints = useMemo(() => {
     const extract = (key: ChartSeriesKey) =>
@@ -116,7 +116,8 @@ export const ChartSvgPlot: React.FC<ChartSvgPlotProps> = React.memo(({
     visibleSeries.mockTest && seriesPoints.mockTest.length > 0,
   ].filter(Boolean).length;
 
-  const areaTopOpacity = activeSeriesCount <= 1 ? 0.18 : activeSeriesCount === 2 ? 0.11 : 0.06;
+  const areaTopOpacity = activeSeriesCount <= 1 ? 0.34 : activeSeriesCount === 2 ? 0.24 : 0.18;
+  const areaMidOpacity = activeSeriesCount <= 1 ? 0.14 : activeSeriesCount === 2 ? 0.10 : 0.07;
   const bottomY = chartHeight - paddingBottom;
 
   const paths = useMemo(
@@ -260,8 +261,8 @@ export const ChartSvgPlot: React.FC<ChartSvgPlotProps> = React.memo(({
         {seriesRenderConfig.map((s) => (
           <linearGradient key={s.grad} id={s.grad} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={s.color} stopOpacity={areaTopOpacity} />
-            <stop offset="65%" stopColor={s.color} stopOpacity={areaTopOpacity * 0.25} />
-            <stop offset="100%" stopColor={s.color} stopOpacity="0" />
+            <stop offset="55%" stopColor={s.color} stopOpacity={areaMidOpacity} />
+            <stop offset="100%" stopColor={s.color} stopOpacity="0.01" />
           </linearGradient>
         ))}
       </defs>
@@ -323,16 +324,25 @@ export const ChartSvgPlot: React.FC<ChartSvgPlotProps> = React.memo(({
             ]
               .filter((item) => item.show)
               .map((item) => (
-                <circle
-                  key={`focus-${item.id}`}
-                  cx={activeX}
-                  cy={getSvgY(item.val)}
-                  r="6.5"
-                  fill={item.color}
-                  stroke="#ffffff"
-                  strokeWidth="2.5"
-                  style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-                />
+                <g key={`focus-${item.id}`}>
+                  <circle
+                    cx={activeX}
+                    cy={getSvgY(item.val)}
+                    r="11"
+                    fill={item.color}
+                    fillOpacity="0.22"
+                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+                  />
+                  <circle
+                    cx={activeX}
+                    cy={getSvgY(item.val)}
+                    r="6"
+                    fill={item.color}
+                    stroke="#ffffff"
+                    strokeWidth="2.5"
+                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+                  />
+                </g>
               ))}
           </g>
         )}

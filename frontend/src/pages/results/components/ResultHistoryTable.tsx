@@ -5,6 +5,7 @@ import { DataTable } from '../../../components/DataTable';
 import { StudentResultRecord } from '../types';
 import { trunc1Dec } from '../hooks/useStudentResults';
 import { appendClassToFilename } from '../../../utils/excelTheme';
+import { exportGradeHistoryExcel } from '../../reports/utils/exportReportSections';
 
 interface ResultHistoryTableProps {
   records: StudentResultRecord[];
@@ -181,6 +182,16 @@ export const ResultHistoryTable: React.FC<ResultHistoryTableProps> = ({
           studentName ? `Kết Quả Học Tập - ${studentName}` : 'Kết Quả Học Tập',
           selectedClassName
         )}
+        onExportExcel={() =>
+          exportGradeHistoryExcel({
+            sessionRecords: records.map((r) => ({
+              ...r,
+              student_name: (r as any).student_name || studentName || 'Học sinh',
+            })),
+            className: selectedClassName,
+            studentName,
+          })
+        }
         searchPlaceholder="Tìm kiếm theo ngày, lớp, ghi chú..."
         borderless={true}
       />

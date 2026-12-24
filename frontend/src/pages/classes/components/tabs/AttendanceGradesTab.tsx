@@ -46,13 +46,15 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
 }) => {
   const sessionOverview = useSessionOverview(attendanceRecords);
 
-  const { attendanceColumns } = useAttendanceColumns({
+  const { attendanceColumns, colAverages } = useAttendanceColumns({
     attendanceRecords,
     enrolledStudents,
     onUpdateRecord,
     parseAndFormatScore,
     onOpenStudentActionModal,
   });
+
+  const tableMeta = useMemo(() => ({ colAverages }), [colAverages]);
 
   const getResolvedVisibleColumns = (info?: { visibleColumnIds?: string[] }) => {
     let visibleColumnIds = info?.visibleColumnIds;
@@ -183,6 +185,7 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
           tableId="classes-attendance-table-v2"
           data={attendanceRecords}
           columns={attendanceColumns}
+          tableMeta={tableMeta}
           exportVisibleColumnsOnly={true}
           initialColumnVisibility={{ homework_2: false, score_discrepancy: false }}
           onColumnVisibilityChange={setVisibleColumns}

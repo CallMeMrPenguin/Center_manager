@@ -20,6 +20,7 @@ import {
   writeCommentaryBlock,
   buildTimestampedExportFilename,
   downloadExcelWorkbook,
+  appendReportGlossarySheet,
 } from '../../../utils/excelTheme';
 import { buildRankingsCommentary } from './reportExportCommentary';
 
@@ -331,6 +332,8 @@ export async function exportRankingsExcel({
       selectedClassName = selClassObj?.class_name;
       addClassSheet(clsName, filteredRankings);
     }
+
+    appendReportGlossarySheet(workbook, usedSheetNames);
 
     await downloadExcelWorkbook(
       workbook,

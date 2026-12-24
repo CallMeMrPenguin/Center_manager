@@ -14,6 +14,7 @@ import {
   writeCommentaryBlock,
   buildTimestampedExportFilename,
   downloadExcelWorkbook,
+  appendReportGlossarySheet,
 } from '../../../utils/excelTheme';
 import { buildMasteryCommentary } from './reportExportCommentary';
 
@@ -306,6 +307,7 @@ export async function exportMasteryExcel({
 
     // Freeze header rows AND left 3 identifier columns (STT, Học Sinh, TB Cá Nhân)
     configureMinimalSheet(ws, headerRowNum, 3);
+    appendReportGlossarySheet(workbook);
 
     await downloadExcelWorkbook(
       workbook,

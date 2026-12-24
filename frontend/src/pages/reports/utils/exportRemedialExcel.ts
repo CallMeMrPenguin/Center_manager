@@ -18,6 +18,7 @@ import {
   writeCommentaryBlock,
   buildTimestampedExportFilename,
   downloadExcelWorkbook,
+  appendReportGlossarySheet,
 } from '../../../utils/excelTheme';
 import { buildRemedialCommentary } from './reportExportCommentary';
 
@@ -206,7 +207,7 @@ export async function exportRemedialExcel({
 
     // ─── SHEET 2: CHI TIẾT TỪNG CHUYÊN ĐỀ (DỄ LỌC THEO UNIT / KỸ NĂNG) ──────
     const wsDetail = workbook.addWorksheet('Chi Tiết Chuyên Đề');
-    const detailHeaders = ['STT', 'Học Sinh', 'Lớp', 'Kỹ Năng', 'Chuyên Đề / Unit', 'Điểm EMA', 'Mức Độ'];
+    const detailHeaders = ['STT', 'Học Sinh', 'Lớp', 'Kỹ Năng', 'Chuyên Đề / Unit', 'Điểm Đánh Giá', 'Mức Độ'];
     const detailStart = writeTitleBanner(
       wsDetail,
       `CHI TIẾT CHUYÊN ĐỀ YẾU${clsTitle}`,
@@ -269,6 +270,7 @@ export async function exportRemedialExcel({
       };
     }
     configureMinimalSheet(wsDetail, detailStart);
+    appendReportGlossarySheet(workbook);
 
     await downloadExcelWorkbook(
       workbook,

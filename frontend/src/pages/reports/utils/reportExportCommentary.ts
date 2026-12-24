@@ -1,8 +1,12 @@
 import { format1Dec, trunc1Dec } from '../../../utils';
 import { ExcelCommentaryItem } from '../../../utils/excelTheme';
 import { computeStudentOverallScore } from '../utils';
-import { generateAcademicInsights } from './academicInsightEngine';
-import { StudentRemedialSummaryRow } from './computeWeaknessRemedial';
+
+export {
+  buildRemedialCommentary,
+  buildMasteryCommentary,
+  buildUnitBreakdownCommentary,
+} from './reportSkillExportCommentary';
 
 const avgPos = (vals: number[]): number => {
   const valid = vals.filter((v) => v > 0);
@@ -10,18 +14,8 @@ const avgPos = (vals: number[]): number => {
   return trunc1Dec(valid.reduce((a, b) => a + b, 0) / valid.length);
 };
 
-const dotToTone = (color?: string): ExcelCommentaryItem['tone'] => {
-  const c = (color || '').toLowerCase();
-  if (c.includes('10b981') || c.includes('059669')) return 'emerald';
-  if (c.includes('f59e0b') || c.includes('d97706')) return 'amber';
-  if (c.includes('e11d48') || c.includes('ef4444')) return 'rose';
-  if (c.includes('7c3aed') || c.includes('a855f7')) return 'purple';
-  if (c.includes('2563eb') || c.includes('3b82f6')) return 'blue';
-  return 'neutral';
-};
-
 /**
- * 1. Rankings / Tổng Quan class or center-level commentary (reuses modern 4-pillar insight engine).
+ * 1. Rankings / Tổng Quan class or center-level commentary (plain Vietnamese for general staff, zero statistical jargon).
  */
 export function buildRankingsCommentary(
   items: any[],
@@ -35,9 +29,16 @@ export function buildRankingsCommentary(
   const c2 = avgPos(items.map((r) => Number(r.avg_grammar ?? r.avg_check_2 ?? 0)));
   const hw = avgPos(items.map((r) => Number(r.avg_homework ?? r.avg_homework_1 ?? 0)));
   const mt = avgPos(items.map((r) => Number(r.avg_mock_test ?? r.mock_test ?? 0)));
-  const scored = items.map((r) => computeStudentOverallScore(r)).filter((v) => v > 0);
-  const overall = avgPos(scored);
-  const ema = avgPos(items.map((r) => Number(r.ema_level || 0))) || overall;
+  const scoredRows = items
+    .map((r) => ({ ...r, _sc: computeStudentOverallScore(r) }))
+    .filter((r) => r._sc > 0);
+  const overall = avgPos(scoredRows.map((r) => r._sc));
+
+  const excelCount = scoredRows.filter((r) => r._sc >= 8.0).length;
+  const goodCount = scoredRows.filter((r) => r._sc >= 6.5 && r._sc < 8.0).length;
+  const riskRows = scoredRows.filter((r) => r._sc < 5.0).sort((a, b) => a._sc - b._sc);
+  const excelPct = scoredRows.length > 0 ? Math.round((excelCount / scoredRows.length) * 100) : 0;
+  const passPct = scoredRows.length > 0 ? Math.round(((scoredRows.length - riskRows.length) / scoredRows.length) * 100) : 0;
 
   const totalPresent = items.reduce((s, r) => s + Number(r.present_count || 0), 0);
   const totalSessions = items.reduce((s, r) => s + Number(r.total_sessions || 0), 0);
@@ -47,32 +48,79 @@ export function buildRankingsCommentary(
   const avgSlope = slopes.length > 0 ? trunc1Dec(slopes.reduce((a, b) => a + b, 0) / slopes.length) : 0;
 
   let sd = 0;
-  if (scored.length > 1) {
-    const mean = scored.reduce((a, b) => a + b, 0) / scored.length;
-    sd = trunc1Dec(Math.sqrt(scored.reduce((s, v) => s + (v - mean) ** 2, 0) / scored.length));
+  if (scoredRows.length > 1) {
+    const mean = scoredRows.reduce((a, b) => a + b._sc, 0) / scoredRows.length;
+    sd = trunc1Dec(Math.sqrt(scoredRows.reduce((s, r) => s + (r._sc - mean) ** 2, 0) / scoredRows.length));
   }
 
-  const report = generateAcademicInsights({
-    stats: { c1, c2, hw, mockTest: mt, overall, attendancePct, sessionCount: totalSessions },
-    engine: { ema_level: ema, trend_slope: avgSlope, std_dev: sd, performance_index: trunc1Dec(overall * 10) },
-    hasSelectedStudent: false,
-    selectedClassId: isClassView ? 'selected' : '',
-    classes: isClassView ? [{ id: 'selected', class_name: scopeLabel }] : Array.from({ length: classesCount }, (_, i) => ({ id: i, class_name: `Lớp ${i + 1}` })),
-    filteredRankings: items,
+  const label = isClassView ? `Lớp ${scopeLabel}` : `Toàn trung tâm (${classesCount} lớp)`;
+  const pillars = [
+    { name: 'Từ Vựng', score: c1 },
+    { name: 'Ngữ Pháp', score: c2 },
+    { name: 'BTVN', score: hw },
+    { name: 'Luyện Đề', score: mt },
+  ].filter((p) => p.score > 0);
+  const sortedPillars = [...pillars].sort((a, b) => b.score - a.score);
+  const best = sortedPillars[0];
+  const weak = sortedPillars[sortedPillars.length - 1];
+
+  const out: ExcelCommentaryItem[] = [
+    {
+      label: 'Mặt bằng học lực',
+      text:
+        scoredRows.length > 0
+          ? `${label} đạt điểm trung bình ${format1Dec(overall)}/10 trên ${scoredRows.length}/${items.length} học sinh có điểm: ${excelCount} em Giỏi (${excelPct}%), ${goodCount} em Khá, tỷ lệ đạt chuẩn ${passPct}%${riskRows.length > 0 ? ` và ${riskRows.length} em dưới 5.0đ cần hỗ trợ` : ''}.`
+          : `${label} chưa có đủ dữ liệu điểm kiểm tra để xếp loại.`,
+      tone: overall >= 8.0 ? 'emerald' : overall >= 6.5 ? 'blue' : overall >= 5.0 ? 'amber' : 'rose',
+    },
+  ];
+
+  if (pillars.length > 0) {
+    const listStr = pillars.map((p) => `${p.name} ${format1Dec(p.score)}`).join(', ');
+    const gap = best && weak ? trunc1Dec(best.score - weak.score) : 0;
+    out.push({
+      label: 'Cân bằng 4 kỹ năng',
+      text:
+        best && weak && gap >= 0.8
+          ? `Điểm từng phần: ${listStr}. Mảng mạnh nhất là ${best.name} (${format1Dec(best.score)}đ), mảng cần cải thiện ưu tiên là ${weak.name} (${format1Dec(weak.score)}đ).`
+          : `Điểm từng phần: ${listStr}. Các kỹ năng đang phát triển đồng đều.`,
+      tone: 'blue',
+    });
+  }
+
+  const spreadText =
+    sd > 1.6
+      ? 'Khoảng cách giữa nhóm giỏi và nhóm yếu khá rộng, nên chia bài tập theo mức độ.'
+      : sd >= 0.9
+      ? 'Trình độ trong lớp phân hóa ở mức vừa phải, phù hợp nhịp độ giảng dạy hiện tại.'
+      : 'Mặt bằng học sinh rất đồng đều, thuận lợi nâng chuẩn đề luyện.';
+  const trendText =
+    avgSlope > 0.15
+      ? `xu hướng chung đang tiến bộ tốt (+${format1Dec(avgSlope)}đ/buổi)`
+      : avgSlope < -0.15
+      ? `xu hướng điểm có dấu hiệu giảm nhẹ (${format1Dec(avgSlope)}đ/buổi)`
+      : 'phong độ duy trì ổn định';
+  out.push({
+    label: 'Mức độ đồng đều & Chuyên cần',
+    text: `${spreadText} Tỷ lệ đi học đạt ${attendancePct}%, ${trendText}.`,
+    tone: avgSlope < -0.15 || sd > 1.8 ? 'amber' : 'emerald',
   });
 
-  const out: ExcelCommentaryItem[] = report.metrics.map((m) => ({
-    label: m.label,
-    text: m.text,
-    tone: dotToTone(m.dotColor),
-  }));
+  if (riskRows.length > 0) {
+    const names = riskRows.slice(0, 3).map((r) => `${r.full_name} (${format1Dec(r._sc)})`).join(', ');
+    out.push({
+      label: 'Trọng tâm hành động',
+      text: `Ưu tiên phụ đạo sớm cho ${riskRows.length} học sinh dưới 5.0đ (${names}${riskRows.length > 3 ? ` và ${riskRows.length - 3} em khác` : ''}), tập trung củng cố ${weak?.name || 'kiến thức nền'}.`,
+      tone: 'rose',
+    });
+  } else {
+    out.push({
+      label: 'Trọng tâm hành động',
+      text: `Duy trì nhịp ôn tập đều đặn${weak ? `, chú trọng cải thiện thêm ${weak.name}` : ''} và giao đề nâng cao cho nhóm học sinh Giỏi.`,
+      tone: 'blue',
+    });
+  }
 
-  if (report.conclusion?.overviewSummary) {
-    out.push({ label: 'Kết luận chung', text: report.conclusion.overviewSummary, tone: 'blue' });
-  }
-  if (report.conclusion?.riskAlert) {
-    out.push({ label: 'Trọng tâm hành động', text: report.conclusion.riskAlert, tone: 'amber' });
-  }
   return out;
 }
 
@@ -170,146 +218,6 @@ export function buildFluctuationsCommentary(
 }
 
 /**
- * 4. Remedial Weakness Diagnosis (Cần Phụ Đạo) commentary.
- */
-export function buildRemedialCommentary(
-  rows: StudentRemedialSummaryRow[],
-  scopeLabel: string
-): ExcelCommentaryItem[] {
-  if (!rows || rows.length === 0) return [];
-  const urgent = rows.filter((r) => r.urgent_count > 0);
-  const totalG = rows.reduce((s, r) => s + r.weak_units.filter((u) => u.skill === 'grammar').length, 0);
-  const totalV = rows.reduce((s, r) => s + r.weak_units.filter((u) => u.skill === 'vocab').length, 0);
-
-  const topicFreq = new Map<string, { label: string; count: number; sum: number }>();
-  rows.forEach((r) => {
-    r.weak_units.forEach((u) => {
-      const k = `${u.skill}::${u.topic_name}`;
-      const prev = topicFreq.get(k) || { label: `${u.skill === 'grammar' ? 'NP' : 'TV'} ${u.topic_name}`, count: 0, sum: 0 };
-      prev.count += 1;
-      prev.sum += u.avg_score;
-      topicFreq.set(k, prev);
-    });
-  });
-  const topTopics = Array.from(topicFreq.values())
-    .sort((a, b) => b.count - a.count || a.sum / a.count - b.sum / b.count)
-    .slice(0, 3);
-
-  const dominantSkill =
-    totalG > totalV * 1.2
-      ? `Lỗ hổng tập trung chủ yếu ở Ngữ Pháp (${totalG} lượt yếu so với ${totalV} lượt Từ Vựng): Cần tăng cường bài tập chia động từ / cấu trúc câu kèm chữa lỗi trực tiếp.`
-      : totalV > totalG * 1.2
-      ? `Lỗ hổng tập trung chủ yếu ở Từ Vựng (${totalV} lượt yếu so với ${totalG} lượt Ngữ Pháp): Cần kiểm tra ngắn đầu giờ bằng flashcard & đọc hiểu ngữ cảnh.`
-      : `Lỗ hổng phân bố tương đương giữa Ngữ Pháp (${totalG} lượt) và Từ Vựng (${totalV} lượt): Cần ôn song song cả từ vựng lẫn cấu trúc trọng tâm.`;
-
-  const items: ExcelCommentaryItem[] = [
-    {
-      label: 'Quy mô phụ đạo',
-      text: `${scopeLabel} hiện có ${rows.length} học sinh có chuyên đề dưới 6.5đ, trong đó ${urgent.length} em ở mức Cần Phụ Đạo Gấp (< 5.0đ).`,
-      tone: urgent.length > 0 ? 'rose' : 'amber',
-    },
-    { label: 'Phân bổ lỗ hổng kỹ năng', text: dominantSkill, tone: 'purple' },
-  ];
-
-  if (topTopics.length > 0) {
-    const summary = topTopics
-      .map((t) => `${t.label} (${t.count} HS, TB ${format1Dec(t.sum / t.count)}đ)`)
-      .join('; ');
-    items.push({
-      label: 'Chuyên đề ưu tiên ôn tập đồng loạt',
-      text: `Các điểm nghẽn có nhiều học sinh vướng nhất: ${summary}. Nên dành 15–20 phút đầu buổi để củng cố tập thể trước khi kèm riêng.`,
-      tone: 'amber',
-    });
-  }
-  return items;
-}
-
-/**
- * 5. Mastery Heatmap (Ma Trận Nắm Vững) commentary.
- */
-export function buildMasteryCommentary(opts: {
-  scopeLabel: string;
-  overallAvg: number;
-  masteredPct: number;
-  unitStats: Array<{ label: string; isGrammar: boolean; avg: number; count: number }>;
-}): ExcelCommentaryItem[] {
-  const { scopeLabel, overallAvg, masteredPct, unitStats } = opts;
-  const valid = unitStats.filter((u) => u.count > 0).sort((a, b) => a.avg - b.avg);
-  if (valid.length === 0) return [];
-
-  const weakUnits = valid.filter((u) => u.avg < 6.5);
-  const lowest = valid[0];
-  const highest = valid[valid.length - 1];
-  const vocabAvg = avgPos(valid.filter((u) => !u.isGrammar).map((u) => u.avg));
-  const gramAvg = avgPos(valid.filter((u) => u.isGrammar).map((u) => u.avg));
-
-  const items: ExcelCommentaryItem[] = [
-    {
-      label: 'Tổng quan nắm vững',
-      text: `${scopeLabel} đạt điểm TB toàn ma trận ${format1Dec(overallAvg)}/10 với tỷ lệ ô đạt nắm vững (≥ 8.0đ) là ${masteredPct}%. Có ${weakUnits.length}/${valid.length} chuyên đề có điểm TB lớp dưới 6.5đ.`,
-      tone: masteredPct >= 60 ? 'emerald' : masteredPct >= 40 ? 'blue' : 'amber',
-    },
-    {
-      label: 'Chuyên đề mạnh & yếu nhất',
-      text: `Làm tốt nhất: ${highest.label} (TB ${format1Dec(highest.avg)}đ). Cần củng cố ưu tiên nhất: ${lowest.label} (TB ${format1Dec(lowest.avg)}đ).`,
-      tone: lowest.avg < 5.0 ? 'rose' : 'amber',
-    },
-  ];
-
-  if (vocabAvg > 0 && gramAvg > 0) {
-    const diff = trunc1Dec(vocabAvg - gramAvg);
-    items.push({
-      label: 'Cân bằng Từ Vựng vs Ngữ Pháp',
-      text:
-        Math.abs(diff) < 0.5
-          ? `Từ Vựng (${format1Dec(vocabAvg)}đ) và Ngữ Pháp (${format1Dec(gramAvg)}đ) nắm vững cân bằng.`
-          : diff > 0
-          ? `Lớp tiếp thu Từ Vựng (${format1Dec(vocabAvg)}đ) tốt hơn Ngữ Pháp (${format1Dec(gramAvg)}đ) +${format1Dec(diff)}đ — cần tăng thời lượng thực hành bài tập ngữ pháp.`
-          : `Lớp chắc Ngữ Pháp (${format1Dec(gramAvg)}đ) hơn Từ Vựng (${format1Dec(vocabAvg)}đ) +${format1Dec(Math.abs(diff))}đ — cần tăng kiểm tra từ vựng định kỳ.`,
-      tone: 'blue',
-    });
-  }
-  return items;
-}
-
-/**
- * 6. Unit Breakdown (Thống Kê Kỹ Năng & Unit) commentary.
- */
-export function buildUnitBreakdownCommentary(units: any[], scopeLabel: string): ExcelCommentaryItem[] {
-  if (!units || units.length === 0) return [];
-  const avgScore = avgPos(units.map((u) => Number(u.avg_score || 0)));
-  const avgMastery = Math.round(units.reduce((s, u) => s + Number(u.mastery_pct || 0), 0) / units.length);
-  const weakList = [...units].filter((u) => Number(u.avg_score || 0) < 6.5).sort((a, b) => Number(a.avg_score) - Number(b.avg_score));
-  const best = [...units].sort((a, b) => Number(b.avg_score || 0) - Number(a.avg_score || 0))[0];
-
-  const items: ExcelCommentaryItem[] = [
-    {
-      label: 'Mặt bằng chuyên đề',
-      text: `${scopeLabel} đã thống kê ${units.length} chuyên đề với điểm TB ${format1Dec(avgScore)}/10 và tỷ lệ nắm vững bình quân ${avgMastery}%.`,
-      tone: avgScore >= 7.5 ? 'emerald' : avgScore >= 6.0 ? 'blue' : 'amber',
-    },
-  ];
-  if (best) {
-    items.push({
-      label: 'Chuyên đề đạt hiệu quả cao nhất',
-      text: `${best.unit_key} (${best.skill === 'grammar' ? 'Ngữ Pháp' : 'Từ Vựng'}) đạt TB ${format1Dec(Number(best.avg_score || 0))}đ (${best.mastery_pct ?? 0}% HS nắm vững).`,
-      tone: 'emerald',
-    });
-  }
-  if (weakList.length > 0) {
-    const topWeak = weakList.slice(0, 3).map((u) => `${u.unit_key} (${format1Dec(Number(u.avg_score || 0))}đ, ${u.weak_count ?? 0} HS yếu)`).join('; ');
-    items.push({
-      label: 'Chuyên đề cần ưu tiên ôn lại',
-      text: `Có ${weakList.length} chuyên đề dưới 6.5đ — trọng tâm cần củng cố trước: ${topWeak}.`,
-      tone: 'rose',
-    });
-  } else {
-    items.push({ label: 'Chất lượng tiếp thu', text: 'Tất cả chuyên đề đã kiểm tra đều đạt mức trung bình khá trở lên (≥ 6.5đ).', tone: 'emerald' });
-  }
-  return items;
-}
-
-/**
  * 7. Grade History (Lịch Sử Điểm Số) — class/center-level ONLY (never called for individual student).
  */
 export function buildHistoryCommentary(records: any[], scopeLabel: string): ExcelCommentaryItem[] {
@@ -359,7 +267,7 @@ export function buildClassBenchmarkCommentary(rows: any[]): ExcelCommentaryItem[
   const items: ExcelCommentaryItem[] = [
     {
       label: 'Bức tranh toàn trung tâm',
-      text: `Đang so sánh ${active.length} lớp (${totalStudents} học sinh) với điểm EMA bình quân ${avgEma > 0 ? `${format1Dec(avgEma)}/10` : '–'}.`,
+      text: `Đang so sánh ${active.length} lớp (${totalStudents} học sinh) với điểm phong độ trung bình ${avgEma > 0 ? `${format1Dec(avgEma)}/10` : '–'}.`,
       tone: avgEma >= 7.5 ? 'emerald' : avgEma >= 6.5 ? 'blue' : 'amber',
     },
   ];
@@ -368,14 +276,14 @@ export function buildClassBenchmarkCommentary(rows: any[]): ExcelCommentaryItem[
     const bot = byEma[byEma.length - 1];
     items.push({
       label: 'Dẫn đầu & cần hỗ trợ',
-      text: `Lớp dẫn đầu học lực: ${top.class_name} (EMA ${format1Dec(top.avgEma)}đ, ${top.attendancePct}% chuyên cần). Lớp cần tăng cường hỗ trợ: ${bot.class_name} (EMA ${format1Dec(bot.avgEma)}đ).`,
+      text: `Lớp dẫn đầu học lực: ${top.class_name} (TB gần nhất ${format1Dec(top.avgEma)}đ, ${top.attendancePct}% chuyên cần). Lớp cần tăng cường hỗ trợ: ${bot.class_name} (TB gần nhất ${format1Dec(bot.avgEma)}đ).`,
       tone: bot.avgEma < 6.0 ? 'rose' : 'blue',
     });
   }
   if (bySd[0] && Number(bySd[0].classSd || 0) >= 2.0) {
     items.push({
       label: 'Phân hóa & chuyên cần',
-      text: `Lớp có độ phân hóa lớn nhất là ${bySd[0].class_name} (σ = ${format1Dec(bySd[0].classSd)}) — nên phân nhóm kèm cặp trong giờ.${lowAtt.length > 0 ? ` Chú ý chuyên cần thấp (< 85%) ở: ${lowAtt.map((c) => `${c.class_name} (${c.attendancePct}%)`).join(', ')}.` : ''}`,
+      text: `Lớp có mức chênh lệch học lực lớn nhất là ${bySd[0].class_name} — nên phân nhóm kèm cặp trong giờ.${lowAtt.length > 0 ? ` Chú ý chuyên cần thấp (< 85%) ở: ${lowAtt.map((c) => `${c.class_name} (${c.attendancePct}%)`).join(', ')}.` : ''}`,
       tone: 'amber',
     });
   }

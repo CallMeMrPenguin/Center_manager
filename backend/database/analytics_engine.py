@@ -2,6 +2,7 @@ import math
 from typing import List, Dict, Any, Optional
 from database.utils import trunc_1_dec, get_grade_weights
 from database.analytics_predictions import smart_predict
+from services.mastery_recovery import evaluate_recency_recovery
 
 def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Dict[str, Any]:
     gw = get_grade_weights()
@@ -57,6 +58,7 @@ def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Di
             "fitted_c2": [],
             "fitted_hw": [],
             "fitted_mt": [],
+            "pillar_recovery": {},
             "recommendations": ["Chưa có dữ liệu buổi học để phân tích."]
         }
 
@@ -380,13 +382,30 @@ def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Di
     else:
         rating_label = "Kém (Cần Phụ Đạo)"
 
+    pillar_recovery = {
+        "vocab": evaluate_recency_recovery(c1_list),
+        "grammar": evaluate_recency_recovery(c2_list),
+        "homework": evaluate_recency_recovery(hw_list),
+        "mock_test": evaluate_recency_recovery(mt_list),
+        "overall": evaluate_recency_recovery(valid_overall),
+    }
+
     recs = []
     if slope_overall < -0.1:
         recs.append("Cảnh báo: Xu hướng điểm số đang giảm, cần giáo viên rà soát lại kiến thức các buổi gần đây.")
     if mt_list and avg_mt < 6.5:
-        recs.append(f"Trọng tâm Luyện Đề: Điểm luyện đề trung bình đạt {avg_mt:.1f}, cần tăng cường chữa lỗi sai và rèn kỹ năng làm bài.")
-    if hw_list and avg_hw < 7.0:
+        if pillar_recovery["mock_test"]["overcame_low_average"]:
+            recs.append(f"Luyện Đề đã vượt chuẩn: Đạt {pillar_recovery['mock_test']['consec_pass']} buổi liên tiếp ≥ 6.5đ (TB 3 buổi gần nhất {pillar_recovery['mock_test']['recent_avg']:.1f}đ) dù trung bình cả kỳ còn thấp ({avg_mt:.1f}đ).")
+        else:
+            recs.append(f"Trọng tâm Luyện Đề: Điểm luyện đề trung bình đạt {avg_mt:.1f}, cần tăng cường chữa lỗi sai và rèn kỹ năng làm bài.")
+    if hw_list and avg_hw < 7.0 and not pillar_recovery["homework"]["overcame_low_average"]:
         recs.append("Củng cố BTVN: Cần hoàn thành đầy đủ bài tập về nhà để giữ nền tảng ổn định.")
+    recovered_subjects = [
+        label for key, label in (("vocab", "Từ Vựng"), ("grammar", "Ngữ Pháp"))
+        if pillar_recovery[key]["overcame_low_average"]
+    ]
+    if recovered_subjects:
+        recs.append(f"Công nhận cải thiện: {', '.join(recovered_subjects)} đã đạt chuẩn qua ≥ 3 bài kiểm tra liên tiếp gần nhất dù điểm trung bình cũ còn thấp.")
     if att_pct < 85:
         absent_pct = 100.0 - att_pct
         recs.append(f"Cảnh báo chuyên cần: Tỷ lệ tham gia đạt {att_pct:.0f}% (vắng {absent_pct:.0f}% số buổi).")
@@ -458,5 +477,6 @@ def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Di
         "attendance_pct": trunc_1_dec(att_pct),
         "performance_index": trunc_1_dec(performance_index),
         "rating_label": rating_label,
+        "pillar_recovery": pillar_recovery,
         "recommendations": recs
     }

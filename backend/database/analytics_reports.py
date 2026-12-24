@@ -220,9 +220,7 @@ def get_analytics_reports(class_id: Optional[int] = None, student_id: Optional[i
             sr["std_dev_homework"] = s_analytics.get("std_dev_homework", 0.0)
             sr["prediction_model"] = s_analytics.get("prediction_model", "None")
             sr["model_used"] = s_analytics.get("model_used", "None")
-            sr["std_dev_homework"] = s_analytics.get("std_dev_homework", 0.0)
-            sr["prediction_model"] = s_analytics.get("prediction_model", "None")
-            sr["model_used"] = s_analytics.get("model_used", "None")
+            sr["pillar_recovery"] = s_analytics.get("pillar_recovery", {})
         else:
             sr["ema_level"] = 0.0
             sr["ema_c1"] = 0.0

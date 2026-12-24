@@ -1,5 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Info, X } from 'lucide-react';
+import React from 'react';
 import { DistributionDetailedEvaluation, DistributionBand } from '../utils/distributionAnalytics';
 
 interface DistributionCommentaryCardProps {
@@ -13,25 +12,8 @@ export const DistributionCommentaryCard: React.FC<DistributionCommentaryCardProp
   distributionRating,
   bands,
 }) => {
-  const [activeTooltipId, setActiveTooltipId] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  // Close floating tooltip when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setActiveTooltipId(null);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
   return (
-    <div
-      ref={containerRef}
-      className="pt-5 border-t border-slate-100 space-y-5 select-none relative font-sans"
-    >
+    <div className="pt-5 border-t border-slate-100 space-y-4 select-none font-sans">
       {/* 1. SECTION TITLE & RATING BADGE */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h4 className="text-sm font-black uppercase text-slate-900 tracking-wider">
@@ -60,90 +42,14 @@ export const DistributionCommentaryCard: React.FC<DistributionCommentaryCardProp
         </div>
       )}
 
-      {/* 3. POINT-BY-POINT METRICS */}
-      <div className="space-y-0.5 divide-y divide-slate-100">
-        {evaluation.metrics.map((item) => {
-          const isTooltipActive = activeTooltipId === item.id;
-
-          return (
-            <div
-              key={item.id}
-              className="py-2.5 flex items-start justify-between gap-3 relative group"
-            >
-              <div className="flex items-start gap-2.5 min-w-0 pr-2">
-                <span
-                  className="w-2 h-2 rounded-full shrink-0 mt-1.5"
-                  style={{ backgroundColor: item.color }}
-                />
-                <p className="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed">
-                  {item.text}
-                </p>
-              </div>
-
-              {/* Info Popover Button */}
-              <div className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setActiveTooltipId(isTooltipActive ? null : item.id)}
-                  className={`p-1.5 rounded-lg transition cursor-pointer border-0 ${
-                    isTooltipActive
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100 bg-transparent'
-                  }`}
-                  title={`Giải thích chi tiết về ${item.label}`}
-                >
-                  <Info size={13} />
-                </button>
-
-                {isTooltipActive && (
-                  <div className="absolute right-0 top-full mt-2 z-50 w-72 sm:w-80 p-3.5 rounded-2xl bg-white border-0 text-xs shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] space-y-2">
-                    <div className="flex items-center justify-between gap-2 text-blue-600 font-extrabold border-b border-slate-100 pb-2">
-                      <span className="text-xs truncate">
-                        {item.tooltipTitle}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTooltipId(null)}
-                        className="text-slate-400 hover:text-slate-700 cursor-pointer border-0 bg-transparent shrink-0"
-                      >
-                        <X size={13} />
-                      </button>
-                    </div>
-                    <p className="text-slate-600 leading-relaxed text-[11px] font-medium">
-                      {item.tooltipDesc}
-                    </p>
-                    <div className="border-t border-slate-100 pt-2 space-y-1 font-mono text-[10px]">
-                      <div className="text-blue-700 font-bold">
-                        {item.tooltipFormula}
-                      </div>
-                      <div className="text-slate-500 font-sans">
-                        {item.tooltipImpact}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* 4. NHẬN XÉT CHUNG & CẦN CỦNG CỐ */}
-      <div className="space-y-3 pt-3 border-t border-slate-100">
-        <div>
-          <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">
-            Nhận xét chung
-          </span>
-          <p className="text-sm font-bold text-slate-900 leading-relaxed">
-            {evaluation.conclusion.overviewSummary}
-          </p>
-        </div>
+      {/* 3. STRAIGHT TO CONCLUSION */}
+      <div className="space-y-3 pt-1">
+        <p className="text-sm font-bold text-slate-900 leading-relaxed">
+          {evaluation.conclusion.overviewSummary}
+        </p>
 
         {evaluation.conclusion.dispersionWarning && (
           <div className="border-l-2 border-amber-500 pl-3 py-0.5">
-            <span className="text-[11px] font-black uppercase tracking-wider text-amber-600 block mb-0.5">
-              Trọng tâm củng cố
-            </span>
             <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">
               {evaluation.conclusion.dispersionWarning}
             </p>

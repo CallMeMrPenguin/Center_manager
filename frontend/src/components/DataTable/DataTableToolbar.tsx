@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Table } from '@tanstack/react-table';
 import { ExportDropdown } from './ExportDropdown';
 import { ColumnVisibilityDropdown } from './ColumnVisibilityDropdown';
@@ -17,6 +16,7 @@ interface DataTableToolbarProps<TData> {
   toolbarRight?: React.ReactNode;
   extraMenuActions?: TableMenuAction[];
   selectedCount: number;
+  onClearSelection?: () => void;
   totalFiltered: number;
   hasActiveFilter: boolean;
   onClearFilters: () => void;
@@ -49,6 +49,7 @@ export function DataTableToolbar<TData>({
   toolbarRight,
   extraMenuActions,
   selectedCount,
+  onClearSelection,
   totalFiltered,
   hasActiveFilter,
   onClearFilters,
@@ -83,27 +84,13 @@ export function DataTableToolbar<TData>({
       {/* Left: Search + selection + left controls */}
       <div className="flex items-center gap-2 flex-1 min-w-[200px] flex-wrap">
         {enableGlobalSearch && (
-          <motion.div
-            layout
-            className="relative flex-1 min-w-[160px] max-w-xs"
-          >
-            <motion.div
-              animate={{
-                scale: searchFocused ? 1.1 : 1,
-                rotate: searchFocused ? -8 : 0,
-              }}
-              transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-              className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center"
-            >
+          <div className="relative flex-1 min-w-[160px] max-w-xs">
+            <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
               <Search
                 size={14}
-                className={`transition-colors duration-200 ${
-                  searchFocused
-                    ? 'text-blue-600 dark:text-blue-400'
-                    : 'text-slate-400 dark:text-slate-500'
-                }`}
+                className={searchFocused ? 'text-blue-600' : 'text-slate-400'}
               />
-            </motion.div>
+            </div>
             <input
               ref={searchInputRef}
               type="text"
@@ -114,27 +101,40 @@ export function DataTableToolbar<TData>({
               placeholder={searchPlaceholder}
               className="w-full bg-slate-100/75 hover:bg-slate-100 border-0 shadow-none text-slate-900 text-xs rounded-xl pl-8 pr-8 py-1.5 focus:outline-none focus:bg-slate-100 focus:ring-2 focus:ring-[#2563eb]/20 placeholder:text-slate-400 font-semibold transition"
             />
-            <AnimatePresence>
-              {globalFilter && (
-                <motion.button
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  type="button"
-                  onClick={() => setGlobalFilter('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-800 dark:hover:text-white transition cursor-pointer p-0.5 rounded-full hover:bg-slate-200 dark:hover:bg-white/10"
-                >
-                  <X size={12} />
-                </motion.button>
-              )}
-            </AnimatePresence>
-          </motion.div>
+            {globalFilter && (
+              <button
+                type="button"
+                onClick={() => setGlobalFilter('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-800 transition cursor-pointer p-0.5 rounded-full hover:bg-slate-200 border-0 bg-transparent"
+              >
+                <X size={12} />
+              </button>
+            )}
+          </div>
         )}
         {toolbarLeft}
       </div>
 
       {/* Right: Blended flat table actions (zero borders, zero shadows) */}
       <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+        {enableRowSelection && selectedCount > 0 && (
+          <div
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border-0 shadow-none text-blue-700 text-[11px] font-bold mr-1"
+            title="Giữ Ctrl/Shift + click để chọn nhiều dòng"
+          >
+            <span>Đã chọn {selectedCount}</span>
+            {onClearSelection && (
+              <button
+                type="button"
+                onClick={onClearSelection}
+                className="text-blue-500 hover:text-blue-700 cursor-pointer border-0 bg-transparent"
+                title="Bỏ chọn"
+              >
+                <X size={11} />
+              </button>
+            )}
+          </div>
+        )}
         {/* Active filter badge */}
         {hasActiveFilter && (
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border-0 shadow-none text-blue-700 text-[10px] font-bold mr-1">

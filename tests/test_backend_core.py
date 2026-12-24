@@ -231,4 +231,51 @@ def test_tombstone_engine_composite_keys():
     assert is_row_tombstoned("class_schedule_weekly", {"id": 21, "class_id": 5, "day_of_week": "Thứ 5"}, ts_set) is False
 
 
+def test_mastery_recovery_3_consecutive_tests():
+    """Verify research-backed 3-consecutive-test recovery rule overrides early low scores validly."""
+    from services.mastery_recovery import evaluate_recency_recovery
+    from services.skill_mastery_service import evaluate_mastery_timeline
+    from database.analytics_engine import calculate_performance_analytics
+
+    # 1 or 2 recent passing tests after early failures should NOT yet override mastery
+    res_1 = evaluate_mastery_timeline([2.5, 3.0, 7.5])
+    assert res_1["mastery_status"] == "not_yet"
+    assert res_1["consec_pass"] == 1
+
+    res_2 = evaluate_mastery_timeline([2.5, 3.0, 7.5, 8.0])
+    assert res_2["mastery_status"] == "not_yet"
+    assert res_2["consec_pass"] == 2
+
+    # 3 consecutive passing tests (>= 6.5) validly confirm recovery even when overall mean < 6.5
+    rec_pass = evaluate_recency_recovery([2.0, 2.5, 3.0, 7.0, 7.2, 7.4])
+    assert rec_pass["overall_avg"] < 6.5
+    assert rec_pass["is_recovered_pass"] is True
+    assert rec_pass["overcame_low_average"] is True
+    assert rec_pass["consec_pass"] == 3
+
+    res_3_pass = evaluate_mastery_timeline([2.0, 2.5, 3.0, 7.0, 7.2, 7.4])
+    assert res_3_pass["mastery_status"] == "recovered"
+    assert res_3_pass["recovered_override"] is True
+    assert res_3_pass["ema_score"] >= 7.0
+
+    # 3 consecutive high tests (recent-3 avg >= 8.0, last >= 7.5) promote straight to 'mastered'
+    res_3_master = evaluate_mastery_timeline([2.0, 2.0, 8.0, 8.5, 9.0])
+    assert res_3_master["mastery_status"] == "mastered"
+    assert res_3_master["ema_score"] >= 8.0
+
+    # Analytics engine pillar_recovery reflects overcoming low early average
+    sessions = [
+        {"date": "2026-10-01", "status": "Có mặt", "check_1": 2.0, "check_2": 7.0},
+        {"date": "2026-10-03", "status": "Có mặt", "check_1": 2.5, "check_2": 7.5},
+        {"date": "2026-10-05", "status": "Có mặt", "check_1": 3.0, "check_2": 7.5},
+        {"date": "2026-10-07", "status": "Có mặt", "check_1": 7.0, "check_2": 8.0},
+        {"date": "2026-10-09", "status": "Có mặt", "check_1": 7.5, "check_2": 8.0},
+        {"date": "2026-10-11", "status": "Có mặt", "check_1": 8.0, "check_2": 8.5},
+    ]
+    analytics = calculate_performance_analytics(sessions)
+    assert analytics["pillar_recovery"]["vocab"]["overcame_low_average"] is True
+    assert analytics["pillar_recovery"]["vocab"]["consec_pass"] == 3
+
+
+
 
