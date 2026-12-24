@@ -34,6 +34,8 @@ def _build_lookup_sheet(wb, sheet_meta: Dict[str, Any], idx: int):
 
     lookup_ws = wb.Worksheets.Add(After=wb.Worksheets(wb.Worksheets.Count))
     lookup_ws.Name = f"_HS_{idx}"
+    # Keep all lookup cells as literal text so decimals like '8.0' stay '8.0'
+    lookup_ws.Range(f"A1:Q{row_count + 2}").NumberFormat = "@"
 
     # Columns A..S (1..19)
     headers = [
@@ -152,7 +154,7 @@ def _attach_checkbox_and_frozen_panel(target_ws, lookup_ws, sheet_meta: Dict[str
     l1, l2, l3, l4, l5 = (_col_letter(c) for c in p_cols)
 
     target_ws.Columns(col_count + 1).ColumnWidth = 3
-    for col_i, w_val in zip(p_cols, (17, 22, 22, 13, 24)):
+    for col_i, w_val in zip(p_cols, (19, 28, 25, 14, 33)):
         target_ws.Columns(col_i).ColumnWidth = w_val
 
     esc_lk = _escape_sheet(lookup_ws.Name)
@@ -164,7 +166,7 @@ def _attach_checkbox_and_frozen_panel(target_ws, lookup_ws, sheet_meta: Dict[str
         return f"INDEX({esc_lk}!${col_ltr}$2:${col_ltr}${n_end},{match_expr})"
 
     # Ensure comfortable row heights for the 7 frozen rows (without shrinking existing taller rows)
-    min_heights = {1: 28, 2: 24, 3: 19, 4: 22, 5: 22, 6: 22, 7: 30}
+    min_heights = {1: 28, 2: 28, 3: 19, 4: 24, 5: 24, 6: 24, 7: 30}
     for r_i, min_h in min_heights.items():
         if float(target_ws.Rows(r_i).RowHeight) < min_h:
             target_ws.Rows(r_i).RowHeight = min_h
@@ -199,6 +201,7 @@ def _attach_checkbox_and_frozen_panel(target_ws, lookup_ws, sheet_meta: Dict[str
         cell.Font.Name = "Segoe UI"
         cell.Font.Size = 9.5
         cell.Font.Bold = True
+        cell.WrapText = True
         cell.HorizontalAlignment = -4108
         cell.VerticalAlignment = -4108
         _apply_tone_cf(cell, cond_one, tone_expr)
