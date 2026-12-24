@@ -9,7 +9,6 @@ import { SystemDiagnosticsCard } from './components/SystemDiagnosticsCard';
 import { GradeTypesCard } from './components/GradeTypesCard';
 import { SystemUpdateCard } from './components/SystemUpdateCard';
 import { DebugSettingsCard } from './components/DebugSettingsCard';
-import { SystemSyncSettingsCard } from './components/SystemSyncSettingsCard';
 import { PredictionAccuracyCard } from './components/PredictionAccuracyCard';
 import { PageHeader } from '../../components/layout';
 import { Button } from '../../components/button';
@@ -197,7 +196,7 @@ export default function Settings() {
     <div className="h-full w-full bg-[#f1f5f9] overflow-y-auto p-4 sm:p-6 select-none text-slate-900 font-sans flex flex-col gap-5">
       <PageHeader title="Cấu Hình Hệ Thống" />
 
-      {/* 1. Primary Operational Settings (immediately visible above the fold) */}
+      {/* 1. Primary Operational Settings (local desktop mode) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <div className="xl:col-span-7">
           <GradeTypesCard
@@ -207,20 +206,17 @@ export default function Settings() {
           />
         </div>
         <div className="xl:col-span-5">
-          <SystemSyncSettingsCard hideAccountSync />
+          <SystemUpdateCard
+            updateState={updateState}
+            checkingUpdate={checkingUpdate}
+            applyingUpdate={applyingUpdate}
+            syncingTools={syncingTools}
+            onCheckUpdate={handleCheckUpdate}
+            onApplyUpdate={handleApplyUpdate}
+            onSyncTools={handleSyncTools}
+          />
         </div>
       </div>
-
-      {/* 2. Updates & Integrated Tools */}
-      <SystemUpdateCard
-        updateState={updateState}
-        checkingUpdate={checkingUpdate}
-        applyingUpdate={applyingUpdate}
-        syncingTools={syncingTools}
-        onCheckUpdate={handleCheckUpdate}
-        onApplyUpdate={handleApplyUpdate}
-        onSyncTools={handleSyncTools}
-      />
 
       {/* 3. Collapsed Advanced, Maintenance & Developer Diagnostics */}
       <div className="space-y-4 pb-4">

@@ -8,7 +8,6 @@ import { TeacherCM } from '../../types';
 import { DataTable } from '../../components/DataTable';
 import { Button } from '../../components/button';
 import { PageHeader } from '../../components/layout';
-import { UserAvatar } from '../../components/avatar';
 import { notifyDataChanged } from '../../utils';
 import { TeacherDetailCard } from './components/TeacherDetailCard';
 import { TeacherModal } from './components/TeacherModal';
@@ -177,14 +176,12 @@ export function TeachersPage() {
       sortingFn: vietnameseNameSortingFn,
       cell: ({ row }) => {
         const t = row.original;
+        const initial = t.full_name?.trim() ? t.full_name.trim().charAt(0).toUpperCase() : 'G';
         return (
           <div className="flex items-center gap-3">
-            <UserAvatar
-              seed={`teacher-${t.id || t.full_name}`}
-              name={t.full_name}
-              size="sm"
-              rounded="full"
-            />
+            <div className="w-8 h-8 rounded-full bg-indigo-50 border-0 text-indigo-700 flex items-center justify-center font-black text-xs shrink-0">
+              {initial}
+            </div>
             <span className="font-extrabold text-slate-900 text-sm sm:text-base">{t.full_name}</span>
           </div>
         );

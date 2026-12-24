@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Palette, Search, Download } from 'lucide-react';
+import { Palette, Search, FileSpreadsheet } from 'lucide-react';
 import { SegmentedControl } from '../../../components/SegmentedControl';
-import { Button } from '../../../components/button';
 import { format1Dec, trunc1Dec } from '../../../utils';
 import {
   HeatmapUnit,
@@ -161,39 +160,40 @@ export const MasteryHeatmap: React.FC<MasteryHeatmapProps> = ({
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-1">
+          <div className="relative mr-1">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm học sinh..."
-              className="pl-8 pr-3 h-8 w-44 sm:w-52 rounded-xl bg-slate-100 hover:bg-slate-200/70 focus:bg-white focus:ring-2 focus:ring-blue-500/30 text-xs font-semibold text-slate-800 placeholder:text-slate-400 outline-none border-0 transition"
+              className="pl-8 pr-3 h-8 w-44 sm:w-52 rounded-xl bg-slate-100/80 hover:bg-slate-100 focus:bg-white focus:ring-2 focus:ring-blue-500/25 text-xs font-semibold text-slate-800 placeholder:text-slate-400 outline-none border-0 shadow-none transition"
             />
           </div>
 
-          <Button
-            variant="secondary"
-            size="xs"
+          <button
             type="button"
             onClick={() => setIsColorModalOpen(true)}
-            leftIcon={<Palette size={13} />}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 text-xs font-bold border-0 shadow-none transition cursor-pointer"
           >
-            Thang Màu
-          </Button>
+            <Palette size={13} />
+            <span>Thang Màu</span>
+          </button>
 
           {onExportExcel && (
-            <Button
-              variant="primary"
-              size="xs"
-              type="button"
-              onClick={() => onExportExcel(filteredUnits, filteredStudents)}
-              disabled={filteredStudents.length === 0 || filteredUnits.length === 0}
-              leftIcon={<Download size={13} />}
-            >
-              Xuất Excel
-            </Button>
+            <>
+              <span className="w-px h-4 bg-slate-200 mx-0.5" />
+              <button
+                type="button"
+                onClick={() => onExportExcel(filteredUnits, filteredStudents)}
+                disabled={filteredStudents.length === 0 || filteredUnits.length === 0}
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold border-0 shadow-none disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+              >
+                <FileSpreadsheet size={14} className="text-emerald-600" />
+                <span>Xuất Excel</span>
+              </button>
+            </>
           )}
         </div>
       </div>

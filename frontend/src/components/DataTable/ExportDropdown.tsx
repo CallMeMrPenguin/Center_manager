@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Download, FileSpreadsheet, FileText, ImageIcon } from 'lucide-react';
-import { Button } from '../button';
 import { Table } from '@tanstack/react-table';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
@@ -272,17 +271,15 @@ export function ExportDropdown<TData>({
 
   return (
     <div className="relative shrink-0" ref={ref}>
-      <Button
-        variant="white"
-        size="sm"
+      <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        leftIcon={<Download size={13} className="text-emerald-600 shrink-0" />}
         title="Xuất dữ liệu"
-        className="shrink-0"
+        className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 text-xs font-bold border-0 shadow-none transition cursor-pointer shrink-0"
       >
-        Xuất
-      </Button>
+        <Download size={14} className="text-emerald-600 shrink-0" />
+        <span>Xuất</span>
+      </button>
 
       {open && (
         <div className="absolute right-0 top-full mt-2 z-50 w-44 bg-white rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] border-0 p-1.5 space-y-1">

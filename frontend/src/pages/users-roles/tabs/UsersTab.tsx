@@ -5,7 +5,6 @@ import { DataTable } from '../../../components/DataTable';
 import { CustomSelect, SelectOption } from '../../../components/CustomSelect';
 import { SegmentedControl } from '../../../components/SegmentedControl';
 import { Button, SinglePenButton } from '../../../components/button';
-import { UserAvatar } from '../../../components/avatar';
 import { AppUser } from '../types';
 
 interface UsersTabProps {
@@ -113,10 +112,13 @@ export const UsersTab: React.FC<UsersTabProps> = ({
   const renderUserIdentity = (u: AppUser, prefix: string) => {
     const name = u.display_name || u.username || '?';
     const isOnline = !!u.is_online;
+    const badgeCls = prefix === 'student' ? 'bg-teal-100 text-teal-700' : 'bg-blue-100 text-blue-700';
     return (
       <div className="flex items-center gap-2.5">
         <div className="relative">
-          <UserAvatar seed={`${prefix}-${u.username || u.id}`} name={name} size="sm" rounded="xl" />
+          <div className={`w-8 h-8 rounded-xl ${badgeCls} flex items-center justify-center font-black text-xs shrink-0`}>
+            {name.charAt(0).toUpperCase()}
+          </div>
           <span
             title={isOnline ? 'Đang online' : 'Ngoại tuyến'}
             className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${

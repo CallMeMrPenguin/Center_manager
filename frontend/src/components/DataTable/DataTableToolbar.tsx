@@ -109,11 +109,7 @@ export function DataTableToolbar<TData>({
               onBlur={() => setSearchFocused(false)}
               onChange={(e) => setGlobalFilter(e.target.value)}
               placeholder={searchPlaceholder}
-              className={`w-full ${
-                borderless
-                  ? 'bg-slate-100/90 dark:bg-white/5 border-0 shadow-none'
-                  : 'bg-slate-50 dark:bg-[#1c1c21] border border-slate-200 dark:border-white/10 shadow-2xs'
-              } text-slate-900 dark:text-white text-xs rounded-xl pl-8 pr-8 py-1.5 focus:outline-none focus:border-[#2563eb] focus:bg-white focus:ring-2 focus:ring-[#2563eb]/25 placeholder:text-slate-400 dark:placeholder:text-slate-500 font-semibold transition`}
+              className="w-full bg-slate-100/75 hover:bg-slate-100 border-0 shadow-none text-slate-900 text-xs rounded-xl pl-8 pr-8 py-1.5 focus:outline-none focus:bg-slate-100 focus:ring-2 focus:ring-[#2563eb]/20 placeholder:text-slate-400 font-semibold transition"
             />
             <AnimatePresence>
               {globalFilter && (
@@ -134,16 +130,16 @@ export function DataTableToolbar<TData>({
         {toolbarLeft}
       </div>
 
-      {/* Right: Badges + ToolbarRight + Export + Column Visibility */}
-      <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+      {/* Right: Blended flat table actions (zero borders, zero shadows) */}
+      <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
         {/* Active filter badge */}
         {hasActiveFilter && (
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-500/10 border-0 shadow-2xs text-blue-700 dark:text-blue-300 text-[10px] font-bold">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border-0 shadow-none text-blue-700 text-[10px] font-bold mr-1">
             <span>{totalFiltered.toLocaleString()} kết quả</span>
             <button
               type="button"
               onClick={onClearFilters}
-              className="text-blue-500 dark:text-blue-400 hover:text-blue-700 dark:hover:text-white cursor-pointer"
+              className="text-blue-500 hover:text-blue-700 cursor-pointer border-0 bg-transparent"
             >
               <X size={10} />
             </button>
@@ -152,27 +148,34 @@ export function DataTableToolbar<TData>({
 
         {toolbarRight}
 
-        {enableExport && (
-          <ExportDropdown<TData>
-            table={table}
-            filename={exportFilename}
-            exportVisibleColumnsOnly={exportVisibleColumnsOnly}
-            onExportExcel={onExportExcel}
-            onExportPdf={onExportPdf}
-            onExportDocx={onExportDocx}
-            onExportPng={onExportPng}
-          />
-        )}
-
-        {enableColumnVisibility && (
-          <ColumnVisibilityDropdown<TData>
-            table={table}
-            columnAlignments={columnAlignments}
-            onToggleAlignment={onToggleAlignment}
-            onAutoFitColumnWidths={onAutoFitColumnWidths}
-            onResetColumnWidths={onResetColumnWidths}
-            onMoveColumn={onMoveColumn}
-          />
+        {(enableExport || enableColumnVisibility) && (
+          <div className="inline-flex items-center gap-0.5">
+            {toolbarRight && <span className="w-px h-4 bg-slate-200 mx-1" />}
+            {enableExport && (
+              <ExportDropdown<TData>
+                table={table}
+                filename={exportFilename}
+                exportVisibleColumnsOnly={exportVisibleColumnsOnly}
+                onExportExcel={onExportExcel}
+                onExportPdf={onExportPdf}
+                onExportDocx={onExportDocx}
+                onExportPng={onExportPng}
+              />
+            )}
+            {enableExport && enableColumnVisibility && (
+              <span className="w-px h-4 bg-slate-200 mx-0.5" />
+            )}
+            {enableColumnVisibility && (
+              <ColumnVisibilityDropdown<TData>
+                table={table}
+                columnAlignments={columnAlignments}
+                onToggleAlignment={onToggleAlignment}
+                onAutoFitColumnWidths={onAutoFitColumnWidths}
+                onResetColumnWidths={onResetColumnWidths}
+                onMoveColumn={onMoveColumn}
+              />
+            )}
+          </div>
         )}
       </div>
     </div>

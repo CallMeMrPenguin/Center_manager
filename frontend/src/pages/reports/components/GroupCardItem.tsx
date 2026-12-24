@@ -13,7 +13,7 @@ export const GroupCardItem: React.FC<GroupCardItemProps> = ({
   onSelectRankingStudent,
 }) => {
   return (
-    <div className="rounded-2xl bg-white overflow-hidden flex flex-col shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] border-0">
+    <div className="rounded-2xl bg-white overflow-hidden flex flex-col min-h-[250px] max-h-[340px] shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] border-0">
       {/* Crisp top color bar */}
       <div className="h-1 w-full shrink-0" style={{ backgroundColor: group.accentColor || '#2563eb' }} />
 
@@ -44,11 +44,11 @@ export const GroupCardItem: React.FC<GroupCardItemProps> = ({
 
       {/* Student Rows */}
       {group.students.length === 0 ? (
-        <div className="px-4 py-6 text-center text-xs font-medium text-slate-400">
+        <div className="flex-1 flex items-center justify-center px-4 py-6 text-center text-xs font-medium text-slate-400">
           Chưa có học sinh
         </div>
       ) : (
-        <div className="divide-y divide-slate-100 max-h-[360px] overflow-y-auto scrollbar-thin">
+        <div className="flex-1 min-h-0 divide-y divide-slate-100 overflow-y-auto scrollbar-thin">
           {group.students.map((s: any, sIdx: number) => {
             const score = computeStudentOverallScore(s) || Number(s.ema_level || 0);
             const tier = getStudentTier(score);

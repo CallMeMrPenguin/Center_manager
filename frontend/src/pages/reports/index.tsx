@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { OverviewTab } from './tabs/OverviewTab';
 import { DeepAnalysisTab } from './tabs/DeepAnalysisTab';
 import { SkillBreakdownTab } from './tabs/SkillBreakdownTab';
@@ -112,11 +112,19 @@ export const ReportsPage: React.FC = () => {
     } else {
       setSelectedStudentId(sidStr);
       setActiveReportTab('overview');
-      if (topRef.current) {
-        topRef.current.scrollIntoView({ behavior: 'smooth' });
-      }
+      requestAnimationFrame(() => {
+        topRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      });
     }
   };
+
+  useEffect(() => {
+    if (selectedStudentId && activeReportTab === 'overview') {
+      requestAnimationFrame(() => {
+        topRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+  }, [selectedStudentId, activeReportTab]);
 
   return (
     <div ref={topRef} className="h-full w-full overflow-y-auto p-4 sm:p-6 space-y-5 bg-[#f1f5f9] text-slate-900 select-none font-sans scrollbar-thin">

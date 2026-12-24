@@ -69,10 +69,10 @@ export function SegmentedControl<T extends string = string>({
   };
 
   const sizeConfig = {
-    xs: { track: 'p-1 rounded-xl', btn: 'h-7 px-2.5 text-[11.5px] rounded-lg', pillRadius: 'rounded-lg' },
-    sm: { track: 'p-1 rounded-xl', btn: 'h-8 px-3.5 text-xs rounded-lg', pillRadius: 'rounded-lg' },
-    md: { track: 'p-1 rounded-xl', btn: 'h-8.5 px-4 text-xs rounded-lg', pillRadius: 'rounded-lg' },
-    lg: { track: 'p-1 rounded-2xl', btn: 'h-9.5 px-4.5 text-sm rounded-xl', pillRadius: 'rounded-xl' },
+    xs: { track: 'p-0 rounded-full', btn: 'h-7 px-3 text-[11.5px] rounded-full', pillRadius: 'rounded-full' },
+    sm: { track: 'p-0 rounded-full', btn: 'h-8 px-3.5 text-xs rounded-full', pillRadius: 'rounded-full' },
+    md: { track: 'p-0 rounded-full', btn: 'h-9 px-4 text-xs rounded-full', pillRadius: 'rounded-full' },
+    lg: { track: 'p-0 rounded-full', btn: 'h-10 px-4.5 text-sm rounded-full', pillRadius: 'rounded-full' },
   }[size];
 
   const isFluid = fit === 'fluid' || fullWidth;
@@ -80,9 +80,9 @@ export function SegmentedControl<T extends string = string>({
   return (
     <div
       onMouseLeave={() => setHoveredVal(null)}
-      className={`relative ${
+      className={`relative overflow-hidden ${
         isFluid ? 'flex w-full' : 'inline-flex'
-      } items-center gap-0.5 bg-white border-0 shadow-[0_2px_10px_rgba(15,23,42,0.10),0_1px_3px_rgba(15,23,42,0.06)] select-none ${sizeConfig.track} ${className}`}
+      } items-center gap-0 bg-white border-0 shadow-[0_2px_10px_rgba(15,23,42,0.09),0_1px_2px_rgba(15,23,42,0.05)] select-none ${sizeConfig.track} ${className}`}
       role="group"
     >
       {items.map((opt, idx) => {
@@ -122,21 +122,21 @@ export function SegmentedControl<T extends string = string>({
                 : 'text-slate-700 font-bold'
             }`}
           >
-            {/* Range Date Picker sliding hover pill */}
+            {/* Range Date Picker sliding hover pill (flush edge-to-edge) */}
             {isHovered && !isActive && (
               <motion.span
                 layoutId={hoverLayoutId}
                 transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-                className={`absolute inset-0 pointer-events-none bg-slate-200/90 shadow-[0_2px_8px_rgba(15,23,42,0.12)] ${sizeConfig.pillRadius}`}
+                className={`absolute inset-0 pointer-events-none bg-slate-200/85 ${sizeConfig.pillRadius}`}
               />
             )}
 
-            {/* High-contrast solid active pill */}
+            {/* High-contrast solid active pill (flush edge-to-edge) */}
             {isActive && (
               <motion.span
                 layoutId={pillLayoutId}
                 transition={{ type: 'spring', stiffness: 520, damping: 36, mass: 0.7 }}
-                className={`absolute inset-0 pointer-events-none shadow-[0_3px_10px_rgba(37,99,235,0.38)] ${
+                className={`absolute inset-0 pointer-events-none ${
                   sizeConfig.pillRadius
                 } ${activeColor || 'bg-blue-600'}`}
               />

@@ -9,27 +9,29 @@ import {
 import { PdfIcon } from '../components/icons/PdfIcon';
 import { WhiteboardIcon } from '../components/icons/WhiteboardIcon';
 
-import { TAB_MODULE_LOADERS } from '../utils/tabPreloader';
+// Statically import all core lightweight navigation pages so tab switching is 0ms synchronous
+// and NEVER hangs on React.lazy <Suspense> chunk hydration!
+import DashboardPage from '../pages/dashboard';
+import StudentsPage from '../pages/students';
+import TeachersPage from '../pages/teachers';
+import ClassesPage from '../pages/classes';
+import CoursesPage from '../pages/courses';
+import SchedulePage from '../pages/schedule';
+import ReportsPage from '../pages/reports';
+import ResultsPage from '../pages/results';
+import AssignmentsPage from '../pages/assignments';
+import DocumentManager from '../pages/document-manager';
+import UsersRolesPage from '../pages/users-roles';
+import Settings from '../pages/settings';
 
-const TestFormatter = lazy(TAB_MODULE_LOADERS['formatter']);
-const Settings = lazy(TAB_MODULE_LOADERS['settings']);
-const DocumentManager = lazy(TAB_MODULE_LOADERS['file-manager']);
-const CanvasBoardPage = lazy(TAB_MODULE_LOADERS['canvas-board']);
-const WordEditorPage = lazy(TAB_MODULE_LOADERS['word-editor']);
-const PDFEditorPage = lazy(TAB_MODULE_LOADERS['pdf-editor']);
-const GridEditorPage = lazy(TAB_MODULE_LOADERS['grid-editor']);
-const DashboardPage = lazy(TAB_MODULE_LOADERS['dashboard']);
-const StudentsPage = lazy(TAB_MODULE_LOADERS['students']);
-const TeachersPage = lazy(TAB_MODULE_LOADERS['teachers']);
-const ClassesPage = lazy(TAB_MODULE_LOADERS['classes']);
-const CoursesPage = lazy(TAB_MODULE_LOADERS['courses']);
-const KiemTraPage = lazy(TAB_MODULE_LOADERS['kiemtra']);
-const SchedulePage = lazy(TAB_MODULE_LOADERS['schedule']);
-const ReportsPage = lazy(TAB_MODULE_LOADERS['reports']);
-const UIShowcasePage = lazy(TAB_MODULE_LOADERS['ui-showcase']);
-const ResultsPage = lazy(TAB_MODULE_LOADERS['results']);
-const AssignmentsPage = lazy(TAB_MODULE_LOADERS['assignments']);
-const UsersRolesPage = lazy(TAB_MODULE_LOADERS['users-roles']);
+// Only lazy-load genuinely heavy isolated editor/tool suites (Excalidraw, PDF.js, WASM editors)
+const TestFormatter = lazy(() => import('../pages/test-formatter'));
+const CanvasBoardPage = lazy(() => import('../pages/canvas-board'));
+const WordEditorPage = lazy(() => import('../pages/word-editor'));
+const PDFEditorPage = lazy(() => import('../pages/pdf-editor'));
+const GridEditorPage = lazy(() => import('../pages/grid-editor'));
+const KiemTraPage = lazy(() => import('../pages/kiemtra'));
+const UIShowcasePage = lazy(() => import('../pages/ui-showcase'));
 
 export interface TabDefinition {
   id: string;

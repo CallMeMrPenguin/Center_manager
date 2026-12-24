@@ -1,7 +1,7 @@
 # Center_Manager_App — Current Status
 
 - **Last Updated**: `2026-12-24`
-- **Status**: Active (Production local server + VPS deploy)
+- **Status**: Active (Local Windows Desktop Server)
 - **Version**: `1.0.0` (`VERSION`)
 - **Primary Stack**: React 19, Vite, TypeScript, TailwindCSS v4 (`frontend/`) + Python FastAPI, Uvicorn, SQLite (`backend/`, `data/test_formatter.db`)
 - **Launch Command**: `py main.py` (or `start.bat`; dev mode `py scripts/dev.py`)
@@ -9,7 +9,7 @@
 - **Git Remote**: `origin` (`https://github.com/CallMeMrPenguin/Center_manager.git`, branch `main`)
 
 ## 1. Purpose & Core Capabilities
-Full-stack tutoring center management system covering executive dashboard analytics, classes, schedules, attendance, students, teachers, homework assignments, grading/analytics (NULL for unentered scores, 1-decimal truncation without rounding), document workspace, DOCX/Excel/PDF WebAssembly editors (`WordCraft`, `GridCraft`, `PdfCraft`), Whiteboard, Quiz runner, and Test Formatter DOCX/Excel export, running both locally on Windows (port `8000`) and on VPS via Docker.
+Full-stack local desktop tutoring center management system covering executive dashboard analytics, classes, schedules, attendance, students, teachers, homework assignments, grading/analytics (NULL for unentered scores, 1-decimal truncation without rounding), document workspace, DOCX/Excel/PDF WebAssembly editors (`WordCraft`, `GridCraft`, `PdfCraft`), Whiteboard, Quiz runner, and Test Formatter DOCX/Excel export, running locally on Windows (port `8000`).
 
 ## 2. File & Directory Map
 | Path | Purpose |
@@ -25,19 +25,20 @@ Full-stack tutoring center management system covering executive dashboard analyt
 | `backend/routers/` | API routers (`center_manager`, `documents`, `assignments`, `seating`, `skill_analytics`, `sync`, `holidays`, `users`, `word_documents`, `system`, `system_compiler`, `auth_guard`) |
 | `backend/services/` | Document compiler facade, unified modern minimalist Excel theme (`excel_theme.py`), DOCX/Excel export (`export_excel_service.py`, `export_docx_service.py`), temp cleanup, and HTTP sync |
 | `frontend/src/components/layout/` | Shared `<PageHeader />` and `<KpiCard />` primitives enforcing uniform typography, borderless flat cards, and spacing across all tabs |
-| `frontend/src/components/` | Modular barrel component directories (`avatar/`, `button/`, `DataTable/`, `chart/`, `select/`, `datepicker/`, `modal/`, `tabs/`, `input/`, `toast/`, `timepicker/`, `seating/`) plus `Sidebar.tsx` (11 visible tabs including pinned `Whiteboard` + collapsed `Công Cụ` group) and `MobileBottomDock.tsx` (4 primary tabs + `Thêm` sheet) |
+| `frontend/src/components/` | Modular barrel component directories (`button/`, `DataTable/`, `chart/`, `select/`, `datepicker/`, `modal/`, `tabs/`, `input/`, `toast/`, `timepicker/`, `seating/`) plus `Sidebar.tsx` (11 visible tabs including pinned `Whiteboard` + collapsed `Công Cụ` group) and `MobileBottomDock.tsx` (4 primary tabs + `Thêm` sheet) |
 | `frontend/src/pages/dashboard/` | Executive dashboard with live KPIs, Today/Upcoming sessions timeline, scaled 7-day weekly teaching load bar chart, academic tier breakdown + score trend sparkline, active classes overview, attention radar, and collapsible shift notes |
 | `frontend/src/pages/test-formatter/` | Responsive Test Formatter workspace (`hooks/useTestFormatter.ts`, `PdfPreviewPanel`, `ConfigDrawer`, `CompiledFilesBanner`, `FastJsonEditor`) |
 | `frontend/src/pages/reports/` | Grade analytics (`OverviewTab` with collapsible deep analysis, compact `Bảng Xếp Hạng`, fixed 2-3 col `Phân nhóm`, truncated `Phụ Đạo` topics + auto-resolved class, `So sánh lớp`, and `Tiến Độ Học Tập` chart) |
 | `frontend/src/pages/` | Core business pages (`students`, `classes`, `schedule`, `teachers`, `assignments`, `results` [student portal], `document-manager`, `users-roles`, `settings`, plus collapsed tools `kiemtra`, `word-editor`, `grid-editor`, `pdf-editor`, `canvas-board`, and URL-only `courses` & `ui-showcase`) |
 | `frontend/public/{wordcraft,pdfcraft,gridcraft}/` | Gitignored runtime WebAssembly editor bundles (`WordCraft v0.21.0`, `PdfCraft v0.23.2`, `GridCraft v0.20.0`), synced via `scripts/sync_upstream_tools.py` |
 | `configs/config.json` | Local runtime configuration (`files_dir`, theme, grade weights) |
-| `data/test_formatter.db` | Local SQLite database (`34` tables, gitignored runtime state) |
+| `data/` | Sole canonical SQLite database directory (`test_formatter.db`, `-wal`, `-shm`, gitignored runtime state) |
+| `archive/` | Gitignored archive holding retired VPS/Docker/Vercel scripts, docs, stale root web builds, and legacy 0-byte `.db` stubs |
 | `workspace_files/` | Local generated/uploaded documents directory |
-| `installer/` | Windows `.exe` installer build scripts |
-| `scripts/` | Dev runner (`dev.py`), upstream editor syncer (`sync_upstream_tools.py` supporting `--check` and `--wasm-only`), and VPS deploy/ops scripts (`run_vps.sh`, `deploy_vps.sh`) |
-| `docs/` | Architecture, VPS info, deployment guides, and roadmap (`Do_later.md`) |
-| `tests/` | Automated pytest backend tests (`11` passing) and `frontend/src/__tests__/` Vitest tests (`13` passing) |
+| `installer/` | Windows `.exe` installer build scripts (`main_background.pyw`, `app.ico`) |
+| `scripts/` | Active local utility scripts (`dev.py`, `sync_upstream_tools.py` supporting `--check` and `--wasm-only`) |
+| `docs/` | Active local documentation (`IMPLEMENTATION.md`, `walkthrough.md`, `Do_later.md`, `ui_references/`) |
+| `tests/` | Automated pytest backend tests (`11` passing) and `frontend/src/__tests__/` Vitest tests (`12` passing) |
 
 ## 3. Current State & Recently Completed Work
 - **Full Visual UI Audit & P0/P1/P2 Cleanup Executed (`2026-12-24`)**:
@@ -61,19 +62,22 @@ Full-stack tutoring center management system covering executive dashboard analyt
       - **Schedule Card & Auto-Updating Vietnam Holidays**: Removed `{duration}p` minute badge from `VerticalTimelineSessionCard.tsx` so full `HH:MM – HH:MM` times never clip; upgraded `backend/routers/holidays.py` with 24h memory + disk cache (`temp/vn_holidays_cache.json`), RFC 5545 folded-line Google Calendar Vietnam iCal parser, Nager.Date `VN` API fallback, and verified 2024–2030 lunar baseline, paired with `subscribeHolidays` live calendar re-rendering in `vietnamHolidays.ts` & `VerticalTimelineGrid.tsx`.
       - **`So Sánh Lớp` & `Kỹ Năng & Unit` Rework**: Removed `p-0.5` inset padding and neon glow from `DualComparisonBars.tsx` for flush edge-to-edge 4-pillar bars (including `Luyện Đề` via `computeDuelStats.ts`); redesigned `SkillBreakdownTab.tsx` (class quick-picker empty state + compact 4-KPI `SkillOverviewCards`), rebuilt `MasteryHeatmap.tsx` with sticky `STT`/`Học Sinh`/`TB` columns, crosshair row/column highlight, class-average footer, and unified Light UI 4-tier score palette; modernized `StudentWeaknessDiagnosisCard.tsx` and `UnitBreakdownTable.tsx`.
       - **Excel Export Complete Pass**: Added `exportVisibleColumnsOnly` prop on `DataTable` (`true` for grade tables only; `false` default so Students/Teachers/Users/Schedule export ALL columns), enforced uppercase `'STT'` header + auto-populated sequential `1..N` numbers + width `>= 10` AutoFilter buffer, added dynamic wrapped `computeAutoRowHeight` + expanded semantic pastel colors (`Đang học` emerald, `Cần Phụ Đạo Gấp` rose, `Nam`/`Nữ`, roles, account/class tags) in `excelTheme.ts` & `ExportDropdown.tsx`, and built dedicated 2-sheet `exportRemedialExcel.ts` and frozen-column heatmap `exportMasteryExcel.ts`.
-      - **Free Offline Avatar Generator**: Added `@dicebear/core` + `@dicebear/collection` (`lorelei` / `thumbs`) behind modular `frontend/src/components/avatar/UserAvatar.tsx` (deterministic cached offline SVG data URIs) wired into Students, Teachers, Users/Roles, Student Profile Headers, `SkillBreakdownTab`, and `Sidebar`.
-- **Previous Milestones**: Updated WebAssembly editors (`WordCraft v0.21.0`, `PdfCraft v0.23.2`, `GridCraft v0.20.0`), removed unused `question-bank`/`vocabulary-bank`/`unit-config`, fixed Test Formatter zoom layout, redesigned `Tiến Độ Học Tập` chart, and overhauled the Main Dashboard.
+      - **Free Offline Avatar Generator**: Temporarily tested and removed (`@dicebear/core`/`@dicebear/collection`) pending a gender-aware avatar solution.
+    - **Instant Tab Switching, Flush UI Polish, Blended Table Toolbars & Local-Only Repo Reorganization (`2026-12-24`)**:
+      - **Eliminated Tab `<Suspense>` Stalls**: Statically bundled all 12 lightweight core navigation pages in `frontend/src/config/tabs.tsx` (`Dashboard`, `Students`, `Classes`, `Schedule`, `Teachers`, `Courses`, `Assignments`, `Reports`, `Results`, `DocumentManager`, `UsersRoles`, `Settings`) so tab switching is 0ms synchronous with zero `<Suspense>` spinner hangs; retained `React.lazy` only for heavy isolated tools/editors; disabled unconditional background VPS `sync_worker` polling in `backend/main.py` and removed the retired VPS sync card from `Settings`.
+      - **UI & Toolbar Refinements**: Made `SegmentedControl.tsx` flush edge-to-edge (`p-0 overflow-hidden rounded-full`, zero hollow white margin); bounded `Phân Nhóm` cards (`GroupCardItem.tsx` `min-h-[250px] max-h-[340px]` with `items-stretch` grid); fixed `Tổng Quan` student selection to smoothly scroll `topRef` to top with always-expanded personal details and an arrow-only back button (`StudentProfileHeader.tsx` & `reports/index.tsx`); made `VerticalTimelineSessionCard.tsx` single-line (`Sắp tới` compact badge, no wrapped class titles or clipped `20 HS`); restored flat emerald `Xuất Excel` in `MasteryHeatmap.tsx`; flattened and merged table toolbar controls (zero shadows/borders on `ExportDropdown`, `ColumnVisibilityDropdown`, `DataTableToolbar`, `SmartGroupingSection`, plus merged `Công Cụ` dropdown in `AttendanceGradesTab.tsx`).
+      - **Local-First Folder Cleanup**: Archived retired VPS/Docker/Vercel root files, scripts, docs, `configs/vps_config.json`, stale root `dist/`/`public/`, `TEST_FORMATTER/`, and 4 stray 0-byte `.db` files (`center.db`, `center_manager.db`, `test_formatter.db`, `backend/center_manager.db`) into gitignored `archive/` (zero data deleted), leaving `data/` as the sole canonical database directory.
 
 ## 4. Known Issues, Gaps & Pending Work
-- Three legacy zero-byte database files (`center.db`, `center_manager.db`, `test_formatter.db`) remain at the repo root alongside `backend/center_manager.db` (actual live DB is `data/test_formatter.db`); audit and prune only with explicit user confirmation.
-- `disposable_files/` holds legacy prototypes/one-off scripts that can be reviewed for archival or removal when requested.
 - Database table for roles currently contains both `"Quản Lý"` and `"Quản lý"` rows (deduplicated cleanly in UI by `PermissionsTab.tsx`); old duplicate DB row can be pruned via Settings/Roles UI anytime.
+- Future gender-aware avatar generator to be selected and integrated once preferred style/source is chosen.
 
 ## 5. Active Runtime, Data & Integration Dependencies
 - Local server port `8000` (`py main.py` via Windows Startup `CenterManagerServer.vbs`).
-- Gitignored local state/secrets: `.auth_secret`, `data/test_formatter.db`, `configs/config.json`, `workspace_files/`, `backups/`, `frontend/public/{wordcraft,pdfcraft,gridcraft}/`.
+- Gitignored local state/secrets: `.auth_secret`, `data/test_formatter.db`, `configs/config.json`, `workspace_files/`, `archive/`, `backups/`, `temp/`, `frontend/public/{wordcraft,pdfcraft,gridcraft}/`.
 
 ## 6. Recent Change Log
+- `2026-12-24`: Eliminated tab `<Suspense>` loading hangs via static core page imports and disabled retired VPS `sync_worker` polling; made `SegmentedControl` flush edge-to-edge; bounded `Phân Nhóm` card min/max height; fixed `Tổng Quan` scroll-to-top + always-expanded student info + arrow-only back button; prevented Schedule card text wrapping/clipping; flattened/merged table toolbar buttons with zero shadows/borders and emerald Export button; removed temporary DiceBear avatars; archived retired VPS files and 4 stray 0-byte `.db` files into gitignored `archive/`.
 - `2026-12-24`: Fixed tab loading stalls (`15s` timeout + GET dedup + `TabErrorBoundary` + `isActive` recovery), upgraded `SegmentedControl` with range-picker hover pill & elevated track, enlarged rank icons, removed schedule card minute badges, enabled 24h cached Google+Nager Vietnam holidays auto-sync, fixed flush 4-pillar `So Sánh Lớp` progress bars, reworked `Kỹ Năng & Unit` (`MasteryHeatmap` sticky columns + crosshair hover, `Phụ Đạo`, `Unit`), overhauled all Excel exports (grade-only visible-columns rule, auto-numbered `STT`, dynamic row heights, semantic colors, dedicated `exportRemedialExcel` & `exportMasteryExcel`), and integrated offline DiceBear `<UserAvatar />`.
 - `2026-12-24`: Fixed Excel download crashes across backend (`/api/files/download/` `get_file_path` 2-arg TypeError, `os.path.isfile`, and `/api/test/export-excel-csv` schema + missing `time`/`csv` imports in `system_compiler.py`) and frontend (deferred `URL.revokeObjectURL`, safe `createExcelWorkbook()`/`safeWorksheetName()`, filename sanitization); added Vitest ExcelJS suite (`11/11`) and verified live HTTP 200 `.xlsx` downloads.
 - `2026-12-24`: Rebuilt `SegmentedControl` with button-anchored `layoutId` pill; fixed `Phân Nhóm` adaptive layout + empty-group toggle + `Luyện Đề` scoring; redesigned all 5 Excel exports (`ExportDropdown`, `exportRankingsExcel`, `exportGroupingExcel`, `export_excel_service`, Test Formatter `.xlsx`) onto unified modern minimalist `Segoe UI` themes with KPI strips and semantic color coding; verified build, Vitest (`8/8`), pytest (`11/11`), and openpyxl smoke test.

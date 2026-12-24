@@ -13,7 +13,6 @@ import {
   configureMinimalSheet,
   EXCEL_COLORS,
 } from '../utils/excelTheme';
-import { getUserAvatarDataUri } from '../components/avatar';
 
 describe('Modern ExcelJS theme & workbook generation', () => {
   beforeEach(() => {
@@ -110,14 +109,5 @@ describe('Modern ExcelJS theme & workbook generation', () => {
     row.getCell(5).value = 'Cần Phụ Đạo Gấp';
     applySemanticTextStyle(row.getCell(5), 'Cần Phụ Đạo Gấp');
     expect((row.getCell(5).font as any)?.color?.argb).toBe(EXCEL_COLORS.roseText);
-  });
-
-  it('generates deterministic offline SVG data URI avatars', () => {
-    const a1 = getUserAvatarDataUri('student-101');
-    const a2 = getUserAvatarDataUri('student-101');
-    const b1 = getUserAvatarDataUri('student-102');
-    expect(a1.startsWith('data:image/svg+xml;utf8,')).toBe(true);
-    expect(a1).toBe(a2);
-    expect(a1).not.toBe(b1);
   });
 });

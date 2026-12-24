@@ -6,7 +6,6 @@ import { exportGroupingExcel } from '../utils/exportGroupingExcel';
 import { showToast } from '../../../components/Toast';
 import { format1Dec } from '../../../utils';
 import { computeStudentOverallScore } from '../utils';
-import { Button } from '../../../components/button';
 
 interface SmartGroupingSectionProps {
   filteredRankings: any[];
@@ -105,35 +104,33 @@ export const SmartGroupingSection: React.FC<SmartGroupingSectionProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1 flex-wrap">
             {!isNoClass && emptyCount > 0 && populatedGroups.length > 0 && (
               <button
                 type="button"
                 onClick={() => setShowEmptyGroups((v) => !v)}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 text-xs font-bold transition cursor-pointer border-0"
+                className="h-8 px-2.5 rounded-lg bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 text-xs font-bold transition cursor-pointer border-0 shadow-none"
               >
                 {showEmptyGroups ? 'Ẩn nhóm trống' : `Hiện nhóm trống (${emptyCount})`}
               </button>
             )}
-            <Button
-              variant="secondary"
-              size="sm"
+            <button
               type="button"
               onClick={handleCopyGrouping}
-              leftIcon={copiedGroupText ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 text-xs font-bold transition cursor-pointer border-0 shadow-none"
             >
-              {copiedGroupText ? 'Đã chép' : 'Sao chép'}
-            </Button>
-            <Button
-              variant="white"
-              size="sm"
+              {copiedGroupText ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+              <span>{copiedGroupText ? 'Đã chép' : 'Sao chép'}</span>
+            </button>
+            <span className="w-px h-4 bg-slate-200 mx-0.5" />
+            <button
               type="button"
               onClick={handleExportExcel}
-              leftIcon={<FileSpreadsheet size={13} className="text-emerald-600" />}
-              className="!text-emerald-700"
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold transition cursor-pointer border-0 shadow-none"
             >
-              Xuất Excel
-            </Button>
+              <FileSpreadsheet size={14} className="text-emerald-600" />
+              <span>Xuất Excel</span>
+            </button>
           </div>
         </div>
 
@@ -165,7 +162,7 @@ export const SmartGroupingSection: React.FC<SmartGroupingSectionProps> = ({
           Vui lòng chọn lớp học ở thanh bộ lọc phía trên để xem phân nhóm chi tiết.
         </div>
       ) : (
-        <div className={`grid ${gridColsClass} gap-4 items-start`}>
+        <div className={`grid ${gridColsClass} gap-4 items-stretch`}>
           {visibleGroups.map((g) => (
             <GroupCardItem
               key={g.id}

@@ -1,7 +1,6 @@
 import React from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import { Student } from '../../../types';
-import { UserAvatar } from '../../../components/avatar';
 import { vietnameseNameSortingFn } from '../../../utils/vietnameseSort';
 
 export const createStudentColumns = (
@@ -29,14 +28,12 @@ export const createStudentColumns = (
     sortingFn: vietnameseNameSortingFn,
     cell: ({ row }) => {
       const st = row.original;
+      const initial = st.full_name?.trim() ? st.full_name.trim().charAt(0).toUpperCase() : 'H';
       return (
         <div className="flex items-center gap-3">
-          <UserAvatar
-            seed={`student-${st.id || st.full_name}`}
-            name={st.full_name}
-            size="sm"
-            rounded="full"
-          />
+          <div className="w-8 h-8 rounded-full bg-indigo-50 border-0 text-indigo-700 flex items-center justify-center font-black text-xs shrink-0">
+            {initial}
+          </div>
           <div className="font-extrabold text-slate-900 text-sm sm:text-base">
             <span>{st.full_name}</span>
             {st.nickname && (

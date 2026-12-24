@@ -6,7 +6,6 @@ import { UnitBreakdownTable } from '../components/UnitBreakdownTable';
 import { StudentWeaknessDiagnosisCard } from '../components/StudentWeaknessDiagnosisCard';
 import { SkillOverviewCards } from '../components/SkillOverviewCards';
 import { SegmentedControl } from '../../../components/SegmentedControl';
-import { UserAvatar } from '../../../components/avatar';
 import { computeWeaknessRemedialList } from '../utils/computeWeaknessRemedial';
 import { exportRemedialExcel } from '../utils/exportRemedialExcel';
 import { exportMasteryExcel } from '../utils/exportMasteryExcel';
@@ -149,12 +148,9 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
       {selectedStudent && (
         <div className="bg-white border-0 px-4 py-3 rounded-2xl flex items-center justify-between gap-4 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] animate-cascade-1">
           <div className="flex items-center gap-3 min-w-0">
-            <UserAvatar
-              seed={`student-${selectedStudent.student_id || selectedStudent.full_name}`}
-              name={selectedStudent.full_name}
-              size="md"
-              rounded="xl"
-            />
+            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white font-black text-xs flex items-center justify-center shrink-0">
+              {selectedStudent.full_name?.slice(0, 2)?.toUpperCase() || 'HS'}
+            </div>
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <h3 className="text-sm font-black text-slate-900 truncate">
                 {selectedStudent.full_name}

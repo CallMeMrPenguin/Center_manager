@@ -1,9 +1,7 @@
-import React, { useState } from 'react';
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import React from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { getStudentTier, StudentTier } from '../types';
 import { format1Dec } from '../../../utils';
-import { Button } from '../../../components/button';
-import { UserAvatar } from '../../../components/avatar';
 
 interface StudentProfileHeaderProps {
   student: any;
@@ -25,8 +23,6 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
   stats,
   onClearStudent,
 }) => {
-  const [profileOpen, setProfileOpen] = useState(false);
-
   if (!student) return null;
 
   const scoreNum =
@@ -58,7 +54,6 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
       : 0;
   const piScore = rawPi > 0 ? format1Dec(rawPi) : null;
 
-  // Only list personal fields that actually have real data (no "Chưa cập nhật" filler)
   const personalFields = [
     { label: 'Trường học', value: student.school },
     { label: 'Ngày sinh', value: student.date_of_birth },
@@ -70,26 +65,22 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
   ].filter((f) => Boolean(f.value && String(f.value).trim()));
 
   return (
-    <div className="select-none bg-white border-0 p-4 sm:p-5 rounded-2xl shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] space-y-3">
+    <div className="select-none bg-white border-0 p-4 sm:p-5 rounded-2xl shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
-          <Button
-            variant="secondary"
-            size="sm"
+          <button
             type="button"
             onClick={onClearStudent}
-            leftIcon={<ArrowLeft size={14} />}
-            className="shrink-0"
+            title="Quay lại bảng xếp hạng"
+            aria-label="Quay lại bảng xếp hạng"
+            className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 flex items-center justify-center transition cursor-pointer shrink-0 border-0"
           >
-            Bảng xếp hạng
-          </Button>
+            <ArrowLeft size={16} strokeWidth={2.5} />
+          </button>
 
-          <UserAvatar
-            seed={`student-${student.id || student.student_id || student.full_name}`}
-            name={student.full_name}
-            size="lg"
-            rounded="xl"
-          />
+          <div className="w-11 h-11 rounded-xl bg-blue-600 text-white font-black text-base flex items-center justify-center shrink-0">
+            {student.full_name?.slice(0, 2)?.toUpperCase() || 'HS'}
+          </div>
 
           <div className="min-w-0">
             <div className="flex flex-wrap items-baseline gap-2">
@@ -146,25 +137,12 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
               Chưa xếp hạng
             </span>
           )}
-
-          {personalFields.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setProfileOpen((v) => !v)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer border-0"
-            >
-              <span>Hồ sơ</span>
-              <ChevronDown
-                size={13}
-                className={`transition-transform duration-200 ${profileOpen ? 'rotate-180' : ''}`}
-              />
-            </button>
-          )}
         </div>
       </div>
 
-      {profileOpen && personalFields.length > 0 && (
-        <div className="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs">
+      {/* Full student info always expanded */}
+      {personalFields.length > 0 && (
+        <div className="pt-3.5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 text-xs">
           {personalFields.map((f) => (
             <div key={f.label} className="bg-slate-50 rounded-xl px-3 py-2">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">

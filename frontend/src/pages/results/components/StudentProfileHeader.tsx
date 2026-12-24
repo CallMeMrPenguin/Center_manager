@@ -1,11 +1,10 @@
-import React, { useMemo, useState } from 'react';
-import { User, BookOpen, ChevronDown } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { User, BookOpen } from 'lucide-react';
 import { CustomSelect, SelectOption } from '../../../components/CustomSelect';
 import { StudentProfileSummary } from '../types';
 import { getStudentTier, StudentTier } from '../../reports/types';
 import { isStudentUser } from '../../../utils/authUtils';
 import { format1Dec } from '../../../utils';
-import { UserAvatar } from '../../../components/avatar';
 
 interface StudentProfileHeaderProps {
   students: any[];
@@ -33,7 +32,6 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
   isStudent = false,
 }) => {
   const isStudentMode = isStudent || isStudentUser();
-  const [profileOpen, setProfileOpen] = useState(false);
 
   const studentOptions: SelectOption[] = useMemo(() => {
     return students.map((s) => ({
@@ -128,15 +126,12 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
       )}
 
       {summary ? (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
-              <UserAvatar
-                seed={`student-${summary.student_id || summary.full_name}`}
-                name={summary.full_name}
-                size="xl"
-                rounded="xl"
-              />
+              <div className="w-12 h-12 rounded-xl bg-blue-600 text-white font-black text-lg flex items-center justify-center shrink-0">
+                {summary.full_name?.slice(0, 2)?.toUpperCase() || 'HS'}
+              </div>
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-baseline gap-2">
@@ -191,25 +186,11 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
                   Chưa xếp hạng
                 </span>
               )}
-
-              {personalFields.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setProfileOpen((v) => !v)}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer border-0"
-                >
-                  <span>Hồ sơ</span>
-                  <ChevronDown
-                    size={13}
-                    className={`transition-transform duration-200 ${profileOpen ? 'rotate-180' : ''}`}
-                  />
-                </button>
-              )}
             </div>
           </div>
 
-          {profileOpen && personalFields.length > 0 && (
-            <div className="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+          {personalFields.length > 0 && (
+            <div className="pt-3.5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 text-xs">
               {personalFields.map((f) => (
                 <div key={f.label} className="bg-slate-50 rounded-xl px-3 py-2">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">

@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import { Table } from '@tanstack/react-table';
 import { SegmentedControl } from '../SegmentedControl';
-import { Button } from '../button';
 import { getColumnHeaderText } from './types';
 
 interface ColumnVisibilityDropdownProps<TData> {
@@ -50,15 +49,14 @@ export function ColumnVisibilityDropdown<TData>({
 
   return (
     <div className="relative shrink-0" ref={ref}>
-      <Button
-        variant="white"
-        size="icon-sm"
+      <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         title={`Cài đặt cột (${visibleCount}/${allCols.length})`}
+        className="w-8 h-8 rounded-lg bg-transparent hover:bg-slate-100 text-slate-500 hover:text-slate-900 border-0 shadow-none flex items-center justify-center transition cursor-pointer shrink-0"
       >
-        <MoreVertical size={15} className="text-slate-600 shrink-0" />
-      </Button>
+        <MoreVertical size={15} className="shrink-0" />
+      </button>
 
       {open && (
         <div className="absolute right-0 top-full mt-2 z-[60] w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 space-y-2 animate-mac-dropdown">

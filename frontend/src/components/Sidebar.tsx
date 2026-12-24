@@ -6,7 +6,6 @@ import { showToast } from './Toast';
 import { AuthUser } from '../utils/authUtils';
 import { Dock, DockItem, DockIcon, DockLabel } from './ui/dock';
 import { ChangePasswordModal } from './ChangePasswordModal';
-import { UserAvatar } from './avatar';
 
 export const SECTIONS = [
   { id: 'none', label: '' },
@@ -356,12 +355,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           } flex items-center rounded-xl hover:bg-slate-100 text-slate-700 hover:text-slate-900 transition cursor-pointer border-0`}
           title={currentUser ? `${currentUser.name} (${currentUser.role})` : 'Tài khoản người dùng'}
         >
-          <UserAvatar
-            seed={currentUser?.username || currentUser?.name || 'center-admin'}
-            name={currentUser?.name || 'User'}
-            size="xs"
-            rounded="lg"
-          />
+          <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 border-0 flex items-center justify-center font-black text-xs shrink-0">
+            {currentUser?.name ? currentUser.name.slice(0, 2).toUpperCase() : 'CM'}
+          </div>
           {isSidebarExpanded && (
             <div className="flex flex-col text-left overflow-hidden min-w-0">
               <span className="text-xs font-black text-slate-900 truncate leading-tight">
