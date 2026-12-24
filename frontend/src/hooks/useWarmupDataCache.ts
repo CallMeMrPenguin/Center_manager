@@ -71,12 +71,16 @@ export function useWarmupDataCache(currentUser: AuthUser | null) {
         ]);
       }, 4000);
 
-      // Stage 4 (5500ms): Document Manager
+      // Stage 4 (5500ms): Document Manager & Admin Users/Roles cache
       runIdle(async () => {
-        await Promise.allSettled([
+        const tasks: Promise<any>[] = [
           api.getDocumentFolders(),
           api.getDocuments({ folder_id: '' }),
-        ]);
+        ];
+        if (currentUser.role === 'admin') {
+          tasks.push(api.getUsers(), api.getRoles(), api.getRolePermissions());
+        }
+        await Promise.allSettled(tasks);
       }, 5500);
     }
 

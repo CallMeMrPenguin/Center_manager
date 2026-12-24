@@ -196,28 +196,29 @@ export default function RelationshipsTab({ classId, enrolledStudents, onRefreshC
   };
 
   return (
-    <div className="space-y-8 pb-8 font-sans">
-      {/* 1. FRIEND GROUPS (Zero card-in-card) */}
-      <FriendGroupsSection
-        friendGroups={friendGroups}
-        loading={loading}
-        onOpenAddMember={handleOpenAddFriendMember}
-        onCreateGroup={handleCreateFriendGroup}
-        onDeleteGroup={handleDeleteFriendGroup}
-        onRemoveMember={handleRemoveFriendGroupMember}
-      />
+    <div className="space-y-5 pb-8 font-sans select-none">
+      {/* 2-Column balanced layout for Friend Groups & Conflict Groups */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+        <FriendGroupsSection
+          friendGroups={friendGroups}
+          loading={loading}
+          onOpenAddMember={handleOpenAddFriendMember}
+          onCreateGroup={handleCreateFriendGroup}
+          onDeleteGroup={handleDeleteFriendGroup}
+          onRemoveMember={handleRemoveFriendGroupMember}
+        />
 
-      {/* 2. CONFLICT GROUPS (Zero card-in-card) */}
-      <ConflictGroupsSection
-        conflictGroups={conflictGroups}
-        loading={loading}
-        onOpenAddMember={handleOpenAddConflictMember}
-        onCreateGroup={handleCreateConflictGroup}
-        onDeleteGroup={handleDeleteConflictGroup}
-        onRemoveMember={handleRemoveConflictGroupMember}
-      />
+        <ConflictGroupsSection
+          conflictGroups={conflictGroups}
+          loading={loading}
+          onOpenAddMember={handleOpenAddConflictMember}
+          onCreateGroup={handleCreateConflictGroup}
+          onDeleteGroup={handleDeleteConflictGroup}
+          onRemoveMember={handleRemoveConflictGroupMember}
+        />
+      </div>
 
-      {/* 3. TRUSTED SWAP INDIVIDUALS (Zero card-in-card) */}
+      {/* Trusted Swap Individuals */}
       <TrustedSwapsSection
         trustedSwaps={trustedSwaps}
         loading={loading}
@@ -225,7 +226,7 @@ export default function RelationshipsTab({ classId, enrolledStudents, onRefreshC
         onDeleteTrusted={handleDeleteTrustedSwap}
       />
 
-      {/* 4. MULTI-SELECT ADD MEMBER MODAL */}
+      {/* Multi-Select Add Member Modal */}
       {addMemberModalGroup && (
         <AddMemberModal
           target={addMemberModalGroup}

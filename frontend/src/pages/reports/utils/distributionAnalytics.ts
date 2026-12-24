@@ -44,7 +44,7 @@ export function computeDistributionStats(
     } else if (gradeTypeFilter === 'homework') {
       raw = rec.homework;
     } else if (gradeTypeFilter === 'mock_test') {
-      raw = rec.mock_test ?? rec.check_2;
+      raw = rec.mock_test;
     } else {
       const c1 = Number(rec.check_1 || 0);
       const c2 = Number(rec.check_2 || 0);
@@ -73,7 +73,7 @@ export function computeDistributionStats(
     } else if (gradeTypeFilter === 'homework') {
       raw = st.avg_homework;
     } else if (gradeTypeFilter === 'mock_test') {
-      raw = st.avg_mock_test ?? st.mock_test ?? st.avg_grammar ?? st.avg_check_2;
+      raw = st.avg_mock_test ?? st.mock_test;
     } else {
       if (st.overallAvg !== undefined && Number(st.overallAvg) > 0) return Number(st.overallAvg);
       if (st.ema_level !== undefined && Number(st.ema_level) > 0) return Number(st.ema_level);

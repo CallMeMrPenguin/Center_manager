@@ -5,7 +5,7 @@ import { DiscrepancyStudent } from './useSessionOverview';
 
 interface BelowThresholdCardProps {
   title: string;
-  theme: 'blue' | 'purple' | 'emerald';
+  theme: 'blue' | 'purple' | 'emerald' | 'amber';
   threshInput: string;
   onThreshChange: (val: string) => void;
   students: { student_id: number; student_name: string; score: number }[];
@@ -14,16 +14,20 @@ interface BelowThresholdCardProps {
 
 const THEME_STYLES = {
   blue: {
-    title: 'text-blue-600 dark:text-blue-400',
-    chipScore: 'text-blue-600 dark:text-blue-400',
+    title: 'text-blue-600',
+    chipScore: 'text-blue-600',
   },
   purple: {
-    title: 'text-purple-600 dark:text-purple-400',
-    chipScore: 'text-purple-600 dark:text-purple-400',
+    title: 'text-purple-600',
+    chipScore: 'text-purple-600',
   },
   emerald: {
-    title: 'text-emerald-600 dark:text-emerald-400',
-    chipScore: 'text-emerald-600 dark:text-emerald-400',
+    title: 'text-emerald-600',
+    chipScore: 'text-emerald-600',
+  },
+  amber: {
+    title: 'text-amber-600',
+    chipScore: 'text-amber-600',
   },
 };
 
@@ -39,7 +43,7 @@ export const BelowThresholdCard: React.FC<BelowThresholdCardProps> = ({
   const styles = THEME_STYLES[theme];
 
   return (
-    <div className="relative bg-white dark:bg-[#121626] rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 shadow-xs hover:shadow-sm flex flex-col justify-between min-h-[135px] transition-all">
+    <div className="relative bg-white rounded-2xl p-4 border-0 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] hover:shadow-md flex flex-col justify-between min-h-[135px] transition-all">
       <div>
         {/* Top Header: Title on Left, Controls cleanly separated on Right with ZERO nested background cards */}
         <div className="flex items-center justify-between mb-3 gap-2">
@@ -133,7 +137,7 @@ export const DivergenceCard: React.FC<DivergenceCardProps> = ({
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
-    <div className="relative bg-white dark:bg-[#121626] rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 shadow-xs hover:shadow-sm flex flex-col justify-between min-h-[135px] transition-all">
+    <div className="relative bg-white rounded-2xl p-4 border-0 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] hover:shadow-md flex flex-col justify-between min-h-[135px] transition-all">
       <div>
         {/* Top Header: Title on Left, Controls cleanly separated on Right with ZERO nested background cards */}
         <div className="flex items-center justify-between mb-3 gap-2">

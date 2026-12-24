@@ -30,38 +30,38 @@ export const DistributionCommentaryCard: React.FC<DistributionCommentaryCardProp
   return (
     <div
       ref={containerRef}
-      className="pt-6 border-t border-slate-200 dark:border-white/10 space-y-5 select-none relative font-sans transition-colors"
+      className="pt-5 border-t border-slate-100 space-y-5 select-none relative font-sans"
     >
       {/* 1. SECTION TITLE & RATING BADGE */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
-        <h4 className="text-base font-black uppercase text-slate-900 dark:text-white tracking-wider">
-          Đánh giá
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h4 className="text-sm font-black uppercase text-slate-900 tracking-wider">
+          Đánh giá phổ điểm
         </h4>
-        <span className="px-3 py-1 rounded-lg text-xs font-black bg-blue-500/10 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300 border border-blue-500/20 dark:border-blue-500/30">
+        <span className="px-3 py-1 rounded-lg text-xs font-black bg-blue-50 text-blue-700 border-0">
           {distributionRating}
         </span>
       </div>
 
-      {/* 2. SCORE TIER CARDS (OUTSIDE CARD, NO BULLET DOTS) */}
+      {/* 2. SCORE TIER PILLS */}
       {bands && bands.length >= 4 && (
-        <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold">
-          <span className="px-3 py-1.5 rounded-xl text-rose-600 dark:text-rose-400 bg-rose-500/10 font-bold">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <span className="px-3 py-1 rounded-xl text-rose-700 bg-rose-50">
             Yếu &lt;5.0 ({bands[0].pct}%)
           </span>
-          <span className="px-3 py-1.5 rounded-xl text-amber-600 dark:text-amber-400 bg-amber-500/10 font-bold">
+          <span className="px-3 py-1 rounded-xl text-amber-700 bg-amber-50">
             TB 5.0-6.4 ({bands[1].pct}%)
           </span>
-          <span className="px-3 py-1.5 rounded-xl text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 font-bold">
+          <span className="px-3 py-1 rounded-xl text-cyan-700 bg-cyan-50">
             Khá 6.5-7.9 ({bands[2].pct}%)
           </span>
-          <span className="px-3 py-1.5 rounded-xl text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 font-bold">
+          <span className="px-3 py-1 rounded-xl text-emerald-700 bg-emerald-50">
             Giỏi ≥8.0 ({bands[3].pct}%)
           </span>
         </div>
       )}
 
-      {/* 3. POINT-BY-POINT METRICS (NO BULLET DOTS) */}
-      <div className="space-y-0.5 divide-y divide-slate-100 dark:divide-white/5">
+      {/* 3. POINT-BY-POINT METRICS */}
+      <div className="space-y-0.5 divide-y divide-slate-100">
         {evaluation.metrics.map((item) => {
           const isTooltipActive = activeTooltipId === item.id;
 
@@ -70,8 +70,12 @@ export const DistributionCommentaryCard: React.FC<DistributionCommentaryCardProp
               key={item.id}
               className="py-2.5 flex items-start justify-between gap-3 relative group"
             >
-              <div className="min-w-0 pr-2">
-                <p className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
+              <div className="flex items-start gap-2.5 min-w-0 pr-2">
+                <span
+                  className="w-2 h-2 rounded-full shrink-0 mt-1.5"
+                  style={{ backgroundColor: item.color }}
+                />
+                <p className="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed">
                   {item.text}
                 </p>
               </div>
@@ -81,39 +85,38 @@ export const DistributionCommentaryCard: React.FC<DistributionCommentaryCardProp
                 <button
                   type="button"
                   onClick={() => setActiveTooltipId(isTooltipActive ? null : item.id)}
-                  className={`p-1.5 rounded-lg transition cursor-pointer ${
+                  className={`p-1.5 rounded-lg transition cursor-pointer border-0 ${
                     isTooltipActive
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10'
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100 bg-transparent'
                   }`}
                   title={`Giải thích chi tiết về ${item.label}`}
                 >
                   <Info size={13} />
                 </button>
 
-                {/* Floating Popover Card */}
                 {isTooltipActive && (
-                  <div className="absolute right-0 top-full mt-2 z-50 w-72 sm:w-80 p-3.5 rounded-xl bg-white dark:bg-[#12172b] border border-slate-300 dark:border-[#2c375e] text-xs shadow-2xl space-y-2 animate-in fade-in zoom-in-95 duration-150">
-                    <div className="flex items-center justify-between text-blue-600 dark:text-blue-300 font-bold border-b border-slate-200 dark:border-white/10 pb-1.5">
+                  <div className="absolute right-0 top-full mt-2 z-50 w-72 sm:w-80 p-3.5 rounded-2xl bg-white border-0 text-xs shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] space-y-2">
+                    <div className="flex items-center justify-between text-blue-700 font-bold border-b border-slate-100 pb-1.5">
                       <span className="uppercase text-[10px] tracking-wider">
                         Ý Nghĩa: {item.tooltipTitle}
                       </span>
                       <button
                         type="button"
                         onClick={() => setActiveTooltipId(null)}
-                        className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                        className="text-slate-400 hover:text-slate-700 cursor-pointer border-0 bg-transparent"
                       >
                         <X size={13} />
                       </button>
                     </div>
-                    <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">
+                    <p className="text-slate-600 leading-relaxed text-[11px]">
                       {item.tooltipDesc}
                     </p>
-                    <div className="bg-slate-50 dark:bg-[#090d18] p-2.5 rounded-lg border border-slate-300 dark:border-[#1e2744] space-y-1 font-mono text-[10px]">
-                      <div className="text-indigo-600 dark:text-indigo-400 font-bold">
+                    <div className="bg-slate-50 p-2.5 rounded-xl space-y-1 font-mono text-[10px]">
+                      <div className="text-blue-700 font-bold">
                         {item.tooltipFormula}
                       </div>
-                      <div className="text-slate-500 dark:text-slate-400 font-sans">
+                      <div className="text-slate-500 font-sans">
                         {item.tooltipImpact}
                       </div>
                     </div>
@@ -125,23 +128,23 @@ export const DistributionCommentaryCard: React.FC<DistributionCommentaryCardProp
         })}
       </div>
 
-      {/* 4. NHẬN XÉT CHUNG & CẦN CỦNG CỐ (OUTSIDE CARD, LARGE TEXT, DISTINCT COLOR) */}
-      <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-white/10">
+      {/* 4. NHẬN XÉT CHUNG & CẦN CỦNG CỐ */}
+      <div className="space-y-3 pt-3 border-t border-slate-100">
         <div>
-          <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
+          <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">
             Nhận xét chung
           </span>
-          <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
+          <p className="text-sm font-bold text-slate-900 leading-relaxed">
             {evaluation.conclusion.overviewSummary}
           </p>
         </div>
 
         {evaluation.conclusion.dispersionWarning && (
-          <div>
-            <span className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 block mb-1">
-              Cần củng cố
+          <div className="border-l-2 border-amber-500 pl-3 py-0.5">
+            <span className="text-[11px] font-black uppercase tracking-wider text-amber-600 block mb-0.5">
+              Trọng tâm củng cố
             </span>
-            <p className="text-base sm:text-lg font-bold text-amber-600 dark:text-amber-400 leading-snug">
+            <p className="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">
               {evaluation.conclusion.dispersionWarning}
             </p>
           </div>

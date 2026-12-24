@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { formatSessionDate, getStandardMoetPhases, computeStudentOverallScore } from '../utils';
+import { formatSessionDate, getStandardMoetPhases } from '../utils';
 import { computeDistributionStats, GradeTypeFilterKey, DistributionScoreBin } from '../utils/distributionAnalytics';
-import { getStudentTier } from '../types';
-import { format1Dec, trunc1Dec } from '../../../utils';
+import { trunc1Dec } from '../../../utils';
+import { computeOverviewStatsSummary, resolveGradeWeights } from '../utils/overviewStatsHelpers';
 
 interface UseOverviewStatsParams {
   classes: any[];
@@ -94,113 +94,14 @@ export const useOverviewStats = ({
   // Overall stats calculations on active session records
   const stats = useMemo(() => {
     const records = activeSessionRecords.length > 0 ? activeSessionRecords : sessionRecords;
-    if (!records || records.length === 0) {
-      return {
-        c1: '-', c2: '-', hw: '-', mockTest: '-', overall: '-',
-        attendancePct: 100, sessionCount: 0,
-        c1Diff: '+0.0', c2Diff: '+0.0', hwDiff: '+0.0', mockTestDiff: '+0.0', overallDiff: '+0.0',
-        rank: '-', level: 'Chưa Có Điểm'
-      };
-    }
-
-    let sum1 = 0, count1 = 0; // Vocabulary
-    let sum2 = 0, count2 = 0; // Grammar
-    let sumHw = 0, countHw = 0;
-    let sumMock = 0, countMock = 0;
-    let presentCount = 0;
-
-    records.forEach(r => {
-      if (r.status === 'Có mặt' || r.attendance === 'present') presentCount++;
-      const val1 = Number(r.check_1);
-      const val2 = Number(r.check_2);
-      const valHw = Number(r.homework);
-      const valMock = Number((r as any).mock_test);
-      const c1Skill = String(r.check_1_skill || 'vocab').toLowerCase().trim();
-      const c2Skill = String(r.check_2_skill || 'grammar').toLowerCase().trim();
-
-      if (val1 > 0) {
-        if (c1Skill === 'grammar' || c1Skill === 'ngữ pháp') { sum2 += val1; count2++; }
-        else { sum1 += val1; count1++; }
-      }
-      if (val2 > 0) {
-        if (c2Skill === 'vocab' || c2Skill === 'từ vựng') { sum1 += val2; count1++; }
-        else { sum2 += val2; count2++; }
-      }
-      if (valHw > 0) { sumHw += valHw; countHw++; }
-      if (valMock > 0) { sumMock += valMock; countMock++; }
+    return computeOverviewStatsSummary({
+      records,
+      gradeTypesList,
+      selectedStudentId,
+      selectedClassId,
+      studentRankings,
+      filteredRankings,
     });
-
-    const c1 = count1 > 0 ? (sum1 / count1) : 0;
-    const c2 = count2 > 0 ? (sum2 / count2) : 0;
-    const hw = countHw > 0 ? (sumHw / countHw) : 0;
-    const mockTest = countMock > 0 ? (sumMock / countMock) : 0;
-
-    let overall = 0;
-    let totW = 0;
-    if (c1 > 0) { overall += c1 * 0.30; totW += 0.30; }
-    if (c2 > 0) { overall += c2 * 0.30; totW += 0.30; }
-    if (hw > 0) { overall += hw * 0.05; totW += 0.05; }
-    if (mockTest > 0) { overall += mockTest * 0.35; totW += 0.35; }
-    if (totW > 0) overall = trunc1Dec(overall / totW);
-
-    const attPct = records.length > 0 ? Math.round((presentCount / records.length) * 100) : 100;
-
-    let rankStr = '-';
-    if (selectedStudentId) {
-      // Find the specific class for this student so rank is always within their class
-      let targetClassId = selectedClassId;
-      if (!targetClassId || targetClassId === 'all') {
-        const studentEnrollment = (studentRankings || []).find(
-          r => String(r.student_id || r.id) === String(selectedStudentId) && r.class_id
-        );
-        if (studentEnrollment && studentEnrollment.class_id) {
-          targetClassId = String(studentEnrollment.class_id);
-        }
-      }
-
-      // Filter pool strictly to classmates in the same class
-      const rawPool = targetClassId
-        ? (studentRankings || []).filter(r => String(r.class_id) === String(targetClassId))
-        : (studentRankings && studentRankings.length > 0 ? studentRankings : filteredRankings) || [];
-
-      // Deduplicate by student_id to ensure a clean unique ranking pool
-      const studentMap = new Map<string, any>();
-      rawPool.forEach(r => {
-        const sid = String(r.student_id || r.id);
-        if (!studentMap.has(sid)) {
-          studentMap.set(sid, r);
-        }
-      });
-      const pool = Array.from(studentMap.values());
-
-      if (pool.length > 0) {
-        const sorted = [...pool].sort((a, b) => {
-          const scA = computeStudentOverallScore(a);
-          const scB = computeStudentOverallScore(b);
-          if (scB !== scA) return scB - scA;
-          return (b.present_count || 0) - (a.present_count || 0);
-        });
-        const idx = sorted.findIndex(r => String(r.student_id || r.id) === String(selectedStudentId));
-        if (idx >= 0) rankStr = `#${idx + 1}`;
-      }
-    }
-
-    return {
-      c1: c1 > 0 ? format1Dec(c1) : '-',
-      c2: c2 > 0 ? format1Dec(c2) : '-',
-      hw: hw > 0 ? format1Dec(hw) : '-',
-      mockTest: mockTest > 0 ? format1Dec(mockTest) : '-',
-      overall: overall > 0 ? format1Dec(overall) : '-',
-      attendancePct: attPct,
-      sessionCount: records.length,
-      c1Diff: '+0.0',
-      c2Diff: '+0.0',
-      hwDiff: '+0.0',
-      mockTestDiff: '+0.0',
-      overallDiff: '+0.0',
-      rank: rankStr,
-      level: overall > 0 ? getStudentTier(overall).name : 'Chưa Có Điểm'
-    };
   }, [activeSessionRecords, sessionRecords, selectedStudentId, selectedClassId, studentRankings, filteredRankings, gradeTypesList]);
 
   // Session chart data calculation
@@ -249,19 +150,7 @@ export const useOverviewStats = ({
       selectedDates = dates.slice(-limit);
     }
 
-    const weightsMap: Record<string, number> = {};
-    let wTot = 0;
-    gradeTypesList.forEach(gt => {
-      const frac = (Number(gt.weight) || 0) / 100;
-      weightsMap[gt.id] = frac;
-      wTot += frac;
-    });
-    if (wTot <= 0) wTot = 1;
-
-    const w1 = weightsMap['check_1'] ?? 0.30;
-    const w2 = weightsMap['check_2'] ?? 0.30;
-    const whw = weightsMap['homework'] ?? 0.05;
-    const wmt = weightsMap['mock_test'] ?? 0.35;
+    const { w1, w2, whw, wmt } = resolveGradeWeights(gradeTypesList);
 
     const result = selectedDates.map((d) => {
       const item = dateMap[d];
@@ -309,6 +198,7 @@ export const useOverviewStats = ({
       c1: computeEMA(sessionChartData.map(d => d.check1)),
       c2: computeEMA(sessionChartData.map(d => d.check2)),
       hw: computeEMA(sessionChartData.map(d => d.homework)),
+      mt: computeEMA(sessionChartData.map(d => d.mockTest || 0)),
     };
   }, [sessionChartData]);
 
@@ -336,7 +226,7 @@ export const useOverviewStats = ({
       if (selectedGradeTypeFilter === 'check_1') sc = Number(r.avg_vocab ?? r.avg_check_1 ?? 0);
       else if (selectedGradeTypeFilter === 'check_2') sc = Number(r.avg_grammar ?? r.avg_check_2 ?? 0);
       else if (selectedGradeTypeFilter === 'homework') sc = Number(r.avg_homework || 0);
-      else if (selectedGradeTypeFilter === 'mock_test') sc = Number(r.avg_mock_test || r.mock_test || r.avg_grammar || r.avg_check_2 || 0);
+      else if (selectedGradeTypeFilter === 'mock_test') sc = Number(r.avg_mock_test ?? r.mock_test ?? 0);
       else {
         sc = Number(r.overallAvg) || Number(r.ema_level) || (Number(r.avg_vocab ?? r.avg_check_1 ?? 0) * 0.30 + Number(r.avg_grammar ?? r.avg_check_2 ?? 0) * 0.30 + Number(r.avg_homework || 0) * 0.05 + Number(r.avg_mock_test ?? r.mock_test ?? 0) * 0.35);
       }

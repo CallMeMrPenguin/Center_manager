@@ -382,23 +382,35 @@ def calculate_performance_analytics(session_records: List[Dict[str, Any]]) -> Di
 
     recs = []
     if slope_overall < -0.1:
-        recs.append("Cảnh báo: Xu hướng điểm số đang giảm sút, cần giáo viên trao đổi trực tiếp.")
+        recs.append("Cảnh báo: Xu hướng điểm số đang giảm, cần giáo viên rà soát lại kiến thức các buổi gần đây.")
+    if mt_list and avg_mt < 6.5:
+        recs.append(f"Trọng tâm Luyện Đề: Điểm luyện đề trung bình đạt {avg_mt:.1f}, cần tăng cường chữa lỗi sai và rèn kỹ năng làm bài.")
     if hw_list and avg_hw < 7.0:
-        recs.append("Khuyên dùng: Cho học sinh luyện tập thêm bài tập về nhà để củng cố kiến thức căn bản.")
+        recs.append("Củng cố BTVN: Cần hoàn thành đầy đủ bài tập về nhà để giữ nền tảng ổn định.")
     if att_pct < 85:
         absent_pct = 100.0 - att_pct
-        recs.append(f"Cảnh báo: Tỷ lệ chuyên cần thấp (chỉ đạt {att_pct:.0f}%), vắng {absent_pct:.0f}% số buổi học.")
+        recs.append(f"Cảnh báo chuyên cần: Tỷ lệ tham gia đạt {att_pct:.0f}% (vắng {absent_pct:.0f}% số buổi).")
 
-    if std_dev >= 2.5:
-        recs.append(f"Cảnh báo phong độ: Điểm số qua các buổi có độ trồi sụt lớn (SD = {std_dev:.1f}), tâm lý làm bài chưa ổn định.")
+    if std_dev >= 2.2:
+        recs.append(f"Biến động phong độ lớn (SD = {std_dev:.1f}): Kết quả trồi sụt giữa các buổi, cần ôn tập đều tay.")
     elif std_dev >= 1.2:
-        recs.append(f"Lưu ý: Điểm số có sự dao động qua các buổi kiểm tra (SD = {std_dev:.1f}), cần duy trì ôn tập đều đặn.")
+        recs.append(f"Độ ổn định trung bình (SD = {std_dev:.1f}): Cần duy trì nhịp ôn tập nhất quán hơn.")
     elif slope_overall > 0.2:
-        recs.append("Khen ngợi: Đang có sự tiến bộ vượt bậc và duy trì phong độ rất tốt!")
+        recs.append("Tiến bộ rõ rệt: Phong độ tăng trưởng đều và ổn định.")
 
     if not recs:
-        recs.append("Đánh giá: Duy trì phong độ tốt. Tiếp tục phát huy trong các kỳ tới.")
-    recs.append(f"Dự đoán buổi tới: Từ Vựng ({pred_c1:.1f}), Ngữ Pháp ({pred_c2:.1f}), Homework ({pred_hw:.1f}), Luyện Đề ({pred_mt:.1f}).")
+        recs.append("Phong độ ổn định, tiếp tục duy trì nhịp ôn tập và luyện đề đều đặn.")
+    pred_parts = []
+    if c1_list:
+        pred_parts.append(f"Từ Vựng ({pred_c1:.1f})")
+    if c2_list:
+        pred_parts.append(f"Ngữ Pháp ({pred_c2:.1f})")
+    if hw_list:
+        pred_parts.append(f"BTVN ({pred_hw:.1f})")
+    if mt_list:
+        pred_parts.append(f"Luyện Đề ({pred_mt:.1f})")
+    if pred_parts:
+        recs.append("Dự đoán buổi tới: " + ", ".join(pred_parts) + ".")
 
     return {
         "academic_score": trunc_1_dec(academic_score),

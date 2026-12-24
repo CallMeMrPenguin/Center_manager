@@ -10,6 +10,7 @@ import { AddRoleModal } from '../components/AddRoleModal';
 
 interface PermissionsTabProps {
   permissions: RolePermission[];
+  availableRoles?: string[];
   saving: boolean;
   onSave: (updated: RolePermission[]) => void;
   onRolesChanged?: () => void;
@@ -18,17 +19,11 @@ interface PermissionsTabProps {
   onClearNewlyCreatedRole?: () => void;
 }
 
-interface RoleItem {
-  id?: number;
-  role_name: string;
-  display_name: string;
-  is_system?: number;
-}
-
 const PROTECTED_ROLES = ['Quản trị viên'];
 
 export const PermissionsTab: React.FC<PermissionsTabProps> = ({
   permissions,
+  availableRoles,
   saving,
   onSave,
   onRolesChanged,
@@ -36,13 +31,11 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
   newlyCreatedRole,
   onClearNewlyCreatedRole,
 }) => {
-  const [roles, setRoles] = useState<string[]>([
-    'Quản trị viên',
-    'Giáo viên',
-    'Trợ giảng',
-    'Học sinh',
-  ]);
-  const [roleItems, setRoleItems] = useState<RoleItem[]>([]);
+  const [roles, setRoles] = useState<string[]>(() =>
+    availableRoles && availableRoles.length > 0
+      ? availableRoles
+      : ['Quản trị viên', 'Giáo viên', 'Trợ giảng', 'Học sinh']
+  );
   const [localMap, setLocalMap] = useState<Record<string, boolean>>({});
   const [isDirty, setIsDirty] = useState(false);
   const [isInternalModalOpen, setIsInternalModalOpen] = useState(false);
@@ -52,12 +45,16 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
 
   const configurableTabs = TAB_DEFINITIONS.filter((t) => !t.hiddenInSidebar && !t.studentOnlyInSidebar);
 
+  useEffect(() => {
+    if (availableRoles && availableRoles.length > 0) {
+      setRoles(availableRoles);
+    }
+  }, [availableRoles]);
+
   const loadRoles = async () => {
     try {
       const list = await api.getRoles();
       if (Array.isArray(list) && list.length > 0) {
-        setRoleItems(list);
-        // Deduplicate case-insensitive duplicates (e.g. 'Quản Lý' vs 'Quản lý')
         const seen = new Set<string>();
         const uniqueNames: string[] = [];
         list.forEach((r: any) => {
@@ -76,7 +73,9 @@ export const PermissionsTab: React.FC<PermissionsTabProps> = ({
   };
 
   useEffect(() => {
-    loadRoles();
+    if (!availableRoles || availableRoles.length === 0) {
+      loadRoles();
+    }
   }, []);
 
   useEffect(() => {

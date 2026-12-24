@@ -117,12 +117,49 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       style={{ overscrollBehaviorX: 'contain' }}
-      className={`hidden md:flex relative ${
+      className={`group/sidebar hidden md:flex relative ${
         isSidebarExpanded ? 'w-56' : 'w-16'
       } bg-white border-r border-slate-200 flex-col transition-all duration-200 select-none shrink-0 z-30 overflow-visible`}
     >
-      {/* Header logo + always-visible collapse toggle */}
-      <div className={`flex items-center ${isSidebarExpanded ? 'px-3 justify-between' : 'flex-col gap-2 py-2.5 px-1 justify-center'} py-3 shrink-0 border-b border-slate-100 min-w-0`}>
+      {/* Hover-revealed concave right-edge notch + half-protruding collapse/expand button */}
+      <div
+        className="pointer-events-none opacity-0 group-hover/sidebar:opacity-100 focus-within:opacity-100 transition-opacity duration-200"
+        aria-hidden={false}
+      >
+        {/* Concave inward border curve masking the straight border-r */}
+        <svg
+          width="18"
+          height="64"
+          viewBox="0 0 18 64"
+          className="absolute right-[-1px] top-[24px] z-30 pointer-events-none overflow-visible"
+          aria-hidden="true"
+        >
+          <path
+            d="M 16.5 0 L 16.5 8 C 16.5 16, 1.5 17, 1.5 32 C 1.5 47, 16.5 48, 16.5 56 L 16.5 64 L 18 64 L 18 0 Z"
+            fill="#f1f5f9"
+          />
+          <path
+            d="M 16.5 0 L 16.5 8 C 16.5 16, 1.5 17, 1.5 32 C 1.5 47, 16.5 48, 16.5 56 L 16.5 64"
+            fill="none"
+            stroke="#e2e8f0"
+            strokeWidth="1"
+          />
+        </svg>
+
+        {/* Half-outside circular toggle button seated inside the concave curve */}
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          className="pointer-events-none group-hover/sidebar:pointer-events-auto focus:pointer-events-auto absolute right-[-12px] top-[44px] z-40 w-6 h-6 rounded-full bg-white hover:bg-blue-50 text-slate-600 hover:text-blue-600 border-0 shadow-[0_2px_8px_rgba(15,23,42,0.14)] flex items-center justify-center transition-all duration-150 hover:scale-105 cursor-pointer"
+          title={isSidebarExpanded ? 'Thu gọn thanh điều hướng' : 'Mở rộng thanh điều hướng'}
+          aria-label={isSidebarExpanded ? 'Thu gọn thanh điều hướng' : 'Mở rộng thanh điều hướng'}
+        >
+          {isSidebarExpanded ? <ChevronLeft size={13} strokeWidth={2.6} /> : <ChevronRight size={13} strokeWidth={2.6} />}
+        </button>
+      </div>
+
+      {/* Header logo */}
+      <div className={`flex items-center ${isSidebarExpanded ? 'px-3 justify-start' : 'px-1 justify-center'} py-3 shrink-0 border-b border-slate-100 min-w-0`}>
         <div className="flex items-center min-w-0">
           <div className="h-8 w-8 rounded-xl overflow-hidden flex items-center justify-center shrink-0 bg-blue-50">
             <img src="/logo.png" alt="Center Manager Logo" className="h-full w-full object-contain" />
@@ -138,16 +175,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           )}
         </div>
-
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 border-0 flex items-center justify-center transition cursor-pointer shrink-0"
-          title={isSidebarExpanded ? 'Thu gọn thanh điều hướng' : 'Mở rộng thanh điều hướng'}
-          aria-label={isSidebarExpanded ? 'Thu gọn thanh điều hướng' : 'Mở rộng thanh điều hướng'}
-        >
-          {isSidebarExpanded ? <ChevronLeft size={14} strokeWidth={2.5} /> : <ChevronRight size={14} strokeWidth={2.5} />}
-        </button>
       </div>
 
       {/* Nav Menu */}

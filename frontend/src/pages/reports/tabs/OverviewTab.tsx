@@ -208,6 +208,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               classes={classes}
               filteredRankings={displayedRankings}
               distributionStats={distributionStats}
+              gradeTypesList={gradeTypesList}
             />
           </div>
         )}

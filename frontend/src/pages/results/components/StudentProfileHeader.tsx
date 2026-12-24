@@ -167,10 +167,26 @@ export const StudentProfileHeader: React.FC<StudentProfileHeaderProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0">
-              <span className={`px-3 py-1 rounded-full text-xs font-black ${tier.bg} ${tier.text}`}>
-                {tier.title}
-              </span>
+            <div className="flex items-center gap-3 shrink-0">
+              {scoreNum > 0 ? (
+                <div className={`flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl ${tier.bg}`}>
+                  <div className="w-9 h-9 flex items-center justify-center shrink-0 overflow-visible">
+                    <img
+                      src={tier.badge}
+                      alt={tier.name}
+                      className={`w-8 h-8 object-contain ${tier.scale || ''}`}
+                    />
+                  </div>
+                  <div className="leading-tight">
+                    <span className={`text-xs font-black block ${tier.text}`}>{tier.name}</span>
+                    <span className="text-[10px] font-bold text-slate-600 block">{tier.title}</span>
+                  </div>
+                </div>
+              ) : (
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-500">
+                  Chưa xếp hạng
+                </span>
+              )}
 
               {personalFields.length > 0 && (
                 <button

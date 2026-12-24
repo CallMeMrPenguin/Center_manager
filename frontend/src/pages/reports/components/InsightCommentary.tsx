@@ -12,6 +12,7 @@ interface InsightCommentaryProps {
   classes?: any[];
   filteredRankings: any[];
   distributionStats?: any;
+  gradeTypesList?: any[];
 }
 
 export const InsightCommentary: React.FC<InsightCommentaryProps> = React.memo(({
@@ -23,6 +24,7 @@ export const InsightCommentary: React.FC<InsightCommentaryProps> = React.memo(({
   classes = [],
   filteredRankings = [],
   distributionStats,
+  gradeTypesList = [],
 }) => {
   const [activeTooltipId, setActiveTooltipId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -48,6 +50,7 @@ export const InsightCommentary: React.FC<InsightCommentaryProps> = React.memo(({
       classes,
       filteredRankings,
       distributionStats,
+      gradeTypesList,
     });
   }, [
     stats,
@@ -58,6 +61,7 @@ export const InsightCommentary: React.FC<InsightCommentaryProps> = React.memo(({
     classes,
     filteredRankings,
     distributionStats,
+    gradeTypesList,
   ]);
 
   if (!report || report.metrics.length === 0) return null;
@@ -87,22 +91,27 @@ export const InsightCommentary: React.FC<InsightCommentaryProps> = React.memo(({
           )}
         </div>
 
-        {/* Prediction badges in Assessment section */}
+        {/* Prediction badges in Assessment section (including Luyện Đề) */}
         {engine && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            {engine.pred_c1 !== undefined && (
-              <span className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-300 font-extrabold shadow-2xs border-0">
+            {Number(engine.pred_c1) > 0 && (
+              <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-extrabold border-0">
                 Dự đoán Từ vựng: {format1Dec(engine.pred_c1)}
               </span>
             )}
-            {engine.pred_c2 !== undefined && (
-              <span className="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-300 font-extrabold shadow-2xs border-0">
+            {Number(engine.pred_c2) > 0 && (
+              <span className="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 font-extrabold border-0">
                 Dự đoán Ngữ pháp: {format1Dec(engine.pred_c2)}
               </span>
             )}
-            {engine.pred_hw !== undefined && (
-              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-extrabold shadow-2xs border-0">
+            {Number(engine.pred_hw) > 0 && (
+              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-extrabold border-0">
                 Dự đoán BTVN: {format1Dec(engine.pred_hw)}
+              </span>
+            )}
+            {Number(engine.pred_mt ?? engine.pred_mock_test) > 0 && (
+              <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-extrabold border-0">
+                Dự đoán Luyện đề: {format1Dec(engine.pred_mt ?? engine.pred_mock_test)}
               </span>
             )}
           </div>

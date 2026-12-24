@@ -43,7 +43,7 @@ export default function SchedulePage() {
     weekDays,
     changeWeek,
   } = useScheduleCalendar();
-  const [scheduleScope, setScheduleScope] = useState<'all' | 'week'>('all');
+  const [scheduleScope, setScheduleScope] = useState<'all' | 'week'>('week');
   const [customRange, setCustomRange] = useState<CustomDateRange | null>(null);
   const [selectedWeekStarts, setSelectedWeekStarts] = useState<string[]>(() => [
     getLocalDateStr(weekStart),

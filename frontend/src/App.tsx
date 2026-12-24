@@ -65,9 +65,11 @@ function AppContent() {
       historyIndexRef.current = newStep;
 
       const direction: 'back' | 'forward' = newStep <= prevStep ? 'back' : 'forward';
-      setNavIndicator(direction);
-      if (navTimerRef.current) clearTimeout(navTimerRef.current);
-      navTimerRef.current = setTimeout(() => setNavIndicator(null), 500);
+      if (isRealMobileDevice()) {
+        setNavIndicator(direction);
+        if (navTimerRef.current) clearTimeout(navTimerRef.current);
+        navTimerRef.current = setTimeout(() => setNavIndicator(null), 500);
+      }
 
       if (path && TAB_DEFINITIONS.some((t) => t.id === path)) {
         if (currentUser?.role === 'student' && path !== 'assignments' && path !== 'results') {
@@ -100,6 +102,18 @@ function AppContent() {
       return next;
     });
   };
+
+  useEffect(() => {
+    const onNavigateTab = (e: Event) => {
+      const tabId = (e as CustomEvent<{ tabId?: string }>).detail?.tabId;
+      if (tabId && TAB_DEFINITIONS.some((t) => t.id === tabId)) {
+        if (currentUser?.role === 'student' && tabId !== 'assignments' && tabId !== 'results') return;
+        handleSelectTab(tabId);
+      }
+    };
+    window.addEventListener('navigate-to-tab', onNavigateTab);
+    return () => window.removeEventListener('navigate-to-tab', onNavigateTab);
+  }, [currentUser]);
 
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -199,13 +213,13 @@ function AppContent() {
       <FpsOverlay />
 
       <AnimatePresence>
-        {navIndicator && (
+        {isMobile && navIndicator && (
           <motion.div
             initial={{ opacity: 0, x: navIndicator === 'back' ? -16 : 16, scale: 0.8 }}
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: navIndicator === 'back' ? -16 : 16, scale: 0.8 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className={`fixed ${navIndicator === 'back' ? 'left-3 md:left-68' : 'right-3 md:right-5'} top-1/2 -translate-y-1/2 z-[9999] flex items-center justify-center w-11 h-11 rounded-full bg-white text-blue-600 shadow-lg border-0 pointer-events-none`}
+            className={`fixed ${navIndicator === 'back' ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 z-[9999] flex items-center justify-center w-11 h-11 rounded-full bg-white text-blue-600 shadow-lg border-0 pointer-events-none`}
             title={navIndicator === 'back' ? 'Quay lại tab trước' : 'Tiến tới tab sau'}
           >
             {navIndicator === 'back' ? <ChevronLeft size={24} strokeWidth={2.8} /> : <ChevronRight size={24} strokeWidth={2.8} />}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Users, Plus, Trash2, UserPlus, X, RefreshCw } from 'lucide-react';
 import { GroupData } from './types';
 import { showToast } from '../../Toast';
+import { Button } from '../../button';
 
 interface FriendGroupsSectionProps {
   friendGroups: GroupData[];
@@ -41,148 +41,121 @@ export const FriendGroupsSection: React.FC<FriendGroupsSectionProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      {/* SECTION HEADER (Directly on page, zero outer card wrapper) */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-            <span>Nhóm Bạn Bè</span>
+    <section className="bg-white border-0 rounded-2xl shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
+      {/* Panel Header */}
+      <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0" />
+          <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider truncate">
+            Nhóm Bạn Bè
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-            Học sinh cùng nhóm bạn sẽ không ngồi cạnh nhau và không chuyển bài cho nhau.
-          </p>
+          <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-black shrink-0">
+            {friendGroups.length}
+          </span>
         </div>
 
-        <button
+        <Button
+          variant="primary"
+          size="xs"
           type="button"
-          onClick={() => setCreating(true)}
-          className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-1.5 rounded-xl text-xs font-black transition cursor-pointer shadow-xs border-0"
+          onClick={() => setCreating((v) => !v)}
         >
-          <Plus size={14} />
-          <span>Tạo Nhóm Bạn</span>
-        </button>
+          {creating ? 'Đóng' : 'Tạo Nhóm'}
+        </Button>
       </div>
 
-      {/* CREATE FORM (Single clean card) */}
+      {/* Inline Create Row */}
       {creating && (
         <form
           onSubmit={handleSubmit}
-          className="bg-white dark:bg-[#121626] border border-indigo-200 dark:border-indigo-500/30 p-4 rounded-2xl shadow-xs space-y-3"
+          className="px-5 py-3.5 bg-slate-50 border-b border-slate-100 flex items-center gap-2"
         >
-          <div>
-            <label className="block text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1">
-              Tên Nhóm Bạn
-            </label>
-            <input
-              type="text"
-              required
-              value={groupName}
-              onChange={(e) => setGroupName(e.target.value)}
-              placeholder="Ví dụ: Nhóm Bạn Thân 1, Nhóm A..."
-              className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 font-semibold"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-white/5">
-            <button
-              type="button"
-              onClick={() => setCreating(false)}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-400 text-xs font-bold transition cursor-pointer border-0"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black transition border-0 cursor-pointer shadow-xs disabled:opacity-50"
-            >
-              {submitting ? 'Đang lưu...' : 'Lưu Nhóm'}
-            </button>
-          </div>
+          <input
+            type="text"
+            autoFocus
+            required
+            value={groupName}
+            onChange={(e) => setGroupName(e.target.value)}
+            placeholder="Nhập tên nhóm bạn..."
+            className="flex-1 min-w-0 bg-white border-0 rounded-xl px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/30 shadow-2xs"
+          />
+          <Button variant="secondary" size="xs" type="button" onClick={() => setCreating(false)}>
+            Hủy
+          </Button>
+          <Button variant="primary" size="xs" type="submit" disabled={submitting}>
+            {submitting ? 'Đang lưu...' : 'Lưu'}
+          </Button>
         </form>
       )}
 
-      {/* GROUPS GRID (Single visual boundary per card) */}
+      {/* Groups List */}
       {loading ? (
-        <div className="py-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-          <RefreshCw size={16} className="animate-spin text-indigo-500" />
-          <span>Đang tải danh sách nhóm bạn...</span>
+        <div className="py-10 text-center text-xs font-semibold text-slate-400">
+          Đang tải danh sách nhóm bạn...
         </div>
       ) : friendGroups.length === 0 ? (
-        <div className="p-6 text-center text-xs text-slate-400 font-medium bg-white dark:bg-[#121626] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-xs">
-          Chưa có nhóm bạn nào được tạo. Bấm "Tạo Nhóm Bạn" để thêm nhóm.
+        <div className="py-10 px-5 text-center text-xs font-semibold text-slate-400">
+          Chưa có nhóm bạn nào.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="divide-y divide-slate-100">
           {friendGroups.map((group) => (
-            <div
-              key={group.id}
-              className="bg-white dark:bg-[#121626] border border-slate-200/80 dark:border-white/10 rounded-2xl p-4 space-y-3 flex flex-col justify-between shadow-xs hover:shadow-sm transition"
-            >
-              <div>
-                {/* Header */}
-                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-white/5">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Users size={15} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
-                    <span className="text-sm font-black text-slate-900 dark:text-white truncate">
-                      {group.group_name}
-                    </span>
-                    <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 shrink-0">
-                      ({group.members.length} HS)
-                    </span>
-                  </div>
+            <div key={group.id} className="px-5 py-4 space-y-3 hover:bg-slate-50/50 transition-colors">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-baseline gap-2 min-w-0">
+                  <span className="text-sm font-black text-slate-900 truncate">
+                    {group.group_name}
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-400 shrink-0">
+                    {group.members.length} HS
+                  </span>
+                </div>
 
+                <div className="flex items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onOpenAddMember(group)}
+                    className="text-xs font-bold text-blue-600 hover:text-blue-700 cursor-pointer border-0 bg-transparent p-0"
+                  >
+                    Thêm HS
+                  </button>
                   <button
                     type="button"
                     onClick={() => onDeleteGroup(group)}
-                    className="p-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-500/20 text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 transition cursor-pointer border-0"
-                    title="Xóa nhóm"
+                    className="text-xs font-bold text-slate-400 hover:text-rose-600 transition cursor-pointer border-0 bg-transparent p-0"
                   >
-                    <Trash2 size={13} />
+                    Xóa
                   </button>
-                </div>
-
-                {/* Member chips with clean neutral background */}
-                <div className="flex flex-wrap gap-1.5 mt-3">
-                  {group.members.length === 0 ? (
-                    <span className="text-xs text-slate-400 italic">Chưa có thành viên</span>
-                  ) : (
-                    group.members.map((m) => (
-                      <span
-                        key={m.student_id}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-slate-200"
-                      >
-                        <span>{m.full_name}</span>
-                        <button
-                          type="button"
-                          onClick={() => onRemoveMember(group.id, m.student_id)}
-                          className="hover:bg-rose-100 dark:hover:bg-rose-500/30 rounded p-0.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 transition cursor-pointer border-0"
-                          title="Gỡ khỏi nhóm"
-                        >
-                          <X size={11} />
-                        </button>
-                      </span>
-                    ))
-                  )}
                 </div>
               </div>
 
-              {/* Add member button */}
-              <div className="pt-2 border-t border-slate-100 dark:border-white/5">
-                <button
-                  type="button"
-                  onClick={() => onOpenAddMember(group)}
-                  className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-1 cursor-pointer border-0 bg-transparent"
-                >
-                  <UserPlus size={13} />
-                  <span>+ Thêm học sinh vào nhóm</span>
-                </button>
+              <div className="flex flex-wrap gap-1.5">
+                {group.members.length === 0 ? (
+                  <span className="text-xs text-slate-400">Chưa có thành viên</span>
+                ) : (
+                  group.members.map((m) => (
+                    <span
+                      key={m.student_id}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-800"
+                    >
+                      <span>{m.full_name}</span>
+                      <button
+                        type="button"
+                        onClick={() => onRemoveMember(group.id, m.student_id)}
+                        className="text-slate-400 hover:text-rose-600 font-black leading-none text-sm cursor-pointer border-0 bg-transparent px-0.5"
+                        title="Gỡ khỏi nhóm"
+                        aria-label={`Gỡ ${m.full_name}`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))
+                )}
               </div>
             </div>
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 };

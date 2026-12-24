@@ -209,6 +209,7 @@ export const computeClassAnalyticsSd = (records: any[]): number => {
   const c1_list: number[] = [];
   const c2_list: number[] = [];
   const hw_list: number[] = [];
+  const mt_list: number[] = [];
 
   records.forEach(r => {
     const st = r.status || 'Có mặt';
@@ -216,9 +217,11 @@ export const computeClassAnalyticsSd = (records: any[]): number => {
     const c1 = Number(r.check_1 || 0);
     const c2 = Number(r.check_2 || 0);
     const hw = Number(r.homework || 0);
+    const mt = Number(r.mock_test || 0);
     if (c1 > 0) c1_list.push(c1);
     if (c2 > 0) c2_list.push(c2);
     if (hw > 0) hw_list.push(hw);
+    if (mt > 0) mt_list.push(mt);
   });
 
   const getFittedEma = (vals: number[]): number[] => {
@@ -240,12 +243,14 @@ export const computeClassAnalyticsSd = (records: any[]): number => {
   const sd_c1 = calcResidualSd(c1_list);
   const sd_c2 = calcResidualSd(c2_list);
   const sd_hw = calcResidualSd(hw_list);
+  const sd_mt = calcResidualSd(mt_list);
 
   let w_sum = 0.0;
   let w_tot = 0.0;
   if (hw_list.length > 0) { w_sum += sd_hw * 0.05; w_tot += 0.05; }
   if (c1_list.length > 0) { w_sum += sd_c1 * 0.30; w_tot += 0.30; }
   if (c2_list.length > 0) { w_sum += sd_c2 * 0.30; w_tot += 0.30; }
+  if (mt_list.length > 0) { w_sum += sd_mt * 0.35; w_tot += 0.35; }
 
   return w_tot > 0 ? trunc1Dec(w_sum / w_tot) : 0.0;
 };

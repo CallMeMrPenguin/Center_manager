@@ -28,6 +28,8 @@ def verify_password(plain: str, stored_hash: str) -> bool:
     legacy = hashlib.sha256(plain.encode("utf-8")).hexdigest()
     return secrets.compare_digest(legacy, stored_hash)
 
+_STAFF_SYNCED_ONCE = False
+
 def sync_staff_accounts() -> Dict[str, Any]:
     """
     Auto-generates or syncs accounts for all teachers/staff in teachers_cm into app_users.
@@ -38,14 +40,13 @@ def sync_staff_accounts() -> Dict[str, Any]:
         cursor = conn.cursor()
         cursor.execute("SELECT id, full_name, role, phone FROM teachers_cm")
         teachers = cursor.fetchall()
-        default_pwd_hash = hash_password("123456")
 
         cursor.execute("SELECT LOWER(username) as username, LOWER(display_name) as display_name FROM app_users")
         existing_users = cursor.fetchall()
         existing_usernames = {r["username"] for r in existing_users}
         existing_names = {r["display_name"] for r in existing_users}
 
-        to_insert = []
+        pending = []
         for t in teachers:
             tid = t["id"]
             name = (t["full_name"] or "").strip()
@@ -57,9 +58,12 @@ def sync_staff_accounts() -> Dict[str, Any]:
             username = phone_user if phone_user and phone_user.lower() not in existing_usernames else default_user
 
             if username.lower() not in existing_usernames and name.lower() not in existing_names:
-                to_insert.append((name, username, default_pwd_hash, role, "Hoạt động", "123456"))
+                pending.append((name, username, role))
 
-        if to_insert:
+        if pending:
+            # Compute PBKDF2 hash lazily ONLY when new staff accounts actually need creation
+            default_pwd_hash = hash_password("123456")
+            to_insert = [(name, uname, default_pwd_hash, role, "Hoạt động", "123456") for name, uname, role in pending]
             cursor.executemany("""
                 INSERT INTO app_users (display_name, username, password_hash, role, status, plain_password)
                 VALUES (?, ?, ?, ?, ?, ?)
@@ -67,7 +71,7 @@ def sync_staff_accounts() -> Dict[str, Any]:
             """, to_insert)
             conn.commit()
 
-        return {"success": True, "created": len(to_insert), "total_teachers": len(teachers)}
+        return {"success": True, "created": len(pending), "total_teachers": len(teachers)}
     except Exception as e:
         try:
             conn.rollback()
@@ -80,34 +84,53 @@ def sync_staff_accounts() -> Dict[str, Any]:
 
 def get_users() -> List[Dict[str, Any]]:
     """Returns list of app_users with plain_password and student grade/class for admin view."""
-    try:
-        sync_staff_accounts()
-    except Exception:
-        pass
+    global _STAFF_SYNCED_ONCE
+    if not _STAFF_SYNCED_ONCE:
+        _STAFF_SYNCED_ONCE = True
+        try:
+            sync_staff_accounts()
+        except Exception:
+            pass
 
     conn = get_connection()
     try:
         cursor = conn.cursor()
         cursor.execute("""
-            SELECT u.id, u.display_name, u.username, u.role, u.status, u.created_at, u.last_login, u.plain_password,
-                   MAX(s.grade) AS grade,
-                   GROUP_CONCAT(DISTINCT c.class_name) AS class_name
-            FROM app_users u
-            LEFT JOIN students s ON (
-                LOWER(u.username) = 'hs_' || printf('%04d', s.id)
-                OR (NOT (u.username LIKE 'hs_%') AND LOWER(TRIM(u.display_name)) = LOWER(TRIM(s.full_name)))
-            )
+            SELECT id, display_name, username, role, status, created_at, last_login, plain_password
+            FROM app_users
+            ORDER BY id ASC
+        """)
+        user_rows = cursor.fetchall()
+
+        # O(N) indexed lookup instead of unindexed O(N*M) OR-join
+        cursor.execute("""
+            SELECT s.id, s.full_name, s.grade, GROUP_CONCAT(DISTINCT c.class_name) AS class_name
+            FROM students s
             LEFT JOIN class_students cs ON cs.student_id = s.id
             LEFT JOIN classes c ON c.id = cs.class_id
-            GROUP BY u.id, u.display_name, u.username, u.role, u.status, u.created_at, u.last_login, u.plain_password
-            ORDER BY u.id ASC
+            GROUP BY s.id
         """)
-        rows = cursor.fetchall()
+        by_uname: Dict[str, Any] = {}
+        by_name: Dict[str, Any] = {}
+        for s in cursor.fetchall():
+            meta = (s["grade"], s["class_name"])
+            by_uname[f"hs_{s['id']:04d}"] = meta
+            fname = (s["full_name"] or "").strip().lower()
+            if fname and fname not in by_name:
+                by_name[fname] = meta
+
         result = []
-        for r in rows:
+        for r in user_rows:
             d = dict(r)
+            uname_low = (d.get("username") or "").lower()
+            if uname_low.startswith("hs_"):
+                meta = by_uname.get(uname_low)
+            else:
+                meta = by_name.get((d.get("display_name") or "").strip().lower())
+            d["grade"] = meta[0] if meta else None
+            d["class_name"] = meta[1] if meta else None
             # Security: Never expose custom passwords in plain text.
-            if (d.get("username") or "").lower() == "admin" or (d.get("plain_password") and d.get("plain_password") != "123456"):
+            if uname_low == "admin" or (d.get("plain_password") and d.get("plain_password") != "123456"):
                 d["plain_password"] = None
             elif not d.get("plain_password"):
                 d["plain_password"] = "123456"
@@ -313,12 +336,11 @@ def sync_student_accounts() -> Dict[str, Any]:
         cursor = conn.cursor()
         cursor.execute("SELECT id, full_name, nickname, status FROM students")
         students = cursor.fetchall()
-        default_pwd_hash = hash_password("123456")
 
         cursor.execute("SELECT LOWER(username) as username FROM app_users")
         existing_usernames = {r["username"] for r in cursor.fetchall()}
 
-        to_insert = []
+        pending_insert = []
         to_update = []
 
         for s in students:
@@ -328,11 +350,13 @@ def sync_student_accounts() -> Dict[str, Any]:
             status = s["status"] if s["status"] in ('Hoạt động', 'Tạm khóa') else 'Hoạt động'
 
             if username.lower() not in existing_usernames:
-                to_insert.append((name, username, default_pwd_hash, status))
+                pending_insert.append((name, username, status))
             else:
                 to_update.append((name, status, username))
 
-        if to_insert:
+        if pending_insert:
+            default_pwd_hash = hash_password("123456")
+            to_insert = [(name, uname, default_pwd_hash, st) for name, uname, st in pending_insert]
             cursor.executemany("""
                 INSERT INTO app_users (display_name, username, password_hash, role, status, plain_password)
                 VALUES (?, ?, ?, 'Học sinh', ?, '123456')
@@ -348,50 +372,21 @@ def sync_student_accounts() -> Dict[str, Any]:
 
         conn.commit()
 
-        return {"success": True, "created": len(to_insert), "synced": len(to_update), "total_students": len(students)}
+        return {"success": True, "created": len(pending_insert), "synced": len(to_update), "total_students": len(students)}
     finally:
         conn.close()
 
-# Role permissions
-DEFAULT_ROLES = ["Quản trị viên", "Giáo viên", "Trợ giảng", "Học sinh", "Kế toán"]
-
-def get_role_permissions() -> List[Dict[str, Any]]:
-    """
-    Returns all configured permissions for each role.
-    """
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        cursor.execute("SELECT id, role, tab_id, can_access FROM role_permissions")
-        rows = cursor.fetchall()
-        return [dict(r) for r in rows]
-    finally:
-        conn.close()
-
-def save_role_permissions(permissions: List[Dict[str, Any]]):
-    """
-    Batch saves role permissions matrix.
-    """
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        batch_data = []
-        for p in permissions:
-            role = p.get("role")
-            tab_id = p.get("tab_id")
-            can_access = 1 if p.get("can_access") in (1, True, "1", "true") else 0
-            if role and tab_id:
-                batch_data.append((role, tab_id, can_access))
-
-        if batch_data:
-            cursor.executemany("""
-                INSERT INTO role_permissions (role, tab_id, can_access)
-                VALUES (?, ?, ?)
-                ON CONFLICT(role, tab_id) DO UPDATE SET can_access = EXCLUDED.can_access
-            """, batch_data)
-        conn.commit()
-    finally:
-        conn.close()
+# Role & permission CRUD delegated to crud_roles.py (re-exported for backwards compatibility)
+from database.crud_roles import (  # noqa: E402, F401
+    DEFAULT_ROLES,
+    SYSTEM_ROLES,
+    _ensure_app_roles_table,
+    get_role_permissions,
+    save_role_permissions,
+    get_roles_list,
+    create_role,
+    delete_role,
+)
 
 def change_user_password(username: str, old_password: str, new_password: str, confirm_password: str, is_admin: bool = False):
     clean_username = username.strip()
@@ -420,78 +415,6 @@ def change_user_password(username: str, old_password: str, new_password: str, co
         from datetime import datetime
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         cursor.execute("UPDATE app_users SET password_hash = ?, plain_password = NULL, updated_at = ? WHERE id = ?", (new_hash, now_str, user["id"]))
-        conn.commit()
-    finally:
-        conn.close()
-
-SYSTEM_ROLES = [
-    ("Quản trị viên", "Quản trị toàn quyền", 1),
-    ("Quản lý", "Quản lý cơ sở & lịch học", 1),
-    ("Giáo viên", "Giảng dạy & chấm điểm", 1),
-    ("Trợ giảng", "Điểm danh & hỗ trợ lớp", 1),
-    ("Học sinh", "Xem kết quả & làm bài", 1),
-    ("Kế toán", "Học phí & tài chính", 1),
-]
-
-def _ensure_app_roles_table(conn, cursor):
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS app_roles (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        role_name TEXT UNIQUE NOT NULL,
-        description TEXT DEFAULT '',
-        is_system INTEGER DEFAULT 0
-    )
-    """)
-    for r_name, r_desc, r_sys in SYSTEM_ROLES:
-        cursor.execute("SELECT id FROM app_roles WHERE role_name = ?", (r_name,))
-        if not cursor.fetchone():
-            cursor.execute("INSERT OR IGNORE INTO app_roles (role_name, description, is_system) VALUES (?, ?, ?)", (r_name, r_desc, r_sys))
-    conn.commit()
-
-def get_roles_list() -> List[Dict[str, Any]]:
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        _ensure_app_roles_table(conn, cursor)
-        cursor.execute("SELECT id, role_name, description, is_system FROM app_roles ORDER BY id ASC")
-        rows = cursor.fetchall()
-        return [dict(r) for r in rows]
-    finally:
-        conn.close()
-
-def create_role(role_name: str, description: str = "") -> int:
-    clean_name = role_name.strip()
-    if not clean_name:
-        raise ValueError("Tên vai trò không được để trống")
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        _ensure_app_roles_table(conn, cursor)
-        cursor.execute("SELECT id FROM app_roles WHERE LOWER(role_name) = LOWER(?)", (clean_name,))
-        if cursor.fetchone():
-            raise ValueError(f"Vai trò '{clean_name}' đã tồn tại")
-        cursor.execute("INSERT INTO app_roles (role_name, description, is_system) VALUES (?, ?, 0)", (clean_name, description.strip()))
-        rid = cursor.lastrowid
-        default_allowed = {'dashboard', 'students', 'classes', 'schedule', 'reports', 'assignments', 'results', 'word-editor', 'canvas-board'}
-        all_tabs = ['dashboard', 'teachers', 'students', 'classes', 'courses', 'seating', 'schedule', 'kiemtra', 'question-bank', 'assignments', 'results', 'vocab-bank', 'unit-config', 'file-manager', 'word-editor', 'canvas-board', 'payments', 'invoices', 'reports', 'users-roles']
-        for t_id in all_tabs:
-            can_acc = 1 if t_id in default_allowed else 0
-            cursor.execute("INSERT INTO role_permissions (role, tab_id, can_access) VALUES (?, ?, ?) ON CONFLICT(role, tab_id) DO UPDATE SET can_access = EXCLUDED.can_access", (clean_name, t_id, can_acc))
-        conn.commit()
-        return rid
-    finally:
-        conn.close()
-
-def delete_role(role_name: str):
-    clean_name = role_name.strip()
-    if clean_name.lower() in ["quản trị viên", "admin", "administrator"]:
-        raise ValueError("Không thể xóa vai trò Quản trị viên hệ thống")
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        _ensure_app_roles_table(conn, cursor)
-        cursor.execute("DELETE FROM app_roles WHERE role_name = ?", (clean_name,))
-        cursor.execute("DELETE FROM role_permissions WHERE role = ?", (clean_name,))
         conn.commit()
     finally:
         conn.close()

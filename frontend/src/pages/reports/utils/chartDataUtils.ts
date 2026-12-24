@@ -276,7 +276,7 @@ export function buildForecastMarkers(params: {
   getSvgY: (val: number) => number;
   visibleSeries: Record<ChartSeriesKey, boolean>;
   seriesPoints: Record<ChartSeriesKey, { x: number; y: number }[]>;
-  colors: { c1: string; c2: string; hw: string };
+  colors: { c1: string; c2: string; hw: string; mt?: string };
 }): ForecastMarker[] {
   const { showForecast, total, engine, chartWidth, paddingRight, getSvgX, getSvgY, visibleSeries, seriesPoints, colors } = params;
   if (!showForecast || total === 0 || !engine) return [];
@@ -295,6 +295,11 @@ export function buildForecastMarkers(params: {
   if (visibleSeries.homework && seriesPoints.homework.length > 0 && (engine.pred_hw || 0) > 0) {
     const last = seriesPoints.homework[seriesPoints.homework.length - 1];
     list.push({ id: 'hw', score: engine.pred_hw, startX: last.x, startY: last.y, rawY: getSvgY(engine.pred_hw), color: colors.hw });
+  }
+  const predMt = Number(engine.pred_mt ?? engine.pred_mock_test ?? 0);
+  if (visibleSeries.mockTest && seriesPoints.mockTest.length > 0 && predMt > 0) {
+    const last = seriesPoints.mockTest[seriesPoints.mockTest.length - 1];
+    list.push({ id: 'mt', score: predMt, startX: last.x, startY: last.y, rawY: getSvgY(predMt), color: colors.mt || '#d97706' });
   }
 
   const sorted = [...list].sort((a, b) => a.rawY - b.rawY);

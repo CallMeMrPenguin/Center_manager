@@ -3,13 +3,35 @@ import { api } from '../../../api';
 import { showToast } from '../../../components/Toast';
 import { AppUser, RolePermission } from '../types';
 import { getUrlParam, setUrlParams, useUrlSync } from '../../../utils/navigation';
+import { dataCache } from '../../../utils/dataCache';
 
 export const ROLES = ['Quản trị viên', 'Giáo viên', 'Trợ giảng', 'Học sinh', 'Kế toán'];
 
+const dedupeRoleNames = (list: any[]): string[] => {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  list.forEach((r) => {
+    const name = String(r?.role_name || '').trim();
+    const key = name.toLowerCase();
+    if (name && !seen.has(key)) {
+      seen.add(key);
+      out.push(name);
+    }
+  });
+  return out;
+};
+
 export function useUsersData() {
-  const [users, setUsers] = useState<AppUser[]>([]);
-  const [permissions, setPermissions] = useState<RolePermission[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const cachedUsers = dataCache.get<AppUser[]>('/api/users')?.data;
+  const cachedPerms = dataCache.get<RolePermission[]>('/api/roles/permissions')?.data;
+  const cachedRoles = dataCache.get<any[]>('/api/roles')?.data;
+
+  const [users, setUsers] = useState<AppUser[]>(() => cachedUsers || []);
+  const [permissions, setPermissions] = useState<RolePermission[]>(() => cachedPerms || []);
+  const [availableRoles, setAvailableRoles] = useState<string[]>(() =>
+    Array.isArray(cachedRoles) && cachedRoles.length > 0 ? dedupeRoleNames(cachedRoles) : ROLES
+  );
+  const [loading, setLoading] = useState<boolean>(() => !cachedUsers);
   const [savingPermissions, setSavingPermissions] = useState<boolean>(false);
   const [syncingStudents, setSyncingStudents] = useState<boolean>(false);
 
@@ -22,7 +44,7 @@ export function useUsersData() {
 
   const setActiveTab = useCallback((tab: 'users' | 'permissions') => {
     setActiveTabState(tab);
-    setUrlParams({ tab });
+    setUrlParams({ tab }, { expectedTab: 'users-roles' });
   }, []);
 
   useUrlSync(() => {
@@ -30,16 +52,16 @@ export function useUsersData() {
     if (tab === 'permissions' || tab === 'users') {
       setActiveTabState(tab);
     }
-  });
+  }, 'users-roles');
 
   // User modal state
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingUser, setEditingUser] = useState<AppUser | null>(null);
 
   // 1. Fetch users
-  const loadUsers = useCallback(async () => {
+  const loadUsers = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading((prev) => (prev || users.length === 0));
       const data = await api.getUsers();
       setUsers(data || []);
     } catch (err) {
@@ -60,14 +82,12 @@ export function useUsersData() {
     }
   }, []);
 
-  // Roles state
-  const [availableRoles, setAvailableRoles] = useState<string[]>(ROLES);
-
+  // 3. Fetch roles
   const loadRoles = useCallback(async () => {
     try {
       const data = await api.getRoles();
       if (Array.isArray(data) && data.length > 0) {
-        setAvailableRoles(data.map((r: any) => r.role_name));
+        setAvailableRoles(dedupeRoleNames(data));
       }
     } catch (err) {
       console.error('Failed to load roles:', err);
@@ -75,9 +95,8 @@ export function useUsersData() {
   }, []);
 
   useEffect(() => {
-    loadUsers();
-    loadPermissions();
-    loadRoles();
+    const hasCache = Boolean(dataCache.get('/api/users')?.data);
+    Promise.allSettled([loadUsers(hasCache), loadPermissions(), loadRoles()]);
   }, [loadUsers, loadPermissions, loadRoles]);
 
   // Sync accounts for all students
@@ -86,7 +105,7 @@ export function useUsersData() {
       setSyncingStudents(true);
       const res = await api.syncStudentAccounts();
       showToast(`Đã đồng bộ tài khoản cho ${res.total_students || 0} học sinh!`, 'success');
-      loadUsers();
+      loadUsers(true);
     } catch (err) {
       console.error('Failed to sync student accounts:', err);
       showToast('Lỗi khi đồng bộ tài khoản học sinh: ' + err, 'error');
@@ -100,7 +119,7 @@ export function useUsersData() {
     try {
       const res = await api.syncStaffAccounts();
       showToast(`Đã đồng bộ tài khoản cho ${res.total_teachers || 0} nhân sự!`, 'success');
-      loadUsers();
+      loadUsers(true);
     } catch (err) {
       console.error('Failed to sync staff accounts:', err);
       showToast('Lỗi khi đồng bộ tài khoản nhân sự: ' + err, 'error');

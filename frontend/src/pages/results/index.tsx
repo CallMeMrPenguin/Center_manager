@@ -150,6 +150,7 @@ export const ResultsPage: React.FC = () => {
               classes={classes}
               filteredRankings={displayedRankings}
               distributionStats={distributionStats}
+              gradeTypesList={gradeTypesList}
             />
           </div>
         )}

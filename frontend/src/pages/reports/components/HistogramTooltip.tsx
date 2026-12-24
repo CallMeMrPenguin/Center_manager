@@ -1,6 +1,5 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Users } from 'lucide-react';
 import { DistributionScoreBin } from '../utils/distributionAnalytics';
 
 interface HistogramTooltipProps {
@@ -10,81 +9,80 @@ interface HistogramTooltipProps {
   height: number;
 }
 
+const getBandTextColor = (bandId: string) => {
+  if (bandId === 'excellent') return 'text-emerald-600';
+  if (bandId === 'good') return 'text-blue-600';
+  if (bandId === 'average') return 'text-amber-600';
+  return 'text-rose-600';
+};
+
 export const HistogramTooltip: React.FC<HistogramTooltipProps> = ({
   hoveredBin,
   mousePos,
   svgWidth,
   height,
 }) => {
-  const tooltipW = 240;
-  let tipLeft = mousePos.x + 18;
-  let tipTop = mousePos.y - 30;
+  const cardWidth = 236;
+  const cardHeight = 165;
 
-  if (tipLeft + tooltipW > svgWidth - 10) {
-    tipLeft = Math.max(10, mousePos.x - tooltipW - 18);
+  let left = mousePos.x + 16;
+  if (left + cardWidth > svgWidth - 12) {
+    left = Math.max(12, mousePos.x - cardWidth - 16);
   }
-  if (tipTop < 10) tipTop = 10;
-  if (tipTop > height - 160) tipTop = height - 160;
+  let top = mousePos.y - cardHeight / 2;
+  if (top < 12) top = 12;
+  if (top > height - cardHeight - 12) top = Math.max(12, height - cardHeight - 12);
 
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 6 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 4 }}
-        transition={{ type: 'spring', stiffness: 450, damping: 28 }}
-        className="absolute z-30 pointer-events-none bg-white dark:bg-[#0d1224] border border-slate-300 dark:border-[#232f54] p-3.5 rounded-2xl shadow-xl dark:shadow-[0_16px_40px_rgba(0,0,0,0.95)] text-xs min-w-[230px] select-none"
-        style={{
-          left: `${tipLeft}px`,
-          top: `${tipTop}px`,
-        }}
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.96 }}
+        transition={{ duration: 0.12, ease: 'easeOut' }}
+        className="absolute z-40 pointer-events-none bg-white border-0 p-3.5 rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] text-xs font-sans select-none"
+        style={{ left: `${left}px`, top: `${top}px`, width: `${cardWidth}px` }}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-2 font-bold text-slate-900 dark:text-white">
-          <span className="flex items-center gap-1.5 text-xs sm:text-sm">
+        <div className="font-black text-slate-900 border-b border-slate-100 pb-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
             <span
-              className="w-2.5 h-2.5 rounded-md shadow-sm"
+              className="w-2 h-2 rounded-full shrink-0"
               style={{ backgroundColor: hoveredBin.color }}
             />
-            <span>Mức: {hoveredBin.rangeLabel}</span>
-          </span>
-          <span className="font-mono text-xs px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white font-black">
+            <span className="text-blue-600 font-extrabold truncate">{hoveredBin.rangeLabel}</span>
+          </div>
+          <span className="text-[10px] text-slate-600 font-mono bg-slate-100 px-1.5 py-0.5 rounded-md font-bold shrink-0">
             {hoveredBin.pct}%
           </span>
         </div>
 
-        <div className="pt-2 space-y-1.5 text-slate-700 dark:text-slate-300 text-[11px]">
-          <div className="flex items-center justify-between">
-            <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <Users size={12} className="text-slate-400 dark:text-slate-500" />
-              <span>Số lượng:</span>
-            </span>
-            <span className="font-mono font-black text-slate-900 dark:text-white">
+        <div className="space-y-1.5 pt-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold text-slate-700">Số lượng</span>
+            <span className={`font-mono font-black ${getBandTextColor(hoveredBin.bandId)}`}>
               {hoveredBin.count} học sinh
             </span>
           </div>
 
-          <div className="flex items-center justify-between">
-            <span className="text-slate-500 dark:text-slate-400">Tỷ lệ phổ điểm:</span>
-            <span className="font-mono font-black text-indigo-600 dark:text-indigo-400">
-              {hoveredBin.pct}%
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-bold text-slate-700">Tỷ lệ phổ điểm</span>
+            <span className="font-mono font-black text-slate-900">{hoveredBin.pct}%</span>
           </div>
 
           {hoveredBin.studentNames && hoveredBin.studentNames.length > 0 && (
-            <div className="pt-1.5 border-t border-slate-200 dark:border-white/10 text-[11px]">
-              <span className="text-slate-500 dark:text-slate-400 block mb-1 font-semibold text-[10px] uppercase tracking-wider">
-                Học sinh tiêu biểu:
+            <div className="border-t border-slate-100 pt-2 mt-1 space-y-0.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Học sinh tiêu biểu
               </span>
-              <span className="font-bold text-indigo-900 dark:text-indigo-200 truncate block bg-indigo-50/70 dark:bg-[#13192f] p-1.5 rounded-lg border border-indigo-100 dark:border-white/5">
-                {hoveredBin.studentNames.slice(0, 3).join(', ')}
-                {hoveredBin.studentNames.length > 3 ? ` (+${hoveredBin.studentNames.length - 3})` : ''}
-              </span>
+              <p className="text-[11px] font-semibold text-slate-700 leading-snug line-clamp-2">
+                {hoveredBin.studentNames.slice(0, 4).join(', ')}
+                {hoveredBin.studentNames.length > 4 ? ` (+${hoveredBin.studentNames.length - 4})` : ''}
+              </p>
             </div>
           )}
 
-          <div className="text-[10px] text-indigo-600 dark:text-indigo-300 flex items-center gap-1 pt-1 border-t border-slate-200 dark:border-white/10 font-medium">
-            <Sparkles size={11} className="text-indigo-500 dark:text-indigo-400 shrink-0" />
-            <span>Nhấn cột để lọc danh sách chi tiết</span>
+          <div className="border-t border-slate-100 pt-2 mt-1 text-[10px] font-semibold text-slate-400">
+            Nhấn cột để lọc bảng xếp hạng
           </div>
         </div>
       </motion.div>

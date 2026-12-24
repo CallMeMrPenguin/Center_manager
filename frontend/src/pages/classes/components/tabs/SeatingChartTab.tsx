@@ -1,11 +1,11 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
-  ChevronLeft, ChevronRight, Shuffle, RefreshCw,
-  FileCheck2, Save, Move, Minus, Plus, Search, UserMinus,
+  ChevronRight, RefreshCw, Save, Minus, Plus, UserMinus, Maximize2,
 } from 'lucide-react';
 import { EnrolledStudent, SeatingCol } from '../../types';
 import { ClassroomPodium } from './ClassroomPodium';
 import { DeskCard } from './DeskCard';
+import { SeatingUnassignedPanel } from './SeatingUnassignedPanel';
 
 interface SeatingChartTabProps {
   classId?: number;
@@ -44,15 +44,11 @@ export const SeatingChartTab: React.FC<SeatingChartTabProps> = ({
   unassignedStudents,
   showUnassignedPanel,
   mixingGA,
-  teacherName,
   onToggleUnassignedPanel,
   onAddColumn,
-  onRemoveColumn,
   onAddDeskToCol,
   onRemoveDeskFromCol,
-  onAutoMixSeating,
   onGeneticMixSeating,
-  onBlossomSwap,
   onSaveSeating,
   onClearSeat,
   onClearAbsentSeats,
@@ -61,6 +57,13 @@ export const SeatingChartTab: React.FC<SeatingChartTabProps> = ({
   onDragStartUnassigned,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [fitMode, setFitMode] = useState(true);
+  const [manualZoom, setManualZoom] = useState(1);
+  const [viewportWidth, setViewportWidth] = useState(1100);
+  const [contentSize, setContentSize] = useState({ width: 960, height: 460 });
+
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const filteredUnassigned = useMemo(() => {
     if (!searchQuery.trim()) return unassignedStudents;
@@ -84,35 +87,66 @@ export const SeatingChartTab: React.FC<SeatingChartTabProps> = ({
     if (!classId) return;
     try {
       const saved = localStorage.getItem(`center_mgr_teacher_desk_col_${classId}`);
-      if (saved !== null) {
-        setTeacherDeskCol(parseInt(saved, 10));
-      } else {
-        setTeacherDeskCol(0);
-      }
-    } catch {
-      // ignore
-    }
+      setTeacherDeskCol(saved !== null ? parseInt(saved, 10) : 0);
+    } catch {}
   }, [classId]);
+
+  // Measure viewport & unscaled classroom map so full map scales cleanly to fit all columns
+  useEffect(() => {
+    const updateMeasurements = () => {
+      if (viewportRef.current) {
+        const vw = Math.max(320, viewportRef.current.clientWidth - 40);
+        setViewportWidth((prev) => (Math.abs(prev - vw) > 2 ? vw : prev));
+      }
+      if (contentRef.current) {
+        const cw = Math.max(320, contentRef.current.scrollWidth);
+        const ch = Math.max(320, contentRef.current.scrollHeight);
+        setContentSize((prev) =>
+          Math.abs(prev.width - cw) > 2 || Math.abs(prev.height - ch) > 2
+            ? { width: cw, height: ch }
+            : prev
+        );
+      }
+    };
+    updateMeasurements();
+    const ro = new ResizeObserver(() => requestAnimationFrame(updateMeasurements));
+    if (viewportRef.current) ro.observe(viewportRef.current);
+    if (contentRef.current) ro.observe(contentRef.current);
+    return () => ro.disconnect();
+  }, [seatingGrid.length, desksPerCol, showUnassignedPanel]);
+
+  const fitScale = useMemo(() => {
+    if (contentSize.width <= 0) return 1;
+    return Math.min(1, Math.max(0.32, viewportWidth / contentSize.width));
+  }, [viewportWidth, contentSize.width]);
+
+  const activeScale = fitMode ? fitScale : manualZoom;
+  const zoomPct = Math.round(activeScale * 100);
+
+  const stepZoom = (delta: number) => {
+    setFitMode(false);
+    setManualZoom((prev) => {
+      const base = fitMode ? fitScale : prev;
+      return Math.min(1.2, Math.max(0.35, Math.round((base + delta) * 20) / 20));
+    });
+  };
 
   const handleSelectTeacherCol = (colIdx: number) => {
     setTeacherDeskCol(colIdx);
     try {
       const key = classId ? `center_mgr_teacher_desk_col_${classId}` : 'center_mgr_teacher_desk_col';
       localStorage.setItem(key, colIdx.toString());
-    } catch {
-      // ignore
-    }
+    } catch {}
   };
 
   return (
     <div className="space-y-4 font-sans select-none">
       {/* 1. TOP CLASSROOM ACTION TOOLBAR */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#0d1018] p-3.5 rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45)] transition-colors">
-        <div className="flex items-center gap-2">
-          {/* Absent Students Badge & Action */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-wrap items-center gap-2">
           {absentStudentIds.size > 0 && (
             <div className="flex items-center gap-1.5">
-              <span className="flex items-center gap-1.5 bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-0 px-3 py-1 rounded-xl text-xs font-bold shadow-2xs">
+              <span className="flex items-center gap-1.5 bg-rose-50 text-rose-700 border-0 px-3 py-1 rounded-xl text-xs font-bold">
                 <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
                 <span>Vắng mặt: {absentStudentIds.size}</span>
               </span>
@@ -120,7 +154,7 @@ export const SeatingChartTab: React.FC<SeatingChartTabProps> = ({
                 <button
                   type="button"
                   onClick={onClearAbsentSeats}
-                  className="flex items-center gap-1 bg-rose-100 hover:bg-rose-200 dark:bg-rose-500/25 dark:hover:bg-rose-500/35 text-rose-800 dark:text-rose-200 px-2.5 py-1 rounded-xl text-xs font-bold transition cursor-pointer border-0 shadow-2xs"
+                  className="flex items-center gap-1 bg-rose-100 hover:bg-rose-200 text-rose-800 px-2.5 py-1 rounded-xl text-xs font-bold transition cursor-pointer border-0"
                   title="Dọn trống ghế của học sinh vắng mặt"
                 >
                   <UserMinus size={13} />
@@ -130,12 +164,11 @@ export const SeatingChartTab: React.FC<SeatingChartTabProps> = ({
             </div>
           )}
 
-          {/* Open Unassigned Panel Button (if collapsed) */}
           {!showUnassignedPanel && (
             <button
               type="button"
               onClick={() => onToggleUnassignedPanel(true)}
-              className="flex items-center gap-1.5 bg-indigo-50 dark:bg-indigo-500/20 hover:bg-indigo-100 dark:hover:bg-indigo-500/30 text-indigo-700 dark:text-indigo-300 border-0 px-3 py-1.5 rounded-xl font-black text-xs transition cursor-pointer shadow-2xs"
+              className="flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border-0 px-3 py-1.5 rounded-xl font-black text-xs transition cursor-pointer"
               title="Hiện danh sách học sinh chưa xếp chỗ"
             >
               <ChevronRight size={14} />
@@ -144,26 +177,61 @@ export const SeatingChartTab: React.FC<SeatingChartTabProps> = ({
           )}
         </div>
 
-        {/* Action Buttons: Mix AI & Save */}
-        <div className="flex items-center gap-2">
+        {/* Zoom / Full-Map Controls + Actions */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 bg-slate-100 rounded-xl p-1">
+            <button
+              type="button"
+              onClick={() => stepZoom(-0.1)}
+              className="w-6 h-6 rounded-lg hover:bg-white text-slate-600 hover:text-slate-900 flex items-center justify-center transition cursor-pointer border-0 bg-transparent"
+              title="Thu nhỏ sơ đồ"
+            >
+              <Minus size={12} strokeWidth={2.5} />
+            </button>
+            <span className="px-1.5 text-[11px] font-mono font-bold text-slate-700 min-w-[40px] text-center">
+              {zoomPct}%
+            </span>
+            <button
+              type="button"
+              onClick={() => stepZoom(0.1)}
+              className="w-6 h-6 rounded-lg hover:bg-white text-slate-600 hover:text-slate-900 flex items-center justify-center transition cursor-pointer border-0 bg-transparent"
+              title="Phóng to sơ đồ"
+            >
+              <Plus size={12} strokeWidth={2.5} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setFitMode((v) => !v)}
+              className={`px-2 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition cursor-pointer border-0 ${
+                fitMode
+                  ? 'bg-white text-blue-600 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900 bg-transparent hover:bg-white/60'
+              }`}
+              title="Tự động thu phóng vừa toàn bộ sơ đồ lớp"
+            >
+              <Maximize2 size={11} />
+              <span>Vừa màn hình</span>
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={onGeneticMixSeating}
             disabled={mixingGA}
-            className="group flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white border-0 px-3.5 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer disabled:opacity-50 shadow-xs"
+            className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900 border-0 px-3.5 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer disabled:opacity-50"
             title="Trộn thông minh tối ưu học lực"
           >
-            <RefreshCw size={14} className={`shrink-0 text-cyan-600 dark:text-cyan-400 ${mixingGA ? 'animate-spin' : ''}`} />
+            <RefreshCw size={13} className={`shrink-0 text-blue-600 ${mixingGA ? 'animate-spin' : ''}`} />
             <span>{mixingGA ? 'Đang chạy...' : 'Trộn Thông Minh'}</span>
           </button>
 
           <button
             type="button"
             onClick={onSaveSeating}
-            className="group flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-1.5 rounded-xl font-black text-xs shadow-sm transition cursor-pointer border-0"
+            className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-1.5 rounded-xl font-black text-xs shadow-xs transition cursor-pointer border-0"
             title="Lưu cấu hình sơ đồ chỗ ngồi"
           >
-            <Save size={14} className="shrink-0" />
+            <Save size={13} className="shrink-0" />
             <span>Lưu</span>
           </button>
         </div>
@@ -171,175 +239,124 @@ export const SeatingChartTab: React.FC<SeatingChartTabProps> = ({
 
       {/* 2. MAIN SEATING WORKSPACE */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 transition-all duration-300">
-        {/* UNASSIGNED STUDENTS ROSTER PANEL */}
         {showUnassignedPanel && (
-          <div className="bg-white dark:bg-[#0d1018] p-4 rounded-2xl space-y-3 shadow-[0_4px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.45)] transition-all flex flex-col">
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-slate-200 flex items-center gap-2">
-                <span>Chưa Xếp Chỗ</span>
-                <span className="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-[10px] font-black">
-                  {unassignedStudents.length}
-                </span>
-              </h4>
-              <button
-                type="button"
-                onClick={() => onToggleUnassignedPanel(false)}
-                className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition cursor-pointer"
-                title="Thu gọn danh sách"
-              >
-                <ChevronLeft size={16} />
-              </button>
-            </div>
-
-            {/* Quick Live Search for Unassigned Students */}
-            <div className="relative">
-              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm học sinh..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-[#121624] border-0 text-slate-900 dark:text-white placeholder:text-slate-400 font-semibold focus:outline-none shadow-2xs"
-              />
-            </div>
-
-            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-              Kéo học sinh và thả vào các ghế trống bên phải.
-            </p>
-
-            {/* Draggable Roster List */}
-            <div className="space-y-1.5 max-h-[calc(100vh-360px)] min-h-[220px] overflow-y-auto pr-1">
-              {filteredUnassigned.map((st) => {
-                const isStAbsent = absentStudentIds.has(st.id);
-                return (
-                  <div
-                    key={st.id}
-                    draggable
-                    onDragStart={() => onDragStartUnassigned(st)}
-                    className={`p-2 rounded-xl border-0 cursor-grab active:cursor-grabbing text-xs font-bold flex items-center justify-between shadow-2xs transition ${
-                      isStAbsent
-                        ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-800 dark:text-rose-300'
-                        : 'bg-slate-50 dark:bg-[#14192b] text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-[#1a2138]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 truncate">
-                      <Move size={11} className="text-slate-400 shrink-0" />
-                      <span className={`truncate ${isStAbsent ? 'line-through opacity-80' : ''}`}>
-                        {st.full_name} {st.nickname ? `(${st.nickname})` : ''}
-                      </span>
-                    </div>
-                    {isStAbsent && (
-                      <span className="text-[9px] font-black px-1.5 py-0.2 rounded bg-rose-100 dark:bg-rose-500/25 text-rose-700 dark:text-rose-300 border-0 shrink-0">
-                        Vắng
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-              {filteredUnassigned.length === 0 && (
-                <div className="text-center py-8 text-[11px] text-slate-400 dark:text-slate-500 font-bold">
-                  {searchQuery ? 'Không tìm thấy học sinh phù hợp' : 'Đã xếp đủ tất cả học sinh!'}
-                </div>
-              )}
-            </div>
-          </div>
+          <SeatingUnassignedPanel
+            unassignedCount={unassignedStudents.length}
+            filteredUnassigned={filteredUnassigned}
+            absentStudentIds={absentStudentIds}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onClose={() => onToggleUnassignedPanel(false)}
+            onDragStartUnassigned={onDragStartUnassigned}
+          />
         )}
 
-        {/* CLASSROOM GRID CANVAS WITH PODIUM & DOUBLE DESKS */}
+        {/* SCALABLE FULL-MAP CLASSROOM CANVAS */}
         <div
+          ref={viewportRef}
           className={`${
             showUnassignedPanel ? 'md:col-span-3' : 'md:col-span-4'
-          } bg-[#cbd5e1]/50 dark:bg-[#080a10] rounded-2xl p-6 overflow-x-auto min-h-[460px] flex flex-col items-center gap-6 transition-all shadow-inner`}
+          } bg-slate-200/60 rounded-2xl p-5 overflow-auto min-h-[460px] shadow-inner`}
         >
-          {/* BÀN GIÁO VIÊN (CLASSROOM FRONT REFERENCE) */}
-          <ClassroomPodium
-            colsCount={seatingGrid.length || numCols}
-            activeCol={teacherDeskCol}
-            onSelectCol={handleSelectTeacherCol}
-          />
+          <div
+            className="mx-auto relative"
+            style={{
+              width: `${Math.round(contentSize.width * activeScale)}px`,
+              height: `${Math.round(contentSize.height * activeScale)}px`,
+            }}
+          >
+            <div
+              ref={contentRef}
+              style={{
+                transform: `scale(${activeScale})`,
+                transformOrigin: 'top left',
+                width: 'max-content',
+              }}
+              className="flex flex-col items-center gap-6"
+            >
+              <ClassroomPodium
+                colsCount={seatingGrid.length || numCols}
+                activeCol={teacherDeskCol}
+                onSelectCol={handleSelectTeacherCol}
+              />
 
-          {/* COLUMNS / DÃY BÀN HỌC */}
-          <div className="flex justify-center items-start gap-8 w-full min-w-max">
-            {seatingGrid.map((col, colIdx) => (
-              <div
-                key={colIdx}
-                className="flex flex-col items-center gap-4"
-                onDragOver={(e) => {
-                  e.preventDefault();
-                }}
-                onDrop={(e) => {
-                  const data = e.dataTransfer.getData('text/plain');
-                  if (data === 'teacher-desk') {
-                    handleSelectTeacherCol(colIdx);
-                  }
-                }}
-              >
-                {/* COLUMN HEADER PILL */}
-                <div className="flex items-center gap-2 bg-white dark:bg-[#121624] border-0 px-3 py-1.5 rounded-xl text-xs font-black text-slate-800 dark:text-slate-200 shadow-sm">
-                  <span className="text-[11px] uppercase tracking-wider text-indigo-600 dark:text-indigo-400 font-black">
-                    Dãy {colIdx + 1}
-                  </span>
-                  <div className="flex items-center gap-1 bg-slate-100 dark:bg-white/5 rounded-lg p-0.5 border-0">
-                    <button
-                      type="button"
-                      onClick={() => onRemoveDeskFromCol(colIdx)}
-                      className="w-5 h-5 rounded hover:bg-slate-200 dark:hover:bg-white/10 flex items-center justify-center text-rose-500 font-black cursor-pointer transition-colors"
-                      title="Xóa 1 bàn ở dãy này"
-                    >
-                      <Minus size={11} strokeWidth={2.5} />
-                    </button>
-                    <span className="text-[10px] font-mono font-bold text-slate-800 dark:text-white px-1">
-                      {col.desks_in_col || desksPerCol} bàn
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onAddDeskToCol(colIdx)}
-                      className="w-5 h-5 rounded hover:bg-slate-200 dark:hover:bg-white/10 flex items-center justify-center text-emerald-600 font-black cursor-pointer transition-colors"
-                      title="Thêm 1 bàn vào dãy này"
-                    >
-                      <Plus size={11} strokeWidth={2.5} />
-                    </button>
+              <div className="flex justify-center items-start gap-6 min-w-max">
+                {seatingGrid.map((col, colIdx) => (
+                  <div
+                    key={colIdx}
+                    className="flex flex-col items-center gap-4"
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      if (e.dataTransfer.getData('text/plain') === 'teacher-desk') {
+                        handleSelectTeacherCol(colIdx);
+                      }
+                    }}
+                  >
+                    <div className="flex items-center gap-2 bg-white border-0 px-3 py-1.5 rounded-xl text-xs font-black text-slate-800 shadow-xs">
+                      <span className="text-[11px] uppercase tracking-wider text-blue-600 font-black">
+                        Dãy {colIdx + 1}
+                      </span>
+                      <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => onRemoveDeskFromCol(colIdx)}
+                          className="w-5 h-5 rounded hover:bg-slate-200 flex items-center justify-center text-rose-500 cursor-pointer border-0 bg-transparent"
+                          title="Xóa 1 bàn ở dãy này"
+                        >
+                          <Minus size={11} strokeWidth={2.5} />
+                        </button>
+                        <span className="text-[10px] font-mono font-bold text-slate-800 px-1">
+                          {col.desks_in_col || desksPerCol} bàn
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onAddDeskToCol(colIdx)}
+                          className="w-5 h-5 rounded hover:bg-slate-200 flex items-center justify-center text-emerald-600 cursor-pointer border-0 bg-transparent"
+                          title="Thêm 1 bàn vào dãy này"
+                        >
+                          <Plus size={11} strokeWidth={2.5} />
+                        </button>
+                      </div>
+                    </div>
+
+                    {Array.from({ length: col.desks_in_col || desksPerCol }).map((_, deskIdx) => {
+                      const seatLeft = col.seats ? col.seats[deskIdx * 2] : null;
+                      const seatRight = col.seats ? col.seats[deskIdx * 2 + 1] : null;
+                      const isLeftAbsent = seatLeft?.student_id ? absentStudentIds.has(seatLeft.student_id) : false;
+                      const isRightAbsent = seatRight?.student_id ? absentStudentIds.has(seatRight.student_id) : false;
+
+                      return (
+                        <DeskCard
+                          key={deskIdx}
+                          colIdx={colIdx}
+                          deskIdx={deskIdx}
+                          seatLeft={seatLeft}
+                          seatRight={seatRight}
+                          isLeftAbsent={isLeftAbsent}
+                          isRightAbsent={isRightAbsent}
+                          onClearSeat={onClearSeat}
+                          onDropOnSeat={onDropOnSeat}
+                          onDragStartSeat={onDragStartSeat}
+                        />
+                      );
+                    })}
                   </div>
+                ))}
+
+                {/* Compact Add Column strip so extra columns don't bloat horizontal width */}
+                <div className="flex flex-col items-center gap-4 shrink-0">
+                  <div className="h-[30px]" />
+                  <button
+                    type="button"
+                    onClick={onAddColumn}
+                    className="w-16 h-[106px] rounded-2xl border-2 border-dashed border-slate-300 hover:border-blue-500 text-slate-400 hover:text-blue-600 flex flex-col items-center justify-center gap-1 transition cursor-pointer group shrink-0 bg-white/40 hover:bg-blue-50/60"
+                    title="Thêm dãy bàn học"
+                  >
+                    <Plus size={20} strokeWidth={2.5} />
+                    <span className="text-[10px] font-extrabold">Dãy mới</span>
+                  </button>
                 </div>
-
-                {/* DESK CARDS IN THIS COLUMN */}
-                {Array.from({ length: col.desks_in_col || desksPerCol }).map((_, deskIdx) => {
-                  const seatLeft = col.seats ? col.seats[deskIdx * 2] : null;
-                  const seatRight = col.seats ? col.seats[deskIdx * 2 + 1] : null;
-                  const isLeftAbsent = seatLeft?.student_id ? absentStudentIds.has(seatLeft.student_id) : false;
-                  const isRightAbsent = seatRight?.student_id ? absentStudentIds.has(seatRight.student_id) : false;
-
-                  return (
-                    <DeskCard
-                      key={deskIdx}
-                      colIdx={colIdx}
-                      deskIdx={deskIdx}
-                      seatLeft={seatLeft}
-                      seatRight={seatRight}
-                      isLeftAbsent={isLeftAbsent}
-                      isRightAbsent={isRightAbsent}
-                      onClearSeat={onClearSeat}
-                      onDropOnSeat={onDropOnSeat}
-                      onDragStartSeat={onDragStartSeat}
-                    />
-                  );
-                })}
               </div>
-            ))}
-
-            {/* THÊM DÃY BÀN BUTTON TRỰC TIẾP TRONG SƠ ĐỒ (RỘNG VÀ CAO BẰNG 1 BÀN, BỎ CHỮ THÊM DÃY) */}
-            <div className="flex flex-col items-center gap-4 shrink-0">
-              <div className="h-[28px]" />
-              <button
-                type="button"
-                onClick={onAddColumn}
-                className="w-[310px] h-[106px] rounded-2xl border-2 border-dashed border-slate-300 dark:border-white/15 hover:border-indigo-500 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center justify-center transition cursor-pointer group shrink-0 bg-transparent hover:bg-indigo-50/40 dark:hover:bg-indigo-500/10"
-                title="Thêm dãy bàn học"
-              >
-                <div className="w-9 h-9 rounded-full bg-white dark:bg-white/10 flex items-center justify-center shadow-xs group-hover:scale-110 transition-transform text-slate-500 dark:text-slate-300 group-hover:text-indigo-600 dark:group-hover:text-indigo-400">
-                  <Plus size={20} strokeWidth={2.5} />
-                </div>
-              </button>
             </div>
           </div>
         </div>

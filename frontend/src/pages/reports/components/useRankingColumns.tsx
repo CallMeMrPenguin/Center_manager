@@ -201,7 +201,8 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
             Number(sess.check_1) > 0 ||
             Number(sess.check_2) > 0 ||
             Number(sess.homework) > 0 ||
-            Number(sess.homework_2) > 0
+            Number(sess.homework_2) > 0 ||
+            Number(sess.mock_test) > 0
         );
         const recentScores = sSessions
           .slice(-5)
@@ -209,9 +210,14 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
             const c1 = Number(sess.check_1 || 0);
             const c2 = Number(sess.check_2 || 0);
             const hw = Number(sess.homework || 0);
-            const hw2 = Number(sess.homework_2 || 0);
-            const valid = [c1, c2, hw, hw2].filter((v) => v > 0);
-            return valid.length > 0 ? valid.reduce((a, b) => a + b, 0) / valid.length : 0;
+            const mt = Number(sess.mock_test || 0);
+            let wSum = 0;
+            let wTot = 0;
+            if (c1 > 0) { wSum += c1 * 0.30; wTot += 0.30; }
+            if (c2 > 0) { wSum += c2 * 0.30; wTot += 0.30; }
+            if (hw > 0) { wSum += hw * 0.05; wTot += 0.05; }
+            if (mt > 0) { wSum += mt * 0.35; wTot += 0.35; }
+            return wTot > 0 ? wSum / wTot : 0;
           })
           .filter((v) => v > 0);
         const slope = Number(r.trend_slope || 0);
@@ -221,7 +227,7 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
     },
     {
       id: 'overallAvg',
-      size: 130,
+      size: 150,
       header: () => <div className="text-center w-full">Tổng Điểm</div>,
       meta: {
         headerText: 'Tổng Điểm',
@@ -229,7 +235,7 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
           const avg = computeStudentOverallScore(r);
           if (avg === 0) return 'Chưa có điểm';
           const tier = getStudentTier(avg);
-          return `${format1Dec(avg)} (${tier.title})`;
+          return `${format1Dec(avg)} (${tier.name} - ${tier.title})`;
         },
       },
       accessorFn: (r: any) => computeStudentOverallScore(r),
@@ -244,12 +250,19 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
         }
         const tier = getStudentTier(avg);
         return (
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex items-center justify-center gap-2" title={`${tier.name} — ${tier.title}`}>
             <span className={`font-mono font-black text-base ${tier.text}`}>
               {format1Dec(avg)}
             </span>
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${tier.bg} ${tier.text}`}>
-              {tier.title}
+            <div className="w-7 h-7 flex items-center justify-center shrink-0 overflow-visible">
+              <img
+                src={tier.badge}
+                alt={tier.name}
+                className={`w-6 h-6 object-contain ${tier.scale || ''}`}
+              />
+            </div>
+            <span className={`text-[10.5px] font-extrabold whitespace-nowrap ${tier.text}`}>
+              {tier.name}
             </span>
           </div>
         );

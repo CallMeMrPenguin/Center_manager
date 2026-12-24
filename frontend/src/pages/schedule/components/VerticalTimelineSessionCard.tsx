@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Clock, MapPin, Users, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import {
   ClassSession,
   getSessionColor,
@@ -33,15 +33,10 @@ export const VerticalTimelineSessionCard: React.FC<VerticalTimelineSessionCardPr
   const touchTimerRef = useRef<any>(null);
 
   const handleTouchStart = () => {
-    touchTimerRef.current = setTimeout(() => {
-      setShowPopup(true);
-    }, 450);
+    touchTimerRef.current = setTimeout(() => setShowPopup(true), 450);
   };
-
   const handleTouchEnd = () => {
-    if (touchTimerRef.current) {
-      clearTimeout(touchTimerRef.current);
-    }
+    if (touchTimerRef.current) clearTimeout(touchTimerRef.current);
   };
 
   const duration = session.duration || 90;
@@ -50,24 +45,31 @@ export const VerticalTimelineSessionCard: React.FC<VerticalTimelineSessionCardPr
   const vs = getPremiumStyle(status, hexColor, isDark);
   const endTime = calcEndTime(session.start_time, duration);
 
-  // Sĩ số
-  const totalStudents = session.student_count || session.attendance_total || 20;
+  const totalStudents = session.student_count || session.attendance_total || 0;
   const attendedStudents = session.attended_count ?? 0;
-  const ssDisplay = status === 'Sắp diễn ra'
-    ? `${totalStudents} HS`
-    : `SS: ${attendedStudents}/${totalStudents}`;
+  const hasAttendance = status !== 'Sắp diễn ra' && status !== 'Nghỉ' && totalStudents > 0;
+  const attendancePct = hasAttendance
+    ? Math.min(100, Math.round((attendedStudents / totalStudents) * 100))
+    : 0;
+  const ssDisplay =
+    totalStudents > 0
+      ? status === 'Sắp diễn ra'
+        ? `${totalStudents} HS`
+        : `${attendedStudents}/${totalStudents} HS`
+      : 'Chưa có HS';
 
-  // Giáo viên & Trợ giảng
   const teacherName = session.teacher_name?.trim() || '';
   let assistantName = (session as any).assistant_name?.trim() || '';
   if (!assistantName && session.notes) {
     const match = session.notes.match(/(?:TG|Trợ giảng|TA):\s*([^\n,|;#]+)/i);
     if (match) assistantName = match[1].trim();
   }
-  const teacherText = teacherName ? `GV: ${teacherName}` : 'GV: ---';
-  const assistantText = assistantName ? `TG: ${assistantName}` : null;
+  const cleanNote = (session.notes || '')
+    .replace(/(?:TG|Trợ giảng|TA):\s*[^\n,|;#]+/gi, '')
+    .trim();
 
-  const isCompact = height < 58;
+  const isCompact = height < 62;
+  const isTall = height >= 102;
 
   return (
     <>
@@ -88,75 +90,113 @@ export const VerticalTimelineSessionCard: React.FC<VerticalTimelineSessionCardPr
         style={{
           top: `${top}px`,
           height: `${height}px`,
-          left: `calc(${leftPct}% + 1.5px)`,
-          width: `calc(${widthPct}% - 3px)`,
+          left: `calc(${leftPct}% + 2px)`,
+          width: `calc(${widthPct}% - 4px)`,
           backgroundColor: vs.bg,
           borderColor: vs.borderColor,
           borderLeftColor: hexColor,
           boxShadow: vs.shadow,
         }}
-        className={`absolute z-10 rounded-xl border border-l-[3.5px] p-1.5 flex flex-col justify-between cursor-pointer transition-all duration-150 shadow-xs hover:shadow-md hover:z-20 active:z-20 hover:scale-[1.01] select-none group overflow-hidden ${
-          isLive ? 'ring-2 ring-amber-500/80 animate-pulse' : ''
+        className={`absolute z-10 rounded-xl border border-l-[4px] px-2.5 py-2 flex flex-col justify-between cursor-pointer transition-all duration-150 hover:shadow-md hover:z-20 active:z-20 select-none group overflow-hidden ${
+          isLive ? 'ring-2 ring-amber-500/80' : ''
         }`}
-        title={`${session.class_name || 'Lớp học'}, ${teacherText}${assistantText ? `, ${assistantText}` : ''}, ${ssDisplay}, ${session.start_time}-${endTime}, ${session.room || 'Phòng'}`}
+        title={`${session.class_name || 'Lớp học'} — ${session.start_time}-${endTime} (${duration}p), ${teacherName || 'Chưa phân công GV'}, ${ssDisplay}`}
       >
-        {/* 1. Header: Class Name + Dynamic Status Badge */}
-        <div className="flex items-center justify-between gap-1 min-w-0">
-          <h4
-            className="text-[11px] font-black truncate tracking-tight group-hover:brightness-110 transition-colors leading-tight"
-            style={{ color: vs.titleColor }}
-          >
-            {session.class_name || 'Lớp học'}
-          </h4>
-
-          <div className="flex items-center gap-1 shrink-0">
-            {isLive && (
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
-            )}
-            <span
-              style={{
-                backgroundColor: vs.badgeBg,
-                color: vs.badgeColor,
-              }}
-              className="text-[8.5px] font-black uppercase px-1 py-0.2 rounded tracking-wide shrink-0 leading-none"
+        {/* TOP BLOCK: Title + Status + Time strip */}
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-center justify-between gap-1.5 min-w-0">
+            <h4
+              className="text-[12px] font-black truncate tracking-tight leading-tight"
+              style={{ color: vs.titleColor }}
             >
-              {status}
+              {session.class_name || 'Lớp học'}
+            </h4>
+
+            <div className="flex items-center gap-1 shrink-0">
+              {isLive && <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />}
+              <span
+                style={{ backgroundColor: vs.badgeBg, color: vs.badgeColor }}
+                className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-md tracking-wide shrink-0 leading-none"
+              >
+                {status}
+              </span>
+            </div>
+          </div>
+
+          {/* Structured time + duration line */}
+          <div className="flex items-center justify-between gap-1.5 text-[10px] font-mono font-bold" style={{ color: vs.color }}>
+            <span className="truncate">
+              {session.start_time} – {endTime}
+            </span>
+            <span
+              className="px-1.5 py-0.2 rounded text-[9px] font-extrabold shrink-0"
+              style={{ backgroundColor: `${hexColor}18`, color: vs.titleColor }}
+            >
+              {duration}p
             </span>
           </div>
+
+          {/* Middle Info Block (Teacher, Assistant, Room, Notes) */}
+          {!isCompact && (
+            <div className="pt-0.5 space-y-0.5 min-w-0">
+              <div className="flex items-center justify-between gap-1.5 text-[10.5px] font-semibold" style={{ color: vs.color }}>
+                <span className="truncate">
+                  {teacherName ? `GV: ${teacherName}` : 'Chưa phân công GV'}
+                </span>
+                {session.room && (
+                  <span
+                    className="text-[9.5px] font-bold px-1.5 py-0.2 rounded shrink-0 truncate max-w-[44%]"
+                    style={{ backgroundColor: 'rgba(255,255,255,0.65)', color: vs.titleColor }}
+                  >
+                    {session.room}
+                  </span>
+                )}
+              </div>
+
+              {isTall && assistantName && (
+                <div className="text-[10px] font-medium truncate opacity-85" style={{ color: vs.color }}>
+                  TG: {assistantName}
+                </div>
+              )}
+
+              {isTall && cleanNote && (
+                <p
+                  className="text-[10px] font-medium leading-snug line-clamp-2 opacity-75 pt-0.5"
+                  style={{ color: vs.color }}
+                >
+                  {cleanNote}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* 2. Middle: GV & Room (nếu đủ chiều cao) */}
-        {!isCompact && (
-          <div
-            className="flex items-center justify-between gap-1 text-[9.5px] font-bold truncate my-0.5"
-            style={{ color: vs.color }}
-          >
-            <span className="truncate">{teacherText}</span>
-            {session.room && (
-              <div className="flex items-center gap-0.5 shrink-0 opacity-80 text-[8.5px] font-mono">
-                <MapPin size={8} className="shrink-0" />
-                <span className="truncate">{session.room}</span>
-              </div>
+        {/* BOTTOM BLOCK: Attendance ratio + micro visual progress track */}
+        <div className="pt-1.5 border-t border-black/[0.06] space-y-1 shrink-0">
+          <div className="flex items-center justify-between gap-1 text-[10px] font-mono font-bold" style={{ color: vs.color }}>
+            <span className="truncate">{ssDisplay}</span>
+            {hasAttendance ? (
+              <span className="font-black shrink-0" style={{ color: vs.titleColor }}>
+                {attendancePct}%
+              </span>
+            ) : (
+              <span className="text-[9.5px] font-sans font-semibold opacity-75 shrink-0">
+                {status === 'Nghỉ' ? 'Đã nghỉ' : 'Chưa điểm danh'}
+              </span>
             )}
           </div>
-        )}
 
-        {/* 3. Footer: SS & Giờ học */}
-        <div
-          className="flex items-center justify-between gap-1 text-[9px] font-bold border-t border-black/5 dark:border-white/5 font-mono pt-0.5"
-          style={{ color: vs.color }}
-        >
-          <div className="flex items-center gap-0.5 font-mono font-bold truncate">
-            <Users size={8.5} className="shrink-0 opacity-80" />
-            <span className="truncate">{ssDisplay}</span>
-          </div>
-
-          <div className="flex items-center gap-0.5 shrink-0 opacity-90">
-            <Clock size={8.5} className="shrink-0" />
-            <span>
-              {session.start_time}-{endTime}
-            </span>
-          </div>
+          {!isCompact && totalStudents > 0 && (
+            <div className="h-1 w-full rounded-full overflow-hidden bg-black/[0.07]">
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${hasAttendance ? attendancePct : 0}%`,
+                  backgroundColor: hexColor,
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
 
@@ -171,52 +211,52 @@ export const VerticalTimelineSessionCard: React.FC<VerticalTimelineSessionCardPr
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-[#141417] border border-slate-200 dark:border-[#27272a] rounded-2xl p-5 shadow-2xl max-w-xs w-full space-y-3 animate-mac-dropdown"
+            className="bg-white border-0 rounded-2xl p-5 shadow-2xl max-w-xs w-full space-y-3"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-white/10">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <h3 className="text-base font-black truncate" style={{ color: hexColor }}>
                 {session.class_name || 'Lớp học'}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowPopup(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:white"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-800 cursor-pointer border-0 bg-transparent"
               >
                 <X size={16} />
               </button>
             </div>
-            <div className="space-y-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <div className="space-y-2 text-xs font-semibold text-slate-700">
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Trạng thái:</span>
+                <span className="text-slate-500">Trạng thái</span>
                 <span className="font-bold">{status}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Thời gian:</span>
-                <span className="font-bold">{session.start_time} – {endTime}</span>
+                <span className="text-slate-500">Thời gian</span>
+                <span className="font-bold font-mono">{session.start_time} – {endTime} ({duration}p)</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Giáo viên:</span>
+                <span className="text-slate-500">Giáo viên</span>
                 <span className="font-bold">{teacherName || 'Chưa phân công'}</span>
               </div>
               {assistantName && (
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Trợ giảng:</span>
+                  <span className="text-slate-500">Trợ giảng</span>
                   <span className="font-bold">{assistantName}</span>
                 </div>
               )}
               {session.room && (
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Phòng học:</span>
+                  <span className="text-slate-500">Phòng học</span>
                   <span className="font-bold">{session.room}</span>
                 </div>
               )}
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Sĩ số:</span>
-                <span className="font-bold">{ssDisplay}</span>
+                <span className="text-slate-500">Sĩ số</span>
+                <span className="font-bold font-mono">{ssDisplay}</span>
               </div>
-              {session.notes && (
-                <div className="pt-2 border-t border-slate-100 dark:border-white/5 text-slate-500 text-[11px] italic">
-                  Ghi chú: {session.notes}
+              {cleanNote && (
+                <div className="pt-2 border-t border-slate-100 text-slate-500 text-[11px]">
+                  {cleanNote}
                 </div>
               )}
             </div>
@@ -227,7 +267,7 @@ export const VerticalTimelineSessionCard: React.FC<VerticalTimelineSessionCardPr
                   setShowPopup(false);
                   onClick({ stopPropagation: () => {} } as any);
                 }}
-                className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition cursor-pointer text-center"
+                className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition cursor-pointer text-center border-0"
               >
                 Chi tiết / Chỉnh sửa
               </button>

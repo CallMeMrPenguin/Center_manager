@@ -30,18 +30,22 @@ export const SessionOverviewBanner: React.FC<SessionOverviewBannerProps> = ({
     threshC1Input,
     threshC2Input,
     threshHwInput,
+    threshMtInput,
     handleC1Change,
     handleC2Change,
     handleHwChange,
+    handleMtChange,
   } = propsOverview || internalOverview;
 
   const totalAlerts =
     belowAvgData.belowC1.length +
     belowAvgData.belowC2.length +
     belowAvgData.belowHw.length +
+    belowAvgData.belowMt.length +
     divergenceStudents.length;
 
-  const hasAnyScores = stats.avgC1 > 0 || stats.avgC2 > 0 || stats.avgHw > 0;
+  const hasAnyScores = stats.avgC1 > 0 || stats.avgC2 > 0 || stats.avgHw > 0 || stats.avgMt > 0;
+  const hasMockTest = stats.countMt > 0 || belowAvgData.belowMt.length > 0;
 
   return (
     <div className="space-y-3">
@@ -79,7 +83,7 @@ export const SessionOverviewBanner: React.FC<SessionOverviewBannerProps> = ({
       </div>
 
       {isExpanded && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className={`grid grid-cols-1 md:grid-cols-2 ${hasMockTest ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-3`}>
           <BelowThresholdCard
             title="Check 1"
             theme="blue"
@@ -104,6 +108,16 @@ export const SessionOverviewBanner: React.FC<SessionOverviewBannerProps> = ({
             students={belowAvgData.belowHw}
             onFilterStudent={onFilterStudent}
           />
+          {hasMockTest && (
+            <BelowThresholdCard
+              title="Luyện Đề"
+              theme="amber"
+              threshInput={threshMtInput}
+              onThreshChange={handleMtChange}
+              students={belowAvgData.belowMt}
+              onFilterStudent={onFilterStudent}
+            />
+          )}
           <DivergenceCard
             threshInput={divInput}
             onThreshChange={handleDivChange}

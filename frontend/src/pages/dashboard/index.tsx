@@ -33,8 +33,7 @@ export default function DashboardPage() {
       sessionStorage.setItem('cm_active_class_id', String(extraData.classId));
       window.dispatchEvent(new CustomEvent('navigate-to-class', { detail: { classId: extraData.classId } }));
     }
-    window.history.pushState({ tabId: tab }, '', `/${tab}`);
-    window.dispatchEvent(new PopStateEvent('popstate'));
+    window.dispatchEvent(new CustomEvent('navigate-to-tab', { detail: { tabId: tab } }));
   };
 
   return (

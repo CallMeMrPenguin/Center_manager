@@ -117,12 +117,14 @@ export function buildDistributionEvaluation({
   ];
 
   const overviewSummary = n > 0
-    ? `Chất lượng kiểm tra ${skillName.toLowerCase()} đạt mức xếp loại ${distributionRating} với điểm trung bình ${format1Dec(mean)}/10 và điểm trung vị ${format1Dec(median)}/10. Tổng số có ${goodAndAbovePct}% bài kiểm tra đạt chuẩn Khá trở lên (${goodAndAboveCount}/${n} lượt), trong đó nhóm Xuất Sắc đạt ${bands[3].pct}%.`
-    : `Chưa có dữ liệu bài kiểm tra ${skillName.toLowerCase()} trong cơ sở dữ liệu.`;
+    ? `Phổ điểm ${skillName.toLowerCase()} xếp loại ${distributionRating} với trung bình ${format1Dec(mean)}/10 và trung vị ${format1Dec(median)}/10 (${goodAndAbovePct}% đạt Khá trở lên — ${goodAndAboveCount}/${n}, trong đó Giỏi chiếm ${bands[3].pct}%).`
+    : `Chưa có dữ liệu điểm ${skillName.toLowerCase()} trong khoảng thời gian đang chọn.`;
 
   const dispersionWarning = n > 0
-    ? `Phổ điểm có độ lệch chuẩn σ = ${format1Dec(sd)} và khoảng tứ phân vị IQR = ${format1Dec(iqr)} đ (${format1Dec(q1)} - ${format1Dec(q3)} đ), phản ánh ${sd > 1.6 ? `sự phân cực học lực rõ nét với ${bands[0].count} bài dưới 5.0 điểm cần được theo dõi kỹ.` : `mặt bằng tiếp thu kiến thức đồng đều và ổn định.`}`
-    : 'Chưa đủ dữ liệu để tính toán độ phân tán.';
+    ? sd > 1.6 || bands[0].count > 0
+      ? `Phân hóa σ = ${format1Dec(sd)} (vùng lõi 50% từ ${format1Dec(q1)} đến ${format1Dec(q3)}đ, IQR = ${format1Dec(iqr)}đ)${bands[0].count > 0 ? `: có ${bands[0].count} trường hợp dưới 5.0đ (${bands[0].pct}%) cần ôn bổ trợ có mục tiêu.` : ': khoảng cách nhóm giỏi và nhóm trung bình khá rộng, nên áp dụng bài tập phân tầng.'}`
+      : `Phân hóa đồng đều (σ = ${format1Dec(sd)}, vùng lõi ${format1Dec(q1)} – ${format1Dec(q3)}đ): kiến thức ${skillName.toLowerCase()} được tiếp thu chắc và ít chênh lệch.`
+    : '';
 
   const subjectTitle = className ? `ĐÁNH GIÁ PHỔ ĐIỂM CHI TIẾT - ${className.toUpperCase()}` : 'ĐÁNH GIÁ PHỔ ĐIỂM & PHÂN PHỐI HỌC LỰC';
 

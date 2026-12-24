@@ -235,9 +235,9 @@ export const ChartSvgPlot: React.FC<ChartSvgPlotProps> = React.memo(({
         getSvgY,
         visibleSeries,
         seriesPoints,
-        colors: { c1: c1Color, c2: c2Color, hw: hwColor },
+        colors: { c1: c1Color, c2: c2Color, hw: hwColor, mt: mtColor },
       }),
-    [showForecast, total, engine, chartWidth, paddingRight, getSvgX, getSvgY, visibleSeries, seriesPoints, c1Color, c2Color, hwColor]
+    [showForecast, total, engine, chartWidth, paddingRight, getSvgX, getSvgY, visibleSeries, seriesPoints, c1Color, c2Color, hwColor, mtColor]
   );
 
   const seriesRenderConfig = [

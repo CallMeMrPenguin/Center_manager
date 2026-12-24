@@ -40,15 +40,21 @@ export const ScoreFluctuationsSection: React.FC<ScoreFluctuationsSectionProps> =
     const list: any[] = [];
     rawList.forEach(s => {
       const sSessions = (studentSessionsMap[s.student_id] || [])
-        .filter(r => Number(r.check_1) > 0 || Number(r.check_2) > 0 || Number(r.homework) > 0)
+        .filter(r => Number(r.check_1) > 0 || Number(r.check_2) > 0 || Number(r.homework) > 0 || Number(r.mock_test) > 0)
         .sort((a, b) => (a.date > b.date ? 1 : -1));
 
       const getSessionScore = (r: any) => {
         const c1 = Number(r.check_1 || 0);
         const c2 = Number(r.check_2 || 0);
         const hw = Number(r.homework || 0);
-        const valid = [c1, c2, hw].filter(v => v > 0);
-        return valid.length > 0 ? valid.reduce((a, b) => a + b, 0) / valid.length : 0;
+        const mt = Number(r.mock_test || 0);
+        let wSum = 0;
+        let wTot = 0;
+        if (c1 > 0) { wSum += c1 * 0.30; wTot += 0.30; }
+        if (c2 > 0) { wSum += c2 * 0.30; wTot += 0.30; }
+        if (hw > 0) { wSum += hw * 0.05; wTot += 0.05; }
+        if (mt > 0) { wSum += mt * 0.35; wTot += 0.35; }
+        return wTot > 0 ? wSum / wTot : 0;
       };
 
       let baseline = 0;

@@ -17,7 +17,7 @@ import {
 interface InteractiveChartProps {
   sessionChartData: ChartSessionItem[];
   engine: any;
-  fittedLookup: { c1: number[]; c2: number[]; hw: number[] };
+  fittedLookup: { c1: number[]; c2: number[]; hw: number[]; mt?: number[] };
   selectedStudentId: string;
   selectedClassId: string;
   timeView: '1m' | '2m' | '3m' | 'all';

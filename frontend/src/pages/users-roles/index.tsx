@@ -73,6 +73,7 @@ export const UsersRolesPage: React.FC = () => {
         ) : (
           <PermissionsTab
             permissions={permissions}
+            availableRoles={availableRoles}
             saving={savingPermissions}
             onSave={handleSavePermissions}
             onRolesChanged={() => {
