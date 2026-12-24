@@ -17,7 +17,13 @@ import {
   applySemanticTextStyle,
   autoFitColumns,
   computeAutoRowHeight,
+  writeCommentaryBlock,
 } from '../../../utils/excelTheme';
+import {
+  buildRemedialCommentary,
+  buildMasteryCommentary,
+  buildUnitBreakdownCommentary,
+} from './reportExportCommentary';
 
 export function appendRemedialSheet(
   workbook: ExcelJS.Workbook,
@@ -103,6 +109,14 @@ export function appendRemedialSheet(
     });
   });
 
+  writeCommentaryBlock(
+    ws,
+    headerRowNum + 1 + formatted.length,
+    'Nhận Xét & Đánh Giá — Danh Sách Cần Phụ Đạo',
+    buildRemedialCommentary(rows, titleScope),
+    headers.length,
+    colWidths
+  );
   ws.autoFilter = { from: { row: headerRowNum, column: 1 }, to: { row: headerRowNum + formatted.length, column: headers.length } };
   configureMinimalSheet(ws, headerRowNum);
 }
@@ -213,6 +227,23 @@ export function appendMasterySheet(
     });
   });
 
+  const unitStats = parsedUnits.map((pu, uIdx) => {
+    const vals = studentRows.map((sr) => sr.scores[uIdx]).filter((v): v is number => v !== null);
+    return {
+      label: pu.headerLabel.replace('\n', ' · '),
+      isGrammar: pu.isGrammar,
+      avg: vals.length > 0 ? trunc1Dec(vals.reduce((a, b) => a + b, 0) / vals.length) : 0,
+      count: vals.length,
+    };
+  });
+  writeCommentaryBlock(
+    ws,
+    headerRowNum + 1 + studentRows.length,
+    'Nhận Xét & Đánh Giá — Ma Trận Nắm Vững',
+    buildMasteryCommentary({ scopeLabel: titleScope, overallAvg, masteredPct, unitStats }),
+    colCount,
+    colWidths
+  );
   ws.autoFilter = { from: { row: headerRowNum, column: 1 }, to: { row: headerRowNum + studentRows.length, column: colCount } };
   configureMinimalSheet(ws, headerRowNum, 3);
 }
@@ -276,6 +307,14 @@ export function appendUnitBreakdownSheet(
     });
   });
 
+  writeCommentaryBlock(
+    ws,
+    headerRowNum + 1 + rowsData.length,
+    'Nhận Xét & Đánh Giá — Thống Kê Kỹ Năng & Unit',
+    buildUnitBreakdownCommentary(units, titleScope),
+    headers.length,
+    colWidths
+  );
   ws.autoFilter = { from: { row: headerRowNum, column: 1 }, to: { row: headerRowNum + rowsData.length, column: headers.length } };
   configureMinimalSheet(ws, headerRowNum);
 }

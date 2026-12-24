@@ -4,6 +4,7 @@ import { Activity, ChevronDown, ChevronUp, TrendingUp, TrendingDown, Minus } fro
 import { DataTable } from '../../../components/DataTable';
 import { format1Dec, trunc1Dec } from '../../../utils';
 import { appendClassToFilename } from '../../../utils/excelTheme';
+import { exportFluctuationsExcel } from '../utils/exportReportSections';
 
 interface ScoreFluctuationsSectionProps {
   loading: boolean;
@@ -253,6 +254,15 @@ export const ScoreFluctuationsSection: React.FC<ScoreFluctuationsSectionProps> =
           scoreFluctuations[0]?.class_name
         )}
         exportVisibleColumnsOnly={true}
+        onExportExcel={() =>
+          exportFluctuationsExcel({
+            rankings: selectedClassId
+              ? studentRankings.filter((r) => String(r.class_id) === selectedClassId)
+              : studentRankings,
+            sessionRecords,
+            className: scoreFluctuations[0]?.class_name,
+          })
+        }
         data={scoreFluctuations}
         columns={fluctuationColumns}
         loading={loading}

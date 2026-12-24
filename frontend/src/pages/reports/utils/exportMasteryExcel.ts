@@ -11,20 +11,24 @@ import {
   writeTitleBanner,
   writeKpiStrip,
   applyScoreCellStyle,
+  writeCommentaryBlock,
   buildTimestampedExportFilename,
   downloadExcelWorkbook,
 } from '../../../utils/excelTheme';
+import { buildMasteryCommentary } from './reportExportCommentary';
 
 export async function exportMasteryExcel({
   units,
   students,
   className,
   grade,
+  skipCommentary = false,
 }: {
   units: HeatmapUnit[];
   students: HeatmapStudent[];
   className?: string;
   grade?: string;
+  skipCommentary?: boolean;
 }) {
   if (!students || students.length === 0 || !units || units.length === 0) {
     showToast('Chưa có dữ liệu ma trận nắm vững để xuất.', 'warning');
@@ -269,6 +273,31 @@ export async function exportMasteryExcel({
         cell.alignment = { vertical: 'middle', horizontal: 'center' };
       }
     });
+
+    if (!skipCommentary) {
+      const unitStats = parsedUnits.map((pu) => {
+        const stat = unitTotals.get(pu.colKey);
+        return {
+          label: pu.headerLabel.replace('\n', ' · '),
+          isGrammar: pu.isGrammar,
+          avg: stat && stat.count > 0 ? trunc1Dec(stat.sum / stat.count) : 0,
+          count: stat?.count || 0,
+        };
+      });
+      writeCommentaryBlock(
+        ws,
+        footerRowNum + 1,
+        'Nhận Xét & Đánh Giá — Ma Trận Nắm Vững',
+        buildMasteryCommentary({
+          scopeLabel: className ? `Lớp ${className}` : 'Toàn Trung Tâm',
+          overallAvg,
+          masteredPct,
+          unitStats,
+        }),
+        colCount,
+        colWidths
+      );
+    }
 
     ws.autoFilter = {
       from: { row: headerRowNum, column: 1 },

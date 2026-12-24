@@ -15,18 +15,22 @@ import {
   applySemanticTextStyle,
   autoFitColumns,
   computeAutoRowHeight,
+  writeCommentaryBlock,
   buildTimestampedExportFilename,
   downloadExcelWorkbook,
 } from '../../../utils/excelTheme';
+import { buildRemedialCommentary } from './reportExportCommentary';
 
 export async function exportRemedialExcel({
   rows,
   className,
   skillFilter = 'all',
+  skipCommentary = false,
 }: {
   rows: StudentRemedialSummaryRow[];
   className?: string;
   skillFilter?: 'all' | 'grammar' | 'vocab';
+  skipCommentary?: boolean;
 }) {
   if (!rows || rows.length === 0) {
     showToast('Không có dữ liệu học sinh cần phụ đạo để xuất.', 'warning');
@@ -184,6 +188,16 @@ export async function exportRemedialExcel({
       });
     });
 
+    if (!skipCommentary) {
+      writeCommentaryBlock(
+        ws,
+        headerRowNum + 1 + formattedRows.length,
+        'Nhận Xét & Đánh Giá — Danh Sách Cần Phụ Đạo',
+        buildRemedialCommentary(rows, className ? `Lớp ${className}` : 'Toàn Trung Tâm'),
+        colCount,
+        colWidths
+      );
+    }
     ws.autoFilter = {
       from: { row: headerRowNum, column: 1 },
       to: { row: headerRowNum + formattedRows.length, column: colCount },

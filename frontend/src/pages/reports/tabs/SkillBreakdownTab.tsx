@@ -215,6 +215,7 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
                 rows,
                 className: selectedClass?.class_name,
                 skillFilter: sf,
+                skipCommentary: Boolean(selectedStudentId),
               })
             }
             onSelectStudent={(sid) => {
@@ -239,6 +240,7 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
                 students: studentsToExport,
                 className: selectedClass?.class_name,
                 grade: selectedClass?.grade,
+                skipCommentary: Boolean(selectedStudentId),
               })
             }
           />

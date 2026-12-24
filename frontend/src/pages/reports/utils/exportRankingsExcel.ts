@@ -17,9 +17,11 @@ import {
   applySemanticTextStyle,
   applyTrendCellStyle,
   autoFitColumns,
+  writeCommentaryBlock,
   buildTimestampedExportFilename,
   downloadExcelWorkbook,
 } from '../../../utils/excelTheme';
+import { buildRankingsCommentary } from './reportExportCommentary';
 
 export const RANKINGS_COLUMN_ALIASES: Record<string, string> = {
   stt: 'stt',
@@ -292,6 +294,19 @@ export async function exportRankingsExcel({
       });
 
       if (rowsData.length > 0) {
+        writeCommentaryBlock(
+          ws,
+          headerRowNum + 1 + rowsData.length,
+          'Nhận Xét & Đánh Giá — Bảng Xếp Hạng',
+          buildRankingsCommentary(
+            items,
+            sheetName,
+            sheetName !== 'Tất Cả Lớp',
+            Math.max(1, classes.length)
+          ),
+          colCount,
+          colWidths
+        );
         ws.autoFilter = {
           from: { row: headerRowNum, column: 1 },
           to: { row: headerRowNum + rowsData.length, column: colCount },

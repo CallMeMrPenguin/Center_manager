@@ -15,9 +15,11 @@ import {
   applyScoreCellStyle,
   applySemanticTextStyle,
   applyTrendCellStyle,
+  writeCommentaryBlock,
   buildTimestampedExportFilename,
   downloadExcelWorkbook,
 } from '../../../utils/excelTheme';
+import { buildGroupingCommentary } from './reportExportCommentary';
 
 const GROUP_THEME: Record<string, { bg: string; text: string }> = {
   'tier-gioi': { bg: EXCEL_COLORS.emeraldBg, text: EXCEL_COLORS.emeraldText },
@@ -143,6 +145,14 @@ export async function exportGroupingExcel(smartGroups: any[], className: string)
     });
   });
 
+  writeCommentaryBlock(
+    ws,
+    currRow,
+    'Nhận Xét & Đánh Giá — Phân Nhóm Học Tập',
+    buildGroupingCommentary(smartGroups, `Lớp ${className}`),
+    colCount,
+    widths
+  );
   configureMinimalSheet(ws, headerRowNum);
 
   await downloadExcelWorkbook(

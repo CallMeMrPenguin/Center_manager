@@ -6,6 +6,7 @@ import { SinglePenButton } from '../../../components/button';
 import { formatFullDate } from '../utils';
 import { format1Dec } from '../../../utils';
 import { appendClassToFilename } from '../../../utils/excelTheme';
+import { exportGradeHistoryExcel } from '../utils/exportReportSections';
 
 interface StudentGradeHistoryTableProps {
   loading: boolean;
@@ -279,6 +280,13 @@ export const StudentGradeHistoryTable: React.FC<StudentGradeHistoryTableProps> =
           selectedStudentObj
             ? appendClassToFilename(`Lịch Sử Điểm - ${selectedStudentObj.full_name}`, selectedClassName)
             : appendClassToFilename('Lịch Sử Điểm Số', selectedClassName)
+        }
+        onExportExcel={() =>
+          exportGradeHistoryExcel({
+            sessionRecords,
+            className: selectedClassName,
+            studentName: selectedStudentObj?.full_name,
+          })
         }
       />
     </div>

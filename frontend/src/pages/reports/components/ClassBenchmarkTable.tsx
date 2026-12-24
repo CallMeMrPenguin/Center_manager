@@ -4,6 +4,7 @@ import { Scale } from 'lucide-react';
 import { DataTable } from '../../../components/DataTable';
 import { computeClassAnalyticsSd } from '../utils';
 import { format1Dec, trunc1Dec } from '../../../utils';
+import { exportClassBenchmarkExcel } from '../utils/exportReportSections';
 
 interface ClassBenchmarkTableProps {
   loading: boolean;
@@ -182,6 +183,7 @@ export const ClassBenchmarkTable: React.FC<ClassBenchmarkTableProps> = ({
         tableId="reports-class-benchmark-table"
         exportFilename="Bảng So Sánh Các Lớp"
         exportVisibleColumnsOnly={true}
+        onExportExcel={() => exportClassBenchmarkExcel(crossClassBenchmark)}
         data={crossClassBenchmark}
         columns={classBenchmarkColumns}
         loading={loading}

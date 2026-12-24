@@ -5,6 +5,7 @@ import { SegmentedControl } from '../../../components/SegmentedControl';
 import { format1Dec } from '../../../utils';
 import { appendClassToFilename } from '../../../utils/excelTheme';
 import { getMasteryRateStyle, useMasteryRateColors } from './heatmapUtils';
+import { exportUnitBreakdownExcel } from '../utils/exportReportSections';
 
 export interface UnitBreakdownItem {
   skill: string;
@@ -247,6 +248,7 @@ export const UnitBreakdownTable: React.FC<UnitBreakdownTableProps> = ({ data, cl
         searchPlaceholder="Tìm theo bài học, kỹ năng..."
         emptyMessage="Chưa có dữ liệu bài học nào."
         exportFilename={appendClassToFilename('Thống Kê Kỹ Năng & Unit', classNameLabel)}
+        onExportExcel={() => exportUnitBreakdownExcel({ units: filteredData, className: classNameLabel })}
         borderless={true}
         initialSorting={[{ id: 'avg_score', desc: false }]}
       />

@@ -187,6 +187,29 @@ describe('Modern ExcelJS theme & workbook generation', () => {
       'Thống Kê Unit',
       'Lịch Sử Điểm Số',
     ]);
+
+    // Class-level sheets include compact commentary blocks beneath data rows
+    const rankingsSheet = wb.getWorksheet('Bảng Xếp Hạng')!;
+    const hasCommentaryHeader = Array.from({ length: rankingsSheet.rowCount }, (_, i) =>
+      String(rankingsSheet.getCell(i + 1, 1).value || '')
+    ).some((v) => v.includes('NHẬN XÉT'));
+    expect(hasCommentaryHeader).toBe(true);
+
+    // Individual student history export skips commentary cleanly
+    const indivWb = await createExcelWorkbook();
+    appendHistorySheet(indivWb, new Set<string>(), {
+      titleScope: 'Nguyễn Minh An',
+      sessionRecords: sampleRecords,
+      includeClassCol: false,
+      nowStr: '21:25 24/12/2026',
+      skipCommentary: true,
+    });
+    const indivSheet = indivWb.getWorksheet('Lịch Sử Điểm Số')!;
+    const hasIndivCommentary = Array.from({ length: indivSheet.rowCount }, (_, i) =>
+      String(indivSheet.getCell(i + 1, 1).value || '')
+    ).some((v) => v.includes('NHẬN XÉT'));
+    expect(hasIndivCommentary).toBe(false);
+
     const buf = await wb.xlsx.writeBuffer();
     expect(buf.byteLength).toBeGreaterThan(3000);
   });
