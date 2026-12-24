@@ -122,7 +122,6 @@ export const SmartGroupingSection: React.FC<SmartGroupingSectionProps> = ({
               {copiedGroupText ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
               <span>{copiedGroupText ? 'Đã chép' : 'Sao chép'}</span>
             </button>
-            <span className="w-px h-4 bg-slate-200 mx-0.5" />
             <button
               type="button"
               onClick={handleExportExcel}

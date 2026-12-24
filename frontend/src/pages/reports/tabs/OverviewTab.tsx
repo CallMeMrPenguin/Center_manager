@@ -238,6 +238,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         loading={loading}
         sessionRecords={activeSessionRecords.length > 0 ? activeSessionRecords : sessionRecords}
         selectedStudentObj={selectedStudentObj}
+        selectedClassName={classes.find((c) => String(c.id) === selectedClassId)?.class_name}
         stats={stats}
         onOpenEditModal={onOpenEditModal}
         hasSelectedStudent={!!selectedStudentObj}

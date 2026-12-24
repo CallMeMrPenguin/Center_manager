@@ -5,6 +5,7 @@ import { DataTable } from '../../../components/DataTable';
 import { CollapseButton } from '../../../components/button';
 import { WarningSettings } from '../types';
 import { format1Dec } from '../../../utils';
+import { appendClassToFilename } from '../../../utils/excelTheme';
 
 interface EarlyWarningSectionProps {
   loading: boolean;
@@ -272,7 +273,10 @@ export const EarlyWarningSection: React.FC<EarlyWarningSectionProps> = ({
 
           <DataTable
             tableId="reports-warning-table"
-            exportFilename="hoc_sinh_nguy_co"
+            exportFilename={appendClassToFilename(
+              'hoc_sinh_nguy_co',
+              selectedClassId ? studentRankings.find((r) => String(r.class_id) === selectedClassId)?.class_name : undefined
+            )}
             data={atRiskStudents}
             columns={warningColumns}
             loading={loading}

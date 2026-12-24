@@ -158,6 +158,11 @@ export const AssignmentsPage: React.FC = () => {
             assignments={assignments}
             loading={loading}
             isStudent={isStudent}
+            selectedClassName={
+              selectedClassId && selectedClassId !== 'all'
+                ? classes.find((c) => String(c.id) === String(selectedClassId))?.class_name
+                : undefined
+            }
             onEditAssignment={handleOpenEditModal}
             onViewSubmissions={handleViewSubmissions}
             onPlayPreview={handlePlayPreview}

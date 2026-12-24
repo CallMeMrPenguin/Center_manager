@@ -5,6 +5,7 @@ import { DataTable } from '../../../components/DataTable';
 import { CustomSelect, SelectOption } from '../../../components/CustomSelect';
 import { SegmentedControl } from '../../../components/SegmentedControl';
 import { Button, SinglePenButton } from '../../../components/button';
+import { appendClassToFilename } from '../../../utils/excelTheme';
 import { AppUser } from '../types';
 
 interface UsersTabProps {
@@ -372,7 +373,10 @@ export const UsersTab: React.FC<UsersTabProps> = ({
           enableGlobalSearch={true}
           enableColumnVisibility={true}
           enableExport={true}
-          exportFilename="tai_khoan_hoc_sinh"
+          exportFilename={appendClassToFilename(
+            'tai_khoan_hoc_sinh',
+            selectedClass !== 'all' ? selectedClass : undefined
+          )}
           searchPlaceholder="Tìm học sinh theo tên, lớp..."
         />
       )}

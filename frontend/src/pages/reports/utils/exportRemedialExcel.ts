@@ -15,6 +15,7 @@ import {
   applySemanticTextStyle,
   autoFitColumns,
   computeAutoRowHeight,
+  appendClassToFilename,
   downloadExcelWorkbook,
 } from '../../../utils/excelTheme';
 
@@ -254,7 +255,8 @@ export async function exportRemedialExcel({
     }
     configureMinimalSheet(wsDetail, detailStart);
 
-    await downloadExcelWorkbook(workbook, `danh_sach_can_phu_dao_${formatExportTimestamp()}.xlsx`);
+    const exportBase = appendClassToFilename('danh_sach_can_phu_dao', className);
+    await downloadExcelWorkbook(workbook, `${exportBase}_${formatExportTimestamp()}.xlsx`);
     showToast('Đã xuất file Excel danh sách cần phụ đạo!', 'success');
   } catch (err: any) {
     console.error('Lỗi xuất Excel phụ đạo:', err);

@@ -43,6 +43,14 @@ export function getColumnHeaderText(column: any, context: any): string {
   return column.id;
 }
 
+export interface TableMenuAction {
+  id: string;
+  label: string;
+  icon?: React.ReactNode;
+  onClick: () => void;
+  className?: string;
+}
+
 // ─── DataTable Props ────────────────────────────────────────────────────────
 export interface DataTableProps<TData> {
   data: TData[];
@@ -82,6 +90,7 @@ export interface DataTableProps<TData> {
   onRowClick?: (row: TData) => void;
   onRowDoubleClick?: (row: TData) => void;
   onSelectionChange?: (selectedRows: TData[]) => void;
+  onColumnVisibilityChange?: (visibility: VisibilityState) => void;
   renderSubComponent?: (props: { row: Row<TData> }) => React.ReactNode;
   onExportExcel?: (info?: { visibleColumnIds?: string[]; visibleColumns?: any[]; rows?: any[] }) => void;
   onExportDocx?: () => void;
@@ -91,6 +100,7 @@ export interface DataTableProps<TData> {
   // Toolbar slots
   toolbarLeft?: React.ReactNode;
   toolbarRight?: React.ReactNode;
+  extraMenuActions?: TableMenuAction[];
   searchPlaceholder?: string;
 
   // Export & Storage

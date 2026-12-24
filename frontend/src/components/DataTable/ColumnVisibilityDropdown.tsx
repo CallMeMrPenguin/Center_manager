@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { Table } from '@tanstack/react-table';
 import { SegmentedControl } from '../SegmentedControl';
-import { getColumnHeaderText } from './types';
+import { getColumnHeaderText, TableMenuAction } from './types';
 
 interface ColumnVisibilityDropdownProps<TData> {
   table: Table<TData>;
@@ -17,6 +17,8 @@ interface ColumnVisibilityDropdownProps<TData> {
   onAutoFitColumnWidths?: () => void;
   onResetColumnWidths?: () => void;
   onMoveColumn?: (colId: string, direction: 'up' | 'down') => void;
+  extraMenuActions?: TableMenuAction[];
+  showColumnControls?: boolean;
 }
 
 export function ColumnVisibilityDropdown<TData>({
@@ -24,6 +26,8 @@ export function ColumnVisibilityDropdown<TData>({
   onAutoFitColumnWidths,
   onResetColumnWidths,
   onMoveColumn,
+  extraMenuActions,
+  showColumnControls = true,
 }: ColumnVisibilityDropdownProps<TData>) {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'visibility' | 'order'>('visibility');
@@ -59,18 +63,42 @@ export function ColumnVisibilityDropdown<TData>({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 z-[60] w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 space-y-2 animate-mac-dropdown">
-          <SegmentedControl<'visibility' | 'order'>
-            value={activeTab}
-            onChange={setActiveTab}
-            options={[
-              { value: 'visibility', label: 'Hiển Thị' },
-              { value: 'order', label: 'Thứ Tự' },
-            ]}
-            activeColor="bg-[#2563eb]"
-            fit="fluid"
-            size="xs"
-          />
+        <div className="absolute right-0 top-full mt-2 z-[60] w-72 bg-white rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] border-0 p-3 space-y-2.5 animate-mac-dropdown">
+          {extraMenuActions && extraMenuActions.length > 0 && (
+            <div className={`space-y-1 ${showColumnControls ? 'pb-2 border-b border-slate-100' : ''}`}>
+              <div className="text-[10px] font-black uppercase text-slate-400 tracking-wider px-1.5 pb-0.5">
+                Công Cụ Bảng
+              </div>
+              {extraMenuActions.map((act) => (
+                <button
+                  key={act.id}
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    act.onClick();
+                  }}
+                  className={`w-full flex items-center gap-2 px-2.5 py-2 text-xs rounded-xl hover:bg-slate-100 text-slate-700 hover:text-slate-900 font-bold transition cursor-pointer border-0 bg-transparent text-left ${act.className || ''}`}
+                >
+                  {act.icon && <span className="shrink-0">{act.icon}</span>}
+                  <span>{act.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {showColumnControls && (
+            <>
+              <SegmentedControl<'visibility' | 'order'>
+                value={activeTab}
+                onChange={setActiveTab}
+                options={[
+                  { value: 'visibility', label: 'Hiển Thị' },
+                  { value: 'order', label: 'Thứ Tự' },
+                ]}
+                activeColor="bg-[#2563eb]"
+                fit="fluid"
+                size="xs"
+              />
 
           {activeTab === 'visibility' && (
             <div className="space-y-1">
@@ -190,6 +218,8 @@ export function ColumnVisibilityDropdown<TData>({
               </button>
             )}
           </div>
+            </>
+          )}
         </div>
       )}
     </div>

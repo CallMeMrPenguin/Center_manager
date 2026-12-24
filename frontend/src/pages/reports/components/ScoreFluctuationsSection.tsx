@@ -3,6 +3,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Activity, ChevronDown, ChevronUp, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { DataTable } from '../../../components/DataTable';
 import { format1Dec, trunc1Dec } from '../../../utils';
+import { appendClassToFilename } from '../../../utils/excelTheme';
 
 interface ScoreFluctuationsSectionProps {
   loading: boolean;
@@ -247,7 +248,10 @@ export const ScoreFluctuationsSection: React.FC<ScoreFluctuationsSectionProps> =
 
       <DataTable
         tableId="reports-fluctuations-table"
-        exportFilename="bien_dong_diem_so"
+        exportFilename={appendClassToFilename(
+          'bien_dong_diem_so',
+          scoreFluctuations[0]?.class_name
+        )}
         exportVisibleColumnsOnly={true}
         data={scoreFluctuations}
         columns={fluctuationColumns}

@@ -4,13 +4,21 @@ import { History } from 'lucide-react';
 import { DataTable } from '../../../components/DataTable';
 import { StudentResultRecord } from '../types';
 import { trunc1Dec } from '../hooks/useStudentResults';
+import { appendClassToFilename } from '../../../utils/excelTheme';
 
 interface ResultHistoryTableProps {
   records: StudentResultRecord[];
   loading: boolean;
+  selectedClassName?: string;
+  studentName?: string;
 }
 
-export const ResultHistoryTable: React.FC<ResultHistoryTableProps> = ({ records, loading }) => {
+export const ResultHistoryTable: React.FC<ResultHistoryTableProps> = ({
+  records,
+  loading,
+  selectedClassName,
+  studentName,
+}) => {
   const columns = useMemo<ColumnDef<StudentResultRecord>[]>(
     () => [
       {
@@ -169,7 +177,10 @@ export const ResultHistoryTable: React.FC<ResultHistoryTableProps> = ({ records,
         enableGlobalSearch={true}
         enableColumnVisibility={true}
         enableExport={true}
-        exportFilename="ket_qua_hoc_tap"
+        exportFilename={appendClassToFilename(
+          studentName ? appendClassToFilename('ket_qua_hoc_tap', studentName) : 'ket_qua_hoc_tap',
+          selectedClassName
+        )}
         searchPlaceholder="Tìm kiếm theo ngày, lớp, ghi chú..."
         borderless={true}
       />

@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
 import { DataTable } from '../../../components/DataTable';
+import { appendClassToFilename } from '../../../utils/excelTheme';
 import { exportRankingsExcel } from '../utils/exportRankingsExcel';
 import { exportRankingsVisual } from '../utils/exportRankingsVisual';
 import { DistributionScoreBin } from '../utils/distributionAnalytics';
@@ -118,7 +119,10 @@ export const StudentRankingsTable: React.FC<StudentRankingsTableProps> = React.m
 
       <DataTable
         tableId="reports-rankings-table-v2"
-        exportFilename="bang_xep_hang_hoc_sinh"
+        exportFilename={appendClassToFilename(
+          'bang_xep_hang_hoc_sinh',
+          classes.find((c) => String(c.id) === selectedClassId)?.class_name
+        )}
         exportVisibleColumnsOnly={true}
         data={filteredRankings}
         columns={rankingColumns}

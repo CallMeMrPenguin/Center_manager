@@ -23,10 +23,10 @@ import AssignmentsPage from '../pages/assignments';
 import DocumentManager from '../pages/document-manager';
 import UsersRolesPage from '../pages/users-roles';
 import Settings from '../pages/settings';
+import CanvasBoardPage from '../pages/canvas-board';
 
-// Only lazy-load genuinely heavy isolated editor/tool suites (Excalidraw, PDF.js, WASM editors)
+// Only lazy-load secondary tools inside the collapsed Công Cụ menu
 const TestFormatter = lazy(() => import('../pages/test-formatter'));
-const CanvasBoardPage = lazy(() => import('../pages/canvas-board'));
 const WordEditorPage = lazy(() => import('../pages/word-editor'));
 const PDFEditorPage = lazy(() => import('../pages/pdf-editor'));
 const GridEditorPage = lazy(() => import('../pages/grid-editor'));

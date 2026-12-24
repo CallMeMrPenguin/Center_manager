@@ -5,11 +5,13 @@ import { DataTable } from '../../../components/DataTable';
 import { SinglePenButton } from '../../../components/button';
 import { formatFullDate } from '../utils';
 import { format1Dec } from '../../../utils';
+import { appendClassToFilename } from '../../../utils/excelTheme';
 
 interface StudentGradeHistoryTableProps {
   loading: boolean;
   sessionRecords: any[];
   selectedStudentObj: any;
+  selectedClassName?: string;
   stats: any;
   onOpenEditModal: (rec: any) => void;
   hasSelectedStudent: boolean;
@@ -54,6 +56,7 @@ export const StudentGradeHistoryTable: React.FC<StudentGradeHistoryTableProps> =
   loading,
   sessionRecords,
   selectedStudentObj,
+  selectedClassName,
   stats,
   onOpenEditModal,
   hasSelectedStudent,
@@ -272,7 +275,11 @@ export const StudentGradeHistoryTable: React.FC<StudentGradeHistoryTableProps> =
         pageSize={20}
         borderless={true}
         initialSorting={[{ id: 'date', desc: true }]}
-        exportFilename={`lich_su_diem_${selectedStudentObj ? selectedStudentObj.full_name : 'lop'}`}
+        exportFilename={
+          selectedStudentObj
+            ? appendClassToFilename('lich_su_diem', selectedStudentObj.full_name)
+            : appendClassToFilename('lich_su_diem', selectedClassName)
+        }
       />
     </div>
   );

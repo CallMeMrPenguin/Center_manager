@@ -182,18 +182,15 @@ export const MasteryHeatmap: React.FC<MasteryHeatmapProps> = ({
           </button>
 
           {onExportExcel && (
-            <>
-              <span className="w-px h-4 bg-slate-200 mx-0.5" />
-              <button
-                type="button"
-                onClick={() => onExportExcel(filteredUnits, filteredStudents)}
-                disabled={filteredStudents.length === 0 || filteredUnits.length === 0}
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold border-0 shadow-none disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
-              >
-                <FileSpreadsheet size={14} className="text-emerald-600" />
-                <span>Xuất Excel</span>
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => onExportExcel(filteredUnits, filteredStudents)}
+              disabled={filteredStudents.length === 0 || filteredUnits.length === 0}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold border-0 shadow-none disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+            >
+              <FileSpreadsheet size={14} className="text-emerald-600" />
+              <span>Xuất Excel</span>
+            </button>
           )}
         </div>
       </div>

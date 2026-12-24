@@ -6,7 +6,6 @@ const HEAVY_TAB_IMPORTERS: Record<string, () => Promise<{ default: ComponentType
   'word-editor': () => import('../pages/word-editor'),
   'pdf-editor': () => import('../pages/pdf-editor'),
   'grid-editor': () => import('../pages/grid-editor'),
-  'canvas-board': () => import('../pages/canvas-board'),
   'ui-showcase': () => import('../pages/ui-showcase'),
 };
 

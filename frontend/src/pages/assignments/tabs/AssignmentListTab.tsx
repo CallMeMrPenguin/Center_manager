@@ -4,11 +4,13 @@ import { DataTable } from '../../../components/DataTable';
 import { Button, SinglePenButton } from '../../../components/button';
 import { Assignment } from '../types';
 import { format1Dec } from '../../../utils';
+import { appendClassToFilename } from '../../../utils/excelTheme';
 
 interface AssignmentListTabProps {
   assignments: Assignment[];
   loading: boolean;
   isStudent?: boolean;
+  selectedClassName?: string;
   onEditAssignment: (assignment: Assignment) => void;
   onViewSubmissions: (assignment: Assignment) => void;
   onPlayPreview: (assignment: Assignment) => void;
@@ -19,6 +21,7 @@ export const AssignmentListTab: React.FC<AssignmentListTabProps> = ({
   assignments,
   loading,
   isStudent = false,
+  selectedClassName,
   onEditAssignment,
   onViewSubmissions,
   onPlayPreview,
@@ -167,7 +170,7 @@ export const AssignmentListTab: React.FC<AssignmentListTabProps> = ({
       columns={columns}
       loading={loading}
       pageSize={20}
-      exportFilename="danh_sach_bai_tap_venha"
+      exportFilename={appendClassToFilename('danh_sach_bai_tap_venha', selectedClassName)}
       searchPlaceholder={isStudent ? 'Tìm bài tập...' : 'Tìm theo tiêu đề, lớp học...'}
       onRowClick={(row) => {
         if (isStudent) {

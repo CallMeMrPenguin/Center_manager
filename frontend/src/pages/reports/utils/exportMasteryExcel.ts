@@ -11,6 +11,7 @@ import {
   writeTitleBanner,
   writeKpiStrip,
   applyScoreCellStyle,
+  appendClassToFilename,
   downloadExcelWorkbook,
 } from '../../../utils/excelTheme';
 
@@ -272,7 +273,8 @@ export async function exportMasteryExcel({
     // Freeze header rows AND left 3 identifier columns (STT, Học Sinh, TB Cá Nhân)
     configureMinimalSheet(ws, headerRowNum, 3);
 
-    await downloadExcelWorkbook(workbook, `ma_tran_nam_vung_kien_thuc_${formatExportTimestamp()}.xlsx`);
+    const exportBase = appendClassToFilename('ma_tran_nam_vung_kien_thuc', className);
+    await downloadExcelWorkbook(workbook, `${exportBase}_${formatExportTimestamp()}.xlsx`);
     showToast('Đã xuất file Excel ma trận nắm vững kiến thức!', 'success');
   } catch (err: any) {
     console.error('Lỗi xuất Excel ma trận:', err);

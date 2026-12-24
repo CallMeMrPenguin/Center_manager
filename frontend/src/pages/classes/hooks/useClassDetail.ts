@@ -4,6 +4,12 @@ import { api } from '../../../api';
 import { showToast } from '../../../components/Toast';
 import { getLocalDateStr, notifyDataChanged } from '../../../utils';
 import { parseAndFormatScore, applyAutoAttendanceStatus } from '../utils/attendanceHelpers';
+import {
+  persistAttendanceDraft,
+  loadAttendanceDraft,
+  clearAttendanceDraft,
+  sendKeepaliveAttendanceSave,
+} from '../utils/attendanceDraftStorage';
 
 export function useClassDetail(selectedClass: ClassItem | null) {
   const [enrolledStudents, setEnrolledStudents] = useState<EnrolledStudent[]>([]);
@@ -43,22 +49,30 @@ export function useClassDetail(selectedClass: ClassItem | null) {
       ]);
 
       let recs = attData?.records || [];
-      // Restore unsaved draft from sessionStorage if available
-      try {
-        const savedDraft = sessionStorage.getItem(`cm_draft_${clsId}_${dateStr}`);
-        if (savedDraft) {
-          const parsedDraft = JSON.parse(savedDraft);
-          if (Array.isArray(parsedDraft) && parsedDraft.length > 0) {
-            recs = parsedDraft;
-            isDirtyRef.current = true;
-          }
-        }
-      } catch (_) {}
+      const draftRecords = loadAttendanceDraft(clsId, dateStr);
+      const restoredDraft = Boolean(draftRecords);
+      if (draftRecords) {
+        recs = draftRecords;
+        isDirtyRef.current = true;
+      }
 
       attendanceRecordsRef.current = recs;
       setAttendanceRecords(recs);
       setEnrolledStudents(enrolled || []);
-      if (!isDirtyRef.current) isDirtyRef.current = false;
+      if (!restoredDraft) {
+        isDirtyRef.current = false;
+      } else {
+        const { records: finalRecs } = applyAutoAttendanceStatus([...recs]);
+        api.saveClassAttendance(clsId, dateStr, finalRecs)
+          .then(() => {
+            if (currentClassIdRef.current === clsId && currentDateRef.current === dateStr) {
+              isDirtyRef.current = false;
+              clearAttendanceDraft(clsId, dateStr);
+              notifyDataChanged(['attendance', 'reports', 'analytics']);
+            }
+          })
+          .catch(() => {});
+      }
 
       if (slots && Array.isArray(slots)) {
         const dayMap: Record<string, number> = {
@@ -127,53 +141,48 @@ export function useClassDetail(selectedClass: ClassItem | null) {
       isDirtyRef.current = false;
       lastSavedRevRef.current = revisionRef.current;
       await api.saveClassAttendance(classId, dateStr, finalRecords);
-      sessionStorage.removeItem(`cm_draft_${classId}_${dateStr}`);
+      clearAttendanceDraft(classId, dateStr);
       if (!silent) {
         showToast('Đã tự động lưu bảng điểm!', 'success');
       }
       notifyDataChanged(['attendance', 'reports', 'analytics']);
     } catch (err: any) {
+      isDirtyRef.current = true;
       console.error('Tự động lưu bảng điểm thất bại:', err);
     }
   }, [applyAutoAttendanceStatus, attendanceRecords]);
 
-  // Flush on unmount, page refresh (F5), or tab hide
+  // Guaranteed crash/close-safe flush on pagehide, beforeunload, tab hide, or unmount
   useEffect(() => {
-    const handleBeforeUnload = () => {
+    const flushKeepalive = () => {
       const classId = currentClassIdRef.current;
       const dateStr = currentDateRef.current;
       if (isDirtyRef.current && classId && dateStr) {
         const currentRecords = attendanceRecordsRef.current.length > 0 ? attendanceRecordsRef.current : [];
+        if (currentRecords.length === 0) return;
         const { records: finalRecords } = applyAutoAttendanceStatus(currentRecords);
-        try {
-          const payload = JSON.stringify({ date: dateStr, records: finalRecords });
-          if (navigator.sendBeacon) {
-            navigator.sendBeacon(`/api/classes/${classId}/attendance`, new Blob([payload], { type: 'application/json' }));
-          } else {
-            api.saveClassAttendance(classId, dateStr, finalRecords).catch(() => {});
-          }
-        } catch {
-          api.saveClassAttendance(classId, dateStr, finalRecords).catch(() => {});
-        }
+        persistAttendanceDraft(classId, dateStr, finalRecords);
+        sendKeepaliveAttendanceSave(classId, dateStr, finalRecords);
       }
     };
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden' && isDirtyRef.current) {
+        flushKeepalive();
         flushSaveAttendance(true);
       }
     };
 
-    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('beforeunload', flushKeepalive);
+    window.addEventListener('pagehide', flushKeepalive);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('beforeunload', flushKeepalive);
+      window.removeEventListener('pagehide', flushKeepalive);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      const classId = currentClassIdRef.current;
-      const dateStr = currentDateRef.current;
-      if (isDirtyRef.current && classId && dateStr) {
-        api.saveClassAttendance(classId, dateStr, attendanceRecordsRef.current).catch(() => {});
+      if (isDirtyRef.current) {
+        flushKeepalive();
       }
     };
   }, [applyAutoAttendanceStatus, flushSaveAttendance]);
@@ -200,13 +209,11 @@ export function useClassDetail(selectedClass: ClassItem | null) {
       attendanceRecordsRef.current = newRecs;
       isDirtyRef.current = true;
 
-      // Fail-safe draft in sessionStorage checkpoint
+      // Crash-safe checkpoint in localStorage on every single edit
       const cid = currentClassIdRef.current;
       const cdate = currentDateRef.current;
       if (cid && cdate) {
-        try {
-          sessionStorage.setItem(`cm_draft_${cid}_${cdate}`, JSON.stringify(newRecs));
-        } catch (_) {}
+        persistAttendanceDraft(cid, cdate, newRecs);
       }
 
       if (stateUpdateTimerRef.current) {
@@ -217,35 +224,47 @@ export function useClassDetail(selectedClass: ClassItem | null) {
         setAttendanceRecords(newRecs);
       }
 
-      // Zero-Jank Background Auto-Save (Snapshot Queue Pattern)
-      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
-      autoSaveTimerRef.current = setTimeout(async () => {
-        const classId = currentClassIdRef.current;
-        const dateStr = currentDateRef.current;
-        if (!isDirtyRef.current || !classId || !dateStr || isSavingRef.current) return;
-
-        const revToSave = revisionRef.current;
-        if (revToSave <= lastSavedRevRef.current) return;
-
-        const { records: snapshotRecords } = applyAutoAttendanceStatus([...attendanceRecordsRef.current]);
-        isSavingRef.current = true;
-        try {
-          await api.saveClassAttendance(classId, dateStr, snapshotRecords);
-          lastSavedRevRef.current = revToSave;
-          if (revisionRef.current === revToSave) {
-            isDirtyRef.current = false;
-            try { sessionStorage.removeItem(`cm_draft_${classId}_${dateStr}`); } catch (_) {}
-            startTransition(() => setAutoSaveStatus('saved'));
-            setTimeout(() => {
-              startTransition(() => setAutoSaveStatus((c) => (c === 'saved' ? 'idle' : c)));
-            }, 2000);
+      // Fast Background Auto-Save (500ms debounce + follow-up re-flush if edited during save)
+      const scheduleAutoSave = () => {
+        if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+        autoSaveTimerRef.current = setTimeout(async () => {
+          const classId = currentClassIdRef.current;
+          const dateStr = currentDateRef.current;
+          if (!isDirtyRef.current || !classId || !dateStr) return;
+          if (isSavingRef.current) {
+            scheduleAutoSave();
+            return;
           }
-        } catch (e) {
-          console.error('Tự động lưu bảng điểm thất bại:', e);
-        } finally {
-          isSavingRef.current = false;
-        }
-      }, 1200);
+
+          const revToSave = revisionRef.current;
+          if (revToSave <= lastSavedRevRef.current) return;
+
+          const { records: snapshotRecords } = applyAutoAttendanceStatus([...attendanceRecordsRef.current]);
+          isSavingRef.current = true;
+          startTransition(() => setAutoSaveStatus('saving'));
+          try {
+            await api.saveClassAttendance(classId, dateStr, snapshotRecords);
+            lastSavedRevRef.current = revToSave;
+            if (revisionRef.current === revToSave) {
+              isDirtyRef.current = false;
+              clearAttendanceDraft(classId, dateStr);
+              notifyDataChanged(['attendance', 'reports', 'analytics']);
+              startTransition(() => setAutoSaveStatus('saved'));
+              setTimeout(() => {
+                startTransition(() => setAutoSaveStatus((c) => (c === 'saved' ? 'idle' : c)));
+              }, 1800);
+            } else {
+              scheduleAutoSave();
+            }
+          } catch (e) {
+            console.error('Tự động lưu bảng điểm thất bại:', e);
+            startTransition(() => setAutoSaveStatus('idle'));
+          } finally {
+            isSavingRef.current = false;
+          }
+        }, 500);
+      };
+      scheduleAutoSave();
     },
     [applyAutoAttendanceStatus]
   );
@@ -255,7 +274,7 @@ export function useClassDetail(selectedClass: ClassItem | null) {
     if (isDirtyRef.current && selectedClass) {
       try {
         await api.saveClassAttendance(selectedClass.id, attendanceDate, attendanceRecordsRef.current);
-        sessionStorage.removeItem(`cm_draft_${selectedClass.id}_${attendanceDate}`);
+        clearAttendanceDraft(selectedClass.id, attendanceDate);
         isDirtyRef.current = false;
         notifyDataChanged(['attendance', 'reports', 'analytics']);
       } catch (e) {}
@@ -279,7 +298,7 @@ export function useClassDetail(selectedClass: ClassItem | null) {
       isDirtyRef.current = false;
       lastSavedRevRef.current = revisionRef.current;
       await api.saveClassAttendance(selectedClass.id, attendanceDate, finalRecords);
-      sessionStorage.removeItem(`cm_draft_${selectedClass.id}_${attendanceDate}`);
+      clearAttendanceDraft(selectedClass.id, attendanceDate);
       startTransition(() => setAutoSaveStatus('saved'));
       showToast('Đã lưu bảng điểm danh và điểm học sinh vào cơ sở dữ liệu!', 'success');
       notifyDataChanged(['attendance', 'reports', 'analytics']);
@@ -337,9 +356,7 @@ export function useClassDetail(selectedClass: ClassItem | null) {
       autoSaveTimerRef.current = null;
     }
     isDirtyRef.current = false;
-    try {
-      sessionStorage.removeItem(`cm_draft_${selectedClass.id}_${attendanceDate}`);
-    } catch (_) {}
+    clearAttendanceDraft(selectedClass.id, attendanceDate);
 
     // Optimistically update enrolled students and attendance records immediately for 0ms lag
     setEnrolledStudents((prev) => prev.filter((s) => s.id !== stId));

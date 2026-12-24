@@ -247,7 +247,7 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
 
       {activeSubTab === 'units' && (
         <div className="animate-cascade-1">
-          <UnitBreakdownTable data={unitBreakdown} />
+          <UnitBreakdownTable data={unitBreakdown} classNameLabel={selectedClass?.class_name} />
         </div>
       )}
     </div>

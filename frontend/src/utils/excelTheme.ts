@@ -360,6 +360,14 @@ export function computeAutoRowHeight(
   return Math.min(maxHeight, Math.max(minHeight, Math.ceil(maxLines * 15.5) + 10));
 }
 
+export function appendClassToFilename(base: string, className?: string): string {
+  const cleanClass = (className || '').replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '');
+  if (!cleanClass || /^tất_cả/i.test(cleanClass) || /^all$/i.test(cleanClass)) {
+    return base;
+  }
+  return `${base}_${cleanClass}`;
+}
+
 export async function downloadExcelWorkbook(workbook: ExcelJS.Workbook, fileBaseName: string) {
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], {

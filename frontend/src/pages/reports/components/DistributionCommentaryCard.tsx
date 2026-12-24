@@ -97,22 +97,22 @@ export const DistributionCommentaryCard: React.FC<DistributionCommentaryCardProp
 
                 {isTooltipActive && (
                   <div className="absolute right-0 top-full mt-2 z-50 w-72 sm:w-80 p-3.5 rounded-2xl bg-white border-0 text-xs shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] space-y-2">
-                    <div className="flex items-center justify-between text-blue-700 font-bold border-b border-slate-100 pb-1.5">
-                      <span className="uppercase text-[10px] tracking-wider">
-                        Ý Nghĩa: {item.tooltipTitle}
+                    <div className="flex items-center justify-between gap-2 text-blue-600 font-extrabold border-b border-slate-100 pb-2">
+                      <span className="text-xs truncate">
+                        {item.tooltipTitle}
                       </span>
                       <button
                         type="button"
                         onClick={() => setActiveTooltipId(null)}
-                        className="text-slate-400 hover:text-slate-700 cursor-pointer border-0 bg-transparent"
+                        className="text-slate-400 hover:text-slate-700 cursor-pointer border-0 bg-transparent shrink-0"
                       >
                         <X size={13} />
                       </button>
                     </div>
-                    <p className="text-slate-600 leading-relaxed text-[11px]">
+                    <p className="text-slate-600 leading-relaxed text-[11px] font-medium">
                       {item.tooltipDesc}
                     </p>
-                    <div className="bg-slate-50 p-2.5 rounded-xl space-y-1 font-mono text-[10px]">
+                    <div className="border-t border-slate-100 pt-2 space-y-1 font-mono text-[10px]">
                       <div className="text-blue-700 font-bold">
                         {item.tooltipFormula}
                       </div>

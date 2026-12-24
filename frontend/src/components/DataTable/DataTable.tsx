@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import {
   useReactTable, getCoreRowModel, getPaginationRowModel, getSortedRowModel,
   getFilteredRowModel, getGroupedRowModel, getExpandedRowModel, ColumnDef,
@@ -27,10 +27,11 @@ export function DataTable<TData>({
   enableRowExpansion = false, enableColumnPinning = false, enableMultiSort = true,
   enableVirtualization, enableExport = true, stickyHeader = true, stickyFirstColumn = false,
   initialSorting = [], initialColumnVisibility = {}, initialColumnPinning = {},
-  initialColumnAlignments = {}, onRowClick, onRowDoubleClick, onSelectionChange, renderSubComponent,
+  initialColumnAlignments = {}, onRowClick, onRowDoubleClick, onSelectionChange,
+  onColumnVisibilityChange, renderSubComponent,
   onExportExcel, onExportDocx, onExportPdf, onExportPng, toolbarLeft, toolbarRight,
-  searchPlaceholder = 'Tìm kiếm...', exportFilename = 'export', exportVisibleColumnsOnly = false,
-  tableId, borderless = false, getRowClassName,
+  extraMenuActions, searchPlaceholder = 'Tìm kiếm...', exportFilename = 'export',
+  exportVisibleColumnsOnly = false, tableId, borderless = false, getRowClassName,
 }: DataTableProps<TData>) {
   const tableScrollRef = useRef<HTMLDivElement>(null);
 
@@ -58,6 +59,10 @@ export function DataTable<TData>({
   });
 
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
+
+  useEffect(() => {
+    onColumnVisibilityChange?.(columnVisibility);
+  }, [columnVisibility, onColumnVisibilityChange]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
@@ -248,6 +253,7 @@ export function DataTable<TData>({
         borderless={borderless}
         toolbarLeft={toolbarLeft}
         toolbarRight={toolbarRight}
+        extraMenuActions={extraMenuActions}
         selectedCount={selectedCount}
         totalFiltered={totalFiltered}
         hasActiveFilter={hasActiveFilter}

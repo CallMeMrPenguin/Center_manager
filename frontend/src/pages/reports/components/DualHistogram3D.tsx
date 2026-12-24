@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '../../../context/ThemeContext';
 
 interface DualHistogram3DProps {
@@ -21,6 +22,9 @@ interface MilestoneStat {
 
 export const DualHistogram3D: React.FC<DualHistogram3DProps> = ({ classA, classB }) => {
   const { isDark } = useTheme();
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [mousePos, setMousePos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   // Milestones in ascending order (từ bé đến lớn: Kém -> Yếu -> Trung Bình -> Khá -> Giỏi -> Xuất Sắc)
   // Each milestone has its unique distinct color applied to the X-axis
@@ -83,8 +87,24 @@ export const DualHistogram3D: React.FC<DualHistogram3DProps> = ({ classA, classB
   }
   const uniqueYTicks = Array.from(new Set(yTicks)).sort((a, b) => a - b);
 
+  const hoveredStat = hoveredIdx !== null ? statsList[hoveredIdx] : null;
+  const wrapW = wrapperRef.current?.clientWidth || 560;
+  const cardW = 232;
+  const tipLeft = mousePos.x + 16 + cardW > wrapW - 8 ? Math.max(8, mousePos.x - cardW - 16) : mousePos.x + 16;
+  const tipTop = Math.max(8, mousePos.y - 68);
+
   return (
-    <div className="relative w-full pt-1 select-none">
+    <div
+      ref={wrapperRef}
+      className="relative w-full pt-1 select-none"
+      onMouseMove={(e) => {
+        const rect = wrapperRef.current?.getBoundingClientRect();
+        if (rect) {
+          setMousePos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+        }
+      }}
+      onMouseLeave={() => setHoveredIdx(null)}
+    >
       <div className="relative w-full overflow-x-auto overflow-y-hidden">
         <svg
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
@@ -182,7 +202,20 @@ export const DualHistogram3D: React.FC<DualHistogram3DProps> = ({ classA, classB
             const basePlateB = `${x0_B},${baseY} ${x1_B},${baseY} ${x1_B + depthX},${baseY - depthY} ${x0_B + depthX},${baseY - depthY}`;
 
             return (
-              <g key={m.id} className="transition-all duration-300">
+              <g
+                key={m.id}
+                onMouseEnter={() => setHoveredIdx(i)}
+                onMouseLeave={() => setHoveredIdx(null)}
+                className="transition-all duration-200 cursor-pointer"
+              >
+                {/* Invisible hit slot for smooth hovering across the milestone pair */}
+                <rect
+                  x={slotStartX}
+                  y={paddingTop}
+                  width={slotWidth}
+                  height={baseY - paddingTop + 36}
+                  fill="transparent"
+                />
                 {/* ── CLASS A 3D COLUMN ── */}
                 <g>
                   {m.countA > 0 ? (
@@ -274,6 +307,61 @@ export const DualHistogram3D: React.FC<DualHistogram3DProps> = ({ classA, classB
           })}
         </svg>
       </div>
+
+      {/* Unified Line-Graph Standard Hover Popup */}
+      <AnimatePresence>
+        {hoveredStat && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ duration: 0.12, ease: 'easeOut' }}
+            className="absolute z-40 pointer-events-none bg-white border-0 p-3.5 rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] text-xs font-sans select-none"
+            style={{ left: `${tipLeft}px`, top: `${tipTop}px`, width: `${cardW}px` }}
+          >
+            <div className="font-black text-slate-900 border-b border-slate-100 pb-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: hoveredStat.color }} />
+                <span className="text-blue-600 font-extrabold truncate">{hoveredStat.name}</span>
+              </div>
+              <span className="text-[10px] text-slate-500 font-mono bg-slate-100 px-1.5 py-0.5 rounded-md font-semibold shrink-0">
+                {hoveredStat.range}
+              </span>
+            </div>
+
+            <div className="space-y-1.5 pt-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
+                  <span className="font-bold text-slate-700 truncate">{classA.name}</span>
+                </div>
+                <span className="font-mono font-black text-blue-600 shrink-0">
+                  {hoveredStat.countA} HS ({hoveredStat.pctA}%)
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="w-2 h-2 rounded-full bg-cyan-500 shrink-0" />
+                  <span className="font-bold text-slate-700 truncate">{classB.name}</span>
+                </div>
+                <span className="font-mono font-black text-cyan-600 shrink-0">
+                  {hoveredStat.countB} HS ({hoveredStat.pctB}%)
+                </span>
+              </div>
+
+              <div className="border-t border-slate-100 pt-2 mt-1 flex items-center justify-between gap-2">
+                <span className="text-slate-700 font-extrabold">Chênh lệch</span>
+                <span className="font-mono font-black text-slate-900">
+                  {hoveredStat.pctA - hoveredStat.pctB > 0
+                    ? `+${hoveredStat.pctA - hoveredStat.pctB}%`
+                    : `${hoveredStat.pctA - hoveredStat.pctB}%`}
+                </span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

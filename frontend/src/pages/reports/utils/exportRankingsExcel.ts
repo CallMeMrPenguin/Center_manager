@@ -17,6 +17,7 @@ import {
   applySemanticTextStyle,
   applyTrendCellStyle,
   autoFitColumns,
+  appendClassToFilename,
   downloadExcelWorkbook,
 } from '../../../utils/excelTheme';
 
@@ -298,6 +299,7 @@ export async function exportRankingsExcel({
       configureMinimalSheet(ws, headerRowNum);
     };
 
+    let exportBase = 'bang_xep_hang_hoc_sinh';
     if (!selectedClassId || selectedClassId === 'all') {
       addClassSheet('Tất Cả Lớp', studentRankings);
       const groups: Record<string, any[]> = {};
@@ -309,10 +311,12 @@ export async function exportRankingsExcel({
       Object.keys(groups).sort().forEach((cName) => addClassSheet(cName, groups[cName]));
     } else {
       const selClassObj = classes.find((c) => String(c.id) === selectedClassId);
-      addClassSheet(selClassObj?.class_name || 'Bảng Xếp Hạng', filteredRankings);
+      const clsName = selClassObj?.class_name || 'Bảng Xếp Hạng';
+      exportBase = appendClassToFilename('bang_xep_hang_hoc_sinh', selClassObj?.class_name);
+      addClassSheet(clsName, filteredRankings);
     }
 
-    await downloadExcelWorkbook(workbook, `bang_xep_hang_hoc_sinh_${formatExportTimestamp()}.xlsx`);
+    await downloadExcelWorkbook(workbook, `${exportBase}_${formatExportTimestamp()}.xlsx`);
     showToast('Đã xuất file Excel bảng xếp hạng!', 'success');
   } catch (err: any) {
     console.error('Lỗi xuất Excel xếp hạng:', err);

@@ -8,6 +8,7 @@ import { PageHeader } from '../../components/layout';
 import { ScheduleDatePicker } from './components/ScheduleDatePicker';
 import { DataTable } from '../../components/DataTable';
 import { getLocalDateStr } from '../../utils';
+import { appendClassToFilename } from '../../utils/excelTheme';
 import { registerGoogleHolidays } from '../../utils/vietnamHolidays';
 import {
   ClassSession, PALETTE_20, DAY_HDRS,
@@ -369,7 +370,10 @@ export default function SchedulePage() {
           <div className="flex flex-col flex-1 min-h-0 overflow-auto">
             <DataTable
               tableId="schedule-table"
-              exportFilename="lich_hoc"
+              exportFilename={appendClassToFilename(
+                'lich_hoc',
+                classFilter ? classesList.find((c) => String(c.id) === String(classFilter))?.class_name : undefined
+              )}
               data={sessions}
               columns={sessionColumns}
               loading={loading}

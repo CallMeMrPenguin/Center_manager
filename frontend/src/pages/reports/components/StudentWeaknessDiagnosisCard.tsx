@@ -271,33 +271,19 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
     [skillFilter, expandedRowIds]
   );
 
+  const exportBaseName = classNameLabel
+    ? `danh_sach_hoc_sinh_can_phu_dao_${classNameLabel.replace(/[\\/:*?"<>|\s]+/g, '_')}`
+    : 'danh_sach_hoc_sinh_can_phu_dao';
+
   return (
-    <div className="bg-white border-0 rounded-2xl p-5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] space-y-4 select-none">
-      {/* Header & Skill Filter */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-100">
-        <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
-          Danh Sách Cần Phụ Đạo {classNameLabel ? `· ${classNameLabel}` : ''}
-        </h3>
-
-        <SegmentedControl<'all' | 'grammar' | 'vocab'>
-          value={skillFilter}
-          onChange={setSkillFilter}
-          options={[
-            { value: 'all', label: 'Tất Cả', badge: stats.totalStudents },
-            { value: 'grammar', label: 'Ngữ Pháp', badge: stats.grammarStudents },
-            { value: 'vocab', label: 'Từ Vựng', badge: stats.vocabStudents },
-          ]}
-          size="sm"
-        />
-      </div>
-
-      {/* Compact Metric Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div className="bg-slate-50 p-3 rounded-xl">
-          <span className="text-slate-500 block text-[10px] uppercase font-black">
+    <div className="space-y-4 select-none">
+      {/* 1. Elevated KPI Strip on page canvas so each card stands out clearly */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 text-xs">
+        <div className="bg-white p-4 rounded-2xl shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] flex flex-col justify-between gap-1.5">
+          <span className="text-slate-500 block text-[10.5px] uppercase font-black tracking-wider">
             Học Sinh Cần Bổ Trợ
           </span>
-          <span className="text-lg font-black text-amber-600 font-mono">
+          <span className="text-xl font-black text-amber-600 font-mono tabular-nums">
             {skillFilter === 'grammar'
               ? stats.grammarStudents
               : skillFilter === 'vocab'
@@ -306,11 +292,12 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
             em
           </span>
         </div>
-        <div className="bg-rose-50/70 p-3 rounded-xl">
-          <span className="text-rose-600 block text-[10px] uppercase font-black">
+
+        <div className="bg-white p-4 rounded-2xl shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] flex flex-col justify-between gap-1.5">
+          <span className="text-rose-600 block text-[10.5px] uppercase font-black tracking-wider">
             Phụ Đạo Gấp (&lt;5.0)
           </span>
-          <span className="text-lg font-black text-rose-700 font-mono">
+          <span className="text-xl font-black text-rose-700 font-mono tabular-nums">
             {skillFilter === 'grammar'
               ? stats.urgentGrammarCount
               : skillFilter === 'vocab'
@@ -319,47 +306,74 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
             em
           </span>
         </div>
-        <div
+
+        <button
+          type="button"
           onClick={() => setSkillFilter(skillFilter === 'grammar' ? 'all' : 'grammar')}
-          className={`p-3 rounded-xl cursor-pointer transition-colors ${
-            skillFilter === 'grammar' ? 'bg-purple-100/80' : 'bg-slate-50 hover:bg-purple-50'
+          className={`text-left p-4 rounded-2xl cursor-pointer transition-all border-0 flex flex-col justify-between gap-1.5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] ${
+            skillFilter === 'grammar'
+              ? 'bg-purple-50 ring-2 ring-purple-400/60'
+              : 'bg-white hover:bg-purple-50/40'
           }`}
         >
-          <span className="text-purple-700 block text-[10px] uppercase font-black">
+          <span className="text-purple-700 block text-[10.5px] uppercase font-black tracking-wider">
             Lượt Hổng Ngữ Pháp
           </span>
-          <span className="text-lg font-black text-purple-700 font-mono">
+          <span className="text-xl font-black text-purple-700 font-mono tabular-nums">
             {stats.totalGrammarWeak} chuyên đề
           </span>
-        </div>
-        <div
+        </button>
+
+        <button
+          type="button"
           onClick={() => setSkillFilter(skillFilter === 'vocab' ? 'all' : 'vocab')}
-          className={`p-3 rounded-xl cursor-pointer transition-colors ${
-            skillFilter === 'vocab' ? 'bg-blue-100/80' : 'bg-slate-50 hover:bg-blue-50'
+          className={`text-left p-4 rounded-2xl cursor-pointer transition-all border-0 flex flex-col justify-between gap-1.5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] ${
+            skillFilter === 'vocab'
+              ? 'bg-blue-50 ring-2 ring-blue-400/60'
+              : 'bg-white hover:bg-blue-50/40'
           }`}
         >
-          <span className="text-blue-700 block text-[10px] uppercase font-black">
+          <span className="text-blue-700 block text-[10.5px] uppercase font-black tracking-wider">
             Lượt Hổng Từ Vựng
           </span>
-          <span className="text-lg font-black text-blue-700 font-mono">
+          <span className="text-xl font-black text-blue-700 font-mono tabular-nums">
             {stats.totalVocabWeak} chuyên đề
           </span>
-        </div>
+        </button>
       </div>
 
-      {/* DataTable */}
-      <DataTable
-        tableId="student-weakness-diagnosis-table"
-        exportFilename="danh_sach_hoc_sinh_can_phu_dao"
-        data={filteredData}
-        columns={columns}
-        searchPlaceholder="Tìm học sinh theo tên..."
-        emptyMessage="Không có học sinh nào cần phụ đạo trong phạm vi này."
-        pageSize={20}
-        borderless={true}
-        onExportExcel={onExportExcel ? () => onExportExcel(filteredData, skillFilter) : undefined}
-        onRowDoubleClick={(row) => onSelectStudent?.(row.student_id)}
-      />
+      {/* 2. Clean Table Card */}
+      <div className="bg-white border-0 rounded-2xl p-5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-100">
+          <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+            Danh Sách Cần Phụ Đạo {classNameLabel ? `· ${classNameLabel}` : ''}
+          </h3>
+
+          <SegmentedControl<'all' | 'grammar' | 'vocab'>
+            value={skillFilter}
+            onChange={setSkillFilter}
+            options={[
+              { value: 'all', label: 'Tất Cả', badge: stats.totalStudents },
+              { value: 'grammar', label: 'Ngữ Pháp', badge: stats.grammarStudents },
+              { value: 'vocab', label: 'Từ Vựng', badge: stats.vocabStudents },
+            ]}
+            size="sm"
+          />
+        </div>
+
+        <DataTable
+          tableId="student-weakness-diagnosis-table"
+          exportFilename={exportBaseName}
+          data={filteredData}
+          columns={columns}
+          searchPlaceholder="Tìm học sinh theo tên..."
+          emptyMessage="Không có học sinh nào cần phụ đạo trong phạm vi này."
+          pageSize={20}
+          borderless={true}
+          onExportExcel={onExportExcel ? () => onExportExcel(filteredData, skillFilter) : undefined}
+          onRowDoubleClick={(row) => onSelectStudent?.(row.student_id)}
+        />
+      </div>
     </div>
   );
 };

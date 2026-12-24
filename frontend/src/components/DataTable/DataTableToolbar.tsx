@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Table } from '@tanstack/react-table';
 import { ExportDropdown } from './ExportDropdown';
 import { ColumnVisibilityDropdown } from './ColumnVisibilityDropdown';
+import { TableMenuAction } from './types';
 
 interface DataTableToolbarProps<TData> {
   table: Table<TData>;
@@ -14,6 +15,7 @@ interface DataTableToolbarProps<TData> {
   borderless?: boolean;
   toolbarLeft?: React.ReactNode;
   toolbarRight?: React.ReactNode;
+  extraMenuActions?: TableMenuAction[];
   selectedCount: number;
   totalFiltered: number;
   hasActiveFilter: boolean;
@@ -45,6 +47,7 @@ export function DataTableToolbar<TData>({
   borderless,
   toolbarLeft,
   toolbarRight,
+  extraMenuActions,
   selectedCount,
   totalFiltered,
   hasActiveFilter,
@@ -148,9 +151,8 @@ export function DataTableToolbar<TData>({
 
         {toolbarRight}
 
-        {(enableExport || enableColumnVisibility) && (
-          <div className="inline-flex items-center gap-0.5">
-            {toolbarRight && <span className="w-px h-4 bg-slate-200 mx-1" />}
+        {(enableExport || enableColumnVisibility || (extraMenuActions && extraMenuActions.length > 0)) && (
+          <div className="inline-flex items-center gap-1">
             {enableExport && (
               <ExportDropdown<TData>
                 table={table}
@@ -162,10 +164,7 @@ export function DataTableToolbar<TData>({
                 onExportPng={onExportPng}
               />
             )}
-            {enableExport && enableColumnVisibility && (
-              <span className="w-px h-4 bg-slate-200 mx-0.5" />
-            )}
-            {enableColumnVisibility && (
+            {(enableColumnVisibility || (extraMenuActions && extraMenuActions.length > 0)) && (
               <ColumnVisibilityDropdown<TData>
                 table={table}
                 columnAlignments={columnAlignments}
@@ -173,6 +172,8 @@ export function DataTableToolbar<TData>({
                 onAutoFitColumnWidths={onAutoFitColumnWidths}
                 onResetColumnWidths={onResetColumnWidths}
                 onMoveColumn={onMoveColumn}
+                extraMenuActions={extraMenuActions}
+                showColumnControls={enableColumnVisibility}
               />
             )}
           </div>

@@ -31,14 +31,14 @@ export function DataTableHeader({
     <thead
       className={`${
         borderless
-          ? 'bg-slate-100/80 dark:bg-white/5 border-b-0'
-          : 'bg-slate-50 dark:bg-[#151c2e] border-b-2 border-slate-200 dark:border-white/10'
-      } font-bold sm:font-extrabold text-slate-800 dark:text-slate-100 ${
+          ? 'bg-slate-100/95 border-y border-slate-200/90'
+          : 'bg-slate-100/95 border-y border-slate-200/90'
+      } font-extrabold text-slate-800 ${
         stickyHeader ? 'sticky top-0 z-20' : ''
       }`}
     >
       {headerGroups.map((headerGroup) => (
-        <tr key={headerGroup.id}>
+        <tr key={headerGroup.id} className="divide-x divide-slate-200/70">
           {headerGroup.headers.map((header) => {
             const isSelectCol = header.column.id === 'select' || header.column.id === '_expander';
             const isPersonName =

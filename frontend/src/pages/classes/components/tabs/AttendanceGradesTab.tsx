@@ -1,7 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Layers, Save, FileCheck2, SlidersHorizontal, ChevronDown } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Layers, FileCheck2 } from 'lucide-react';
+import { VisibilityState } from '@tanstack/react-table';
 import { ClassItem, EnrolledStudent, AttendanceRecord } from '../../types';
-import { DataTable } from '../../../../components/DataTable';
+import { DataTable, TableMenuAction } from '../../../../components/DataTable';
 import { useAttendanceColumns } from '../../hooks/useAttendanceColumns';
 import { useSessionOverview } from './useSessionOverview';
 import { exportClassReportPng } from '../../utils/exportClassReportPng';
@@ -70,18 +71,31 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
     return visibleColumnIds;
   };
 
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const toolsRef = useRef<HTMLDivElement>(null);
+  const [visibleColumns, setVisibleColumns] = useState<VisibilityState>({
+    homework_2: false,
+    score_discrepancy: false,
+  });
 
-  useEffect(() => {
-    const onOutside = (e: MouseEvent) => {
-      if (toolsRef.current && !toolsRef.current.contains(e.target as Node)) setToolsOpen(false);
-    };
-    if (toolsOpen) document.addEventListener('mousedown', onOutside);
-    return () => document.removeEventListener('mousedown', onOutside);
-  }, [toolsOpen]);
-
-  const hasToolItems = Boolean(onOpenTestConfigModal || onCircularSwap);
+  const extraMenuActions = useMemo<TableMenuAction[]>(() => {
+    const actions: TableMenuAction[] = [];
+    if (onOpenTestConfigModal) {
+      actions.push({
+        id: 'test-config',
+        label: 'Cấu Hình Điểm',
+        icon: <Layers size={14} className="text-blue-600" />,
+        onClick: onOpenTestConfigModal,
+      });
+    }
+    if (onCircularSwap) {
+      actions.push({
+        id: 'circular-swap',
+        label: 'Sơ Đồ Chấm',
+        icon: <FileCheck2 size={14} className="text-purple-600" />,
+        onClick: onCircularSwap,
+      });
+    }
+    return actions;
+  }, [onOpenTestConfigModal, onCircularSwap]);
 
   const handleExportExcelWithThresholds = (info?: { visibleColumnIds?: string[] }) => {
     const visibleColumnIds = getResolvedVisibleColumns(info);
@@ -142,12 +156,13 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* 1. TÓM TẮT & TỔNG QUAN BUỔI HỌC */}
+      {/* 1. TỔNG QUAN BUỔI HỌC (ĐỒNG BỘ THEO CỘT ĐANG HIỂN THỊ) */}
       <SessionOverviewBanner
         attendanceRecords={attendanceRecords}
         attendanceDate={attendanceDate}
         onFilterStudent={handleFilterStudentChip}
         overview={sessionOverview}
+        visibleColumns={visibleColumns}
       />
 
       {/* 2. MOBILE ONLY: TRANSPOSED MATRIX (X-AXIS = STUDENT NAMES, Y-AXIS = METRICS) */}
@@ -169,6 +184,8 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
           columns={attendanceColumns}
           exportVisibleColumnsOnly={true}
           initialColumnVisibility={{ homework_2: false, score_discrepancy: false }}
+          onColumnVisibilityChange={setVisibleColumns}
+          extraMenuActions={extraMenuActions}
           onRowDoubleClick={(row) => {
             const enrolled = enrolledStudents.find((s) => s.id === row.student_id);
             onOpenStudentActionModal(
@@ -182,81 +199,17 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
           onExportPdf={handleExportPdf}
           onExportDocx={onExportDocx}
           toolbarRight={
-            <div className="flex items-center gap-1 shrink-0 flex-wrap">
-              {autoSaveStatus === 'saving' && (
-                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-bold shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                  <span>Đang lưu...</span>
-                </div>
-              )}
-
-              {autoSaveStatus === 'saved' && (
-                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span>Đã lưu</span>
-                </div>
-              )}
-
-              {hasToolItems && (
-                <div className="relative" ref={toolsRef}>
-                  <button
-                    type="button"
-                    onClick={() => setToolsOpen((v) => !v)}
-                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 text-xs font-bold border-0 shadow-none transition cursor-pointer"
-                    title="Công cụ bảng điểm"
-                  >
-                    <SlidersHorizontal size={13} className="text-blue-600 shrink-0" />
-                    <span>Công Cụ</span>
-                    <ChevronDown size={12} className={`text-slate-400 transition-transform ${toolsOpen ? 'rotate-180' : ''}`} />
-                  </button>
-
-                  {toolsOpen && (
-                    <div className="absolute right-0 top-full mt-2 z-50 w-48 bg-white rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.06)] border-0 p-1.5 space-y-1">
-                      {onOpenTestConfigModal && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setToolsOpen(false);
-                            onOpenTestConfigModal();
-                          }}
-                          className="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-xl hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-bold transition cursor-pointer border-0 bg-transparent text-left"
-                        >
-                          <Layers size={14} className="text-blue-600 shrink-0" />
-                          <span>Cấu Hình Điểm</span>
-                        </button>
-                      )}
-
-                      {onCircularSwap && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setToolsOpen(false);
-                            onCircularSwap();
-                          }}
-                          className="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-xl hover:bg-purple-50 text-slate-700 hover:text-purple-700 font-bold transition cursor-pointer border-0 bg-transparent text-left"
-                        >
-                          <FileCheck2 size={14} className="text-purple-600 shrink-0" />
-                          <span>Sơ Đồ Chấm</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {onSaveAttendance && (
-                <button
-                  type="button"
-                  onClick={onSaveAttendance}
-                  disabled={savingAttendance}
-                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-emerald-50 text-emerald-700 hover:text-emerald-800 text-xs font-extrabold border-0 shadow-none disabled:opacity-40 transition cursor-pointer shrink-0"
-                  title="Lưu điểm danh & điểm"
-                >
-                  <Save size={13} className="shrink-0" />
-                  <span>{savingAttendance ? 'Đang lưu...' : 'Lưu'}</span>
-                </button>
-              )}
-            </div>
+            autoSaveStatus === 'saving' ? (
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-bold shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                <span>Đang lưu...</span>
+              </div>
+            ) : autoSaveStatus === 'saved' ? (
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>Đã tự động lưu</span>
+              </div>
+            ) : null
           }
         />
       </div>

@@ -3,6 +3,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '../../../components/DataTable';
 import { SegmentedControl } from '../../../components/SegmentedControl';
 import { format1Dec } from '../../../utils';
+import { appendClassToFilename } from '../../../utils/excelTheme';
 import { getMasteryRateStyle, useMasteryRateColors } from './heatmapUtils';
 
 export interface UnitBreakdownItem {
@@ -22,9 +23,10 @@ export interface UnitBreakdownItem {
 
 interface UnitBreakdownTableProps {
   data: UnitBreakdownItem[];
+  classNameLabel?: string;
 }
 
-export const UnitBreakdownTable: React.FC<UnitBreakdownTableProps> = ({ data }) => {
+export const UnitBreakdownTable: React.FC<UnitBreakdownTableProps> = ({ data, classNameLabel }) => {
   const masteryColorConfig = useMasteryRateColors();
   const [skillFilter, setSkillFilter] = useState<'all' | 'vocab' | 'grammar'>('all');
 
@@ -244,7 +246,7 @@ export const UnitBreakdownTable: React.FC<UnitBreakdownTableProps> = ({ data }) 
         pageSize={20}
         searchPlaceholder="Tìm theo bài học, kỹ năng..."
         emptyMessage="Chưa có dữ liệu bài học nào."
-        exportFilename="thong_ke_ky_nang_unit"
+        exportFilename={appendClassToFilename('thong_ke_ky_nang_unit', classNameLabel)}
         borderless={true}
         initialSorting={[{ id: 'avg_score', desc: false }]}
       />

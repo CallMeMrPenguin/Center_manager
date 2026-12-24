@@ -36,7 +36,7 @@ export function DataTableBody<TData>({
     : allRows;
 
   return (
-    <tbody className="divide-y divide-slate-100 dark:divide-white/5 font-semibold">
+    <tbody className="divide-y divide-slate-100 font-semibold">
       {useVirt && paddingTop > 0 && (
         <tr>
           <td style={{ height: paddingTop }} colSpan={visibleFlatColumns.length} />
@@ -62,13 +62,13 @@ export function DataTableBody<TData>({
                 }
               }}
               onDoubleClick={() => onRowDoubleClick?.(row.original)}
-              className={`group transition-colors duration-150 ${
+              className={`group divide-x divide-slate-100/80 transition-colors duration-150 ${
                 row.getIsSelected()
-                  ? 'bg-blue-50/80 dark:bg-blue-950/30'
+                  ? 'bg-blue-50/80'
                   : rowIdx % 2 === 1
-                  ? 'bg-slate-50/50 dark:bg-white/[0.02]'
-                  : 'bg-white dark:bg-transparent'
-              } hover:bg-blue-50/40 dark:hover:bg-white/5 ${onRowClick || renderSubComponent ? 'cursor-pointer' : ''} ${customRowClass || ''}`}
+                  ? 'bg-slate-50/75'
+                  : 'bg-white'
+              } hover:bg-blue-50/45 ${onRowClick || renderSubComponent ? 'cursor-pointer' : ''} ${customRowClass || ''}`}
             >
               {row.getVisibleCells().map((cell: any) => {
                 const isSelectCol = cell.column.id === 'select' || cell.column.id === '_expander';

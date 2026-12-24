@@ -80,10 +80,6 @@ export const HistogramTooltip: React.FC<HistogramTooltipProps> = ({
               </p>
             </div>
           )}
-
-          <div className="border-t border-slate-100 pt-2 mt-1 text-[10px] font-semibold text-slate-400">
-            Nhấn cột để lọc bảng xếp hạng
-          </div>
         </div>
       </motion.div>
     </AnimatePresence>

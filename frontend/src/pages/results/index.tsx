@@ -156,7 +156,16 @@ export const ResultsPage: React.FC = () => {
         )}
       </div>
 
-      <ResultHistoryTable records={records} loading={loading} />
+      <ResultHistoryTable
+        records={records}
+        loading={loading}
+        studentName={currentStudent?.full_name}
+        selectedClassName={
+          selectedClassId && selectedClassId !== 'all'
+            ? classes.find((c) => String(c.id) === String(selectedClassId))?.class_name
+            : undefined
+        }
+      />
     </div>
   );
 };
