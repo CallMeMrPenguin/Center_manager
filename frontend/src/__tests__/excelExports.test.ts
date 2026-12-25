@@ -328,29 +328,27 @@ describe('Modern ExcelJS theme & workbook generation', () => {
     expect(narrow.tableMinWidth).toBeGreaterThan(480);
   });
 
-  it('excludes BTVN from Năng lực total and separates plain simplified vs technical detailed Excel comments', () => {
-    const lowHw = { full_name: 'An', avg_vocab: 8.0, avg_grammar: 8.0, avg_homework: 1.0, avg_mock_test: 8.0, present_count: 8, total_sessions: 10, ema_level: 8.1, performance_index: 84, trend_slope: 0.2, std_dev: 1.9, score_floor: 5.5, score_ceil: 9.5, pred_low: 6.1, pred_high: 9.5, volatility_eval: 'Dao động cao', prediction_model: 'Decay Weighted' };
+  it('excludes BTVN from Năng lực total and keeps Excel detailed comments info-rich without technical jargon or tách BTVN notes', () => {
+    const lowHw = { full_name: 'An', avg_vocab: 8.8, avg_grammar: 7.2, avg_homework: 1.0, avg_mock_test: 8.2, present_count: 8, total_sessions: 10, ema_level: 8.1, performance_index: 84, trend_slope: 0.2, std_dev: 1.9, score_floor: 5.5, score_ceil: 9.5, pred_low: 6.1, pred_high: 9.5, volatility_eval: 'Dao động cao', prediction_model: 'Decay Weighted' };
     const highHw = { ...lowHw, avg_homework: 10.0 };
 
-    expect(computeStudentOverallScore(lowHw)).toBe(8.0);
-    expect(computeStudentOverallScore(highHw)).toBe(8.0);
+    expect(computeStudentOverallScore(lowHw)).toBe(computeStudentOverallScore(highHw));
     expect(computeStudentDiligence(highHw).score).toBeGreaterThan(computeStudentDiligence(lowHw).score);
 
     const cards = buildInteractiveStudentCardRows([lowHw]);
     expect(cards).toHaveLength(1);
-    expect(cards[0].nang_luc).toBe('8.0/10');
     expect(cards[0].nl_tone).toBe('emerald');
     expect(cards[0].stab_tone).toBe('rose');
-    // Simplified (default) has zero technical jargon
-    expect(cards[0].cmt_simple_nl).not.toMatch(/EMA|PI|σ|Slope|ω|α/);
-    expect(cards[0].cmt_simple_action).not.toMatch(/Decay Weighted|EMA|PI|σ/);
-    // Detailed (Chi tiết = TRUE) includes technical metrics
-    expect(cards[0].cmt_nl).toContain('EMA 8.1');
-    expect(cards[0].cmt_nl).toContain('PI 84/100');
-    expect(cards[0].cmt_cc).toContain('ω = 30/30/40');
-    expect(cards[0].cmt_stab).toContain('σ (SD)');
+    const allDetailed = [cards[0].cmt_nl, cards[0].cmt_cc, cards[0].cmt_stab, cards[0].cmt_action].join(' ');
+    // Zero technical jargon or unrequested notes in BOTH simplified & detailed Excel commentary
+    expect(allDetailed).not.toMatch(/\bEMA\b|\bPI\b|σ|\bSD\b|Slope|ω|α=|Damped Holt|Decay Weighted|tách BTVN|Trọng số/i);
+    // Rich plain-Vietnamese info in detailed mode
+    expect(cards[0].cmt_nl).toContain('Từ Vựng 8.8đ');
+    expect(cards[0].cmt_nl).toContain('Ngữ Pháp 7.2đ');
+    expect(cards[0].cmt_cc).toContain('8/10 buổi');
+    expect(cards[0].cmt_cc).toContain('nghỉ 2 buổi');
     expect(cards[0].cmt_stab).toContain('5.5–9.5đ');
-    expect(cards[0].cmt_stab).toContain('Dao động cao');
-    expect(cards[0].cmt_action).toContain('Decay Weighted');
+    expect(cards[0].cmt_stab).toContain('6.1–9.5đ');
+    expect(cards[0].cmt_action).toContain('Ngữ Pháp');
   });
 });

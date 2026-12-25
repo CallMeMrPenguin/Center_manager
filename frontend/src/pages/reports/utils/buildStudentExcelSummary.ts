@@ -67,20 +67,21 @@ function buildStudentStructuredSummary(
   const hw = trunc1Dec(Number(r.avg_homework ?? r.avg_homework_1 ?? 0));
   const mt = trunc1Dec(Number(r.avg_mock_test ?? r.mock_test ?? 0));
   const slope = trunc1Dec(Number(r.trend_slope || 0));
-  const ema = trunc1Dec(Number(r.ema_level || overall || 0));
-  const pi = Math.round(Number(r.performance_index || 0));
   const sd = trunc1Dec(Number(r.std_dev || 0));
   const floorV = trunc1Dec(Number(r.score_floor || 0));
   const ceilV = trunc1Dec(Number(r.score_ceil || 0));
   const predLow = trunc1Dec(Number(r.pred_low || 0));
   const predHigh = trunc1Dec(Number(r.pred_high || 0));
-  const predModel = String(r.prediction_model || '').trim();
+  const presentCnt = Number(r.present_count ?? 0);
+  const totalSess = Number(r.total_sessions ?? 0);
+  const absentCnt = Math.max(0, totalSess - presentCnt);
   const recOverall = Boolean(r.pillar_recovery?.overall?.overcame_low_average);
 
-  // 1. Năng lực: Simplified (no jargon) vs Detailed (EMA, α, PI)
+  // 1. Năng lực: Simplified (concise) vs Detailed (all skill scores + gap, zero technical terms)
   let cmt_simple_nl = `Năng lực: ${name} chưa có đủ bài kiểm tra trên lớp.`;
   let cmt_nl = cmt_simple_nl;
   let nl_tone: SemanticTone = 'blue';
+  let weakSkill: { k: string; v: number } | null = null;
   if (overall > 0) {
     const tier = getStudentTier(overall);
     nl_tone = scoreTone(overall);
@@ -92,22 +93,32 @@ function buildStudentStructuredSummary(
     const sorted = [...parts].sort((a, b) => b.v - a.v);
     const best = sorted[0];
     const weak = sorted[sorted.length - 1];
-    const skillNote =
-      best && weak && best.k !== weak.k && best.v - weak.v >= 0.8
-        ? ` — Mạnh ${best.k} (${format1Dec(best.v)}đ), cần củng cố ${weak.k} (${format1Dec(weak.v)}đ).`
-        : ' — Các mảng kiểm tra đồng đều.';
+    if (best && weak && best.k !== weak.k && best.v - weak.v >= 0.8) {
+      weakSkill = weak;
+    }
+    const skillNote = weakSkill && best
+      ? ` — Mạnh ${best.k} (${format1Dec(best.v)}đ), cần củng cố ${weakSkill.k} (${format1Dec(weakSkill.v)}đ).`
+      : ' — Các mảng kiểm tra đồng đều.';
     cmt_simple_nl = `Năng lực: ${format1Dec(overall)}/10 (${tier.title})${skillNote}`;
-    const techParts = [
-      ema > 0 ? `EMA ${format1Dec(ema)} (α=0.5)` : null,
-      pi > 0 ? `PI ${pi}/100` : null,
-    ].filter(Boolean);
-    const techTag = techParts.length > 0 ? ` · ${techParts.join(' · ')}` : '';
-    cmt_nl = `Năng lực: ${format1Dec(overall)}/10 (${tier.title})${techTag}${skillNote}`;
+
+    const allSkillsTxt = parts.map((p) => `${p.k} ${format1Dec(p.v)}đ`).join(', ');
+    const gapDetail = weakSkill && best
+      ? `; nổi bật ${best.k}, cần nâng thêm ${weakSkill.k} (chênh ${format1Dec(best.v - weakSkill.v)}đ).`
+      : '; các kỹ năng phát triển khá đồng đều.';
+    cmt_nl = allSkillsTxt
+      ? `Năng lực: ${format1Dec(overall)}/10 (${tier.title}) — ${allSkillsTxt}${gapDetail}`
+      : cmt_simple_nl;
   }
 
-  // 2. Chuyên cần (Detailed mode includes ω weight split)
-  const hwPart = diligence.avgHw > 0 ? `, BTVN ${format1Dec(diligence.avgHw)}đ` : '';
-  const cmt_cc = `Chuyên cần: ${diligence.label} (${diligence.score}% — đi học ${diligence.attPct}%${hwPart}) · Trọng số Năng lực ω = 30/30/40 (tách BTVN).`;
+  // 2. Chuyên cần (Detailed mode: full attendance counts + BTVN average, zero weight/policy notes)
+  const sessTxt =
+    totalSess > 0
+      ? absentCnt > 0
+        ? ` (${presentCnt}/${totalSess} buổi, nghỉ ${absentCnt} buổi)`
+        : ` (${presentCnt}/${totalSess} buổi, đi đủ)`
+      : '';
+  const hwDetail = diligence.avgHw > 0 ? `, BTVN trung bình ${format1Dec(diligence.avgHw)}đ` : ', chưa có điểm BTVN';
+  const cmt_cc = `Chuyên cần: ${diligence.label} (${diligence.score}%) — đi học ${diligence.attPct}%${sessTxt}${hwDetail}.`;
   const cc_tone: SemanticTone =
     diligence.attPct < 55 || diligence.score < 55
       ? 'rose'
@@ -119,21 +130,27 @@ function buildStudentStructuredSummary(
 
   const btvn_tone: SemanticTone = hw > 0 ? scoreTone(hw) : 'blue';
 
-  // 3. Thống kê & Độ ổn định (Detailed mode with σ/SD, Slope, 4-session range, forecast interval & recovery)
+  // 3. Phong độ & Dự kiến (Detailed mode: plain-Vietnamese stability, momentum, 4-session range & forecast)
   const vEval = r.volatility_eval || (sd <= 1.0 ? 'Ổn định' : sd <= 1.8 ? 'Dao động nhẹ' : 'Dao động cao');
-  const slopeStr = slope > 0 ? `+${format1Dec(slope)}` : format1Dec(slope);
+  const trendDir =
+    slope >= 0.2
+      ? `đang tăng tốt (+${format1Dec(slope)}đ/buổi)`
+      : slope <= -0.2
+      ? `đang giảm (${format1Dec(slope)}đ/buổi)`
+      : `đi ngang (${slope > 0 ? `+${format1Dec(slope)}` : format1Dec(slope)}đ/buổi)`;
+  const sdPart = sd > 0 ? ` (mức dao động ${format1Dec(sd)}đ)` : '';
   const rangePart =
     floorV > 0 && ceilV > 0
-      ? ` · 4 buổi gần nhất ${ceilV > floorV ? `${format1Dec(floorV)}–${format1Dec(ceilV)}đ` : `${format1Dec(floorV)}đ`}`
+      ? `; 4 buổi gần nhất đạt ${ceilV > floorV ? `${format1Dec(floorV)}–${format1Dec(ceilV)}đ` : `${format1Dec(floorV)}đ`}`
       : '';
   const predPart =
-    predHigh > 0 ? ` · Dự báo ${format1Dec(predLow)}–${format1Dec(predHigh)}đ` : '';
-  const recPart = recOverall ? ' · Recovery 3/3 đạt chuẩn' : '';
-  const cmt_stab = `Thống kê: σ (SD) = ${format1Dec(sd)} (${vEval}) · Slope ${slopeStr}đ/buổi${rangePart}${predPart}${recPart}.`;
+    predHigh > 0 ? `, buổi tới dự kiến ${format1Dec(predLow)}–${format1Dec(predHigh)}đ` : '';
+  const recPart = recOverall ? '; đã đạt chuẩn 3 buổi liên tiếp gần nhất' : '';
+  const cmt_stab = `Phong độ: ${vEval}${sdPart}, ${trendDir}${rangePart}${predPart}${recPart}.`;
   const stab_tone: SemanticTone =
     sd > 1.8 || slope <= -0.25 ? 'rose' : sd > 1.1 || slope < -0.05 ? 'amber' : 'emerald';
 
-  // 4. Định hướng: Simplified (plain) vs Detailed (with model/recovery tag)
+  // 4. Định hướng: Simplified (concise) vs Detailed (rich actionable guidance, zero model names)
   let actionBody = 'Duy trì luyện đề đều và sửa kỹ các lỗi sai thường gặp.';
   let action_tone: SemanticTone = 'blue';
   if (recOverall) {
@@ -153,8 +170,15 @@ function buildStudentStructuredSummary(
     action_tone = 'emerald';
   }
   const cmt_simple_action = `Định hướng: ${actionBody}`;
-  const detailTag = recOverall ? 'Recovery 3/3' : predModel || '';
-  const cmt_action = detailTag ? `Định hướng (${detailTag}): ${actionBody}` : cmt_simple_action;
+  const extraGuidanceParts: string[] = [];
+  if (weakSkill) {
+    extraGuidanceParts.push(`ưu tiên củng cố ${weakSkill.k} (${format1Dec(weakSkill.v)}đ)`);
+  }
+  if (hw > 0 && hw < 6.5) {
+    extraGuidanceParts.push(`nhắc hoàn thành BTVN đầy đủ hơn (hiện ${format1Dec(hw)}đ)`);
+  }
+  const detailSuffix = extraGuidanceParts.length > 0 ? ` Kết hợp ${extraGuidanceParts.join(' và ')}.` : '';
+  const cmt_action = `Định hướng: ${actionBody}${detailSuffix}`;
 
   return {
     cmt_nl,

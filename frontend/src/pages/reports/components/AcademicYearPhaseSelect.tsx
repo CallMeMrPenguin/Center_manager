@@ -119,20 +119,20 @@ export const AcademicYearPhaseSelect: React.FC<AcademicYearPhaseSelectProps> = (
       {/* TRIGGER BUTTON */}
       <Button
         variant="white"
-        size="sm"
+        size="md"
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        leftIcon={<Calendar size={14} className="text-indigo-500 shrink-0" />}
+        leftIcon={<Calendar size={14} className="text-blue-600 shrink-0" />}
         rightIcon={
           <ChevronDown
-            size={13}
-            className={`text-slate-400 transition-transform duration-200 shrink-0 ${open ? 'rotate-180' : ''}`}
+            size={14}
+            className={`text-blue-600 transition-transform duration-200 shrink-0 ${open ? 'rotate-180' : ''}`}
           />
         }
         title="Chọn năm học, giai đoạn (học kỳ), hoặc khoảng ngày trên lịch"
-        className="shrink-0"
+        className="shrink-0 text-slate-900"
       >
-        <span className="whitespace-nowrap font-extrabold max-w-[220px] truncate">{triggerLabel}</span>
+        <span className="whitespace-nowrap font-bold max-w-[220px] truncate">{triggerLabel}</span>
       </Button>
 
       {/* 3-PART SPLIT POPOVER CARD: NĂM HỌC · GIAI ĐOẠN · LỊCH HỌC DATEPICKER */}
