@@ -201,7 +201,9 @@ export function DataTable<TData>({
   const paddingBottom = virtualItems && virtualItems.length > 0 ? totalVirtualSize - virtualItems[virtualItems.length - 1].end : 0;
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
-  const visibleFlatColumns = table.getVisibleFlatColumns();
+  // Use getVisibleLeafColumns() so <colgroup>, widths, and body cells always follow columnOrder + pinning
+  const visibleFlatColumns = table.getVisibleLeafColumns();
+  const columnOrderKey = visibleFlatColumns.map((c: any) => c.id).join('|');
   const orderedHeaderIds = useMemo(
     () => table.getHeaderGroups()[0]?.headers.map((h: any) => h.id) || [],
     [table, columnOrder, columnVisibility]
@@ -266,7 +268,10 @@ export function DataTable<TData>({
         onAutoFitColumnWidths={() => handleAutoFitColumnWidths(visibleFlatColumns)}
         onResetColumnWidths={handleResetColumnWidths}
         onMoveColumn={(colId, dir) => {
-          const curr = columnOrder.length ? columnOrder : (table.getAllLeafColumns().map((c: any) => c.id) as string[]);
+          const allLeafIds = table.getAllLeafColumns().map((c: any) => c.id) as string[];
+          const curr = columnOrder.length
+            ? [...columnOrder.filter((id) => allLeafIds.includes(id)), ...allLeafIds.filter((id) => !columnOrder.includes(id))]
+            : allLeafIds;
           const idx = curr.indexOf(colId);
           if (idx === -1) return;
           const target = dir === 'up' ? idx - 1 : idx + 1;
@@ -274,6 +279,7 @@ export function DataTable<TData>({
           const next: ColumnOrderState = [...curr];
           const [moved] = next.splice(idx, 1);
           next.splice(target, 0, moved);
+          setColumnOrder(next);
           saveLayoutToStorage(columnSizing, columnVisibility, next, columnAlignments);
         }}
         onExportExcel={onExportExcel}
@@ -349,6 +355,7 @@ export function DataTable<TData>({
                   <DataTableBody<TData>
                     allRows={allRows}
                     visibleFlatColumns={visibleFlatColumns}
+                    columnOrderKey={columnOrderKey}
                     virtualItems={virtualItems}
                     useVirt={useVirt}
                     paddingTop={paddingTop}

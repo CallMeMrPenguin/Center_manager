@@ -6,6 +6,7 @@ interface DataTableRowProps<TData> {
   row: Row<TData>;
   rowIdx: number;
   visibleFlatColumns: any[];
+  columnOrderKey: string;
   isSelected: boolean;
   isExpanded: boolean;
   isInteractive: boolean;
@@ -21,6 +22,7 @@ const DataTableRowInner = <TData,>({
   row,
   rowIdx,
   visibleFlatColumns: _visibleFlatColumns,
+  columnOrderKey: _columnOrderKey,
   isSelected,
   isExpanded,
   isInteractive,
@@ -100,6 +102,7 @@ const MemoizedDataTableRow = React.memo(DataTableRowInner, (prev, next) => {
     prev.row.original === next.row.original &&
     prev.rowIdx === next.rowIdx &&
     prev.visibleFlatColumns === next.visibleFlatColumns &&
+    prev.columnOrderKey === next.columnOrderKey &&
     prev.isSelected === next.isSelected &&
     prev.isExpanded === next.isExpanded &&
     prev.customRowClass === next.customRowClass &&
@@ -113,6 +116,7 @@ const MemoizedDataTableRow = React.memo(DataTableRowInner, (prev, next) => {
 interface DataTableBodyProps<TData> {
   allRows: Row<TData>[];
   visibleFlatColumns: any[];
+  columnOrderKey: string;
   virtualItems: any[] | null;
   useVirt: boolean;
   paddingTop: number;
@@ -130,6 +134,7 @@ interface DataTableBodyProps<TData> {
 function DataTableBodyInner<TData>({
   allRows,
   visibleFlatColumns,
+  columnOrderKey,
   virtualItems,
   useVirt,
   paddingTop,
@@ -220,6 +225,7 @@ function DataTableBodyInner<TData>({
             row={row}
             rowIdx={rowIdx}
             visibleFlatColumns={visibleFlatColumns}
+            columnOrderKey={columnOrderKey}
             isSelected={row.getIsSelected()}
             isExpanded={row.getIsExpanded()}
             isInteractive={isInteractive}

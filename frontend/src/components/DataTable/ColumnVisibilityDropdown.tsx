@@ -52,9 +52,20 @@ export function ColumnVisibilityDropdown<TData>({
     return () => document.removeEventListener('mousedown', handler);
   }, [open]);
 
-  const allCols = table
+  const rawLeafCols = table
     .getAllLeafColumns()
     .filter((col) => col.id !== 'select' && col.id !== '_expander');
+  const colOrder = table.getState().columnOrder || [];
+  const allCols = colOrder.length > 0
+    ? [...rawLeafCols].sort((a, b) => {
+        const ia = colOrder.indexOf(a.id);
+        const ib = colOrder.indexOf(b.id);
+        if (ia === -1 && ib === -1) return 0;
+        if (ia === -1) return 1;
+        if (ib === -1) return -1;
+        return ia - ib;
+      })
+    : rawLeafCols;
 
   const visibleCount = allCols.filter((col) => col.getIsVisible()).length;
 

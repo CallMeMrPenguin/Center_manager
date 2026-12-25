@@ -244,7 +244,10 @@ export function useDataTableLayout<TData>({
       const { active, over } = event;
       if (over && active.id !== over.id) {
         setColumnOrder((prev: ColumnOrderState) => {
-          const currentOrder = prev.length ? prev : currentColumns.map((c) => c.id);
+          const allIds = currentColumns.map((c) => c.id);
+          const currentOrder = prev.length
+            ? [...prev.filter((id) => allIds.includes(id)), ...allIds.filter((id) => !prev.includes(id))]
+            : allIds;
           const oldIndex = currentOrder.indexOf(String(active.id));
           const newIndex = currentOrder.indexOf(String(over.id));
           if (oldIndex !== -1 && newIndex !== -1) {
