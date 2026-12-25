@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { StudentProfileHeader } from '../components/StudentProfileHeader';
 import { KPICards } from '../components/KPICards';
@@ -8,6 +8,7 @@ import { StudentRankingsTable } from '../components/StudentRankingsTable';
 import { StudentGradeHistoryTable } from '../components/StudentGradeHistoryTable';
 import { InsightCommentary } from '../components/InsightCommentary';
 import { GradeTypeFilterKey, DistributionScoreBin } from '../utils/distributionAnalytics';
+import { ChartSeriesKey } from '../utils/chartDataUtils';
 import { useOverviewStats } from '../hooks/useOverviewStats';
 import { format1Dec } from '../../../utils';
 
@@ -73,6 +74,20 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const [selectedGradeTypeFilter, setSelectedGradeTypeFilter] = useState<GradeTypeFilterKey>('overall');
   const [selectedScoreBin, setSelectedScoreBin] = useState<DistributionScoreBin | null>(null);
   const [showDeepAnalysis, setShowDeepAnalysis] = useState(false);
+  const [visibleSeries, setVisibleSeries] = useState<Record<ChartSeriesKey, boolean>>({
+    check1: true,
+    check2: true,
+    mockTest: true,
+    homework: true,
+  });
+
+  const handleToggleSeries = useCallback((key: ChartSeriesKey) => {
+    setVisibleSeries((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      if (!Object.values(next).some(Boolean)) return prev;
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     setSelectedScoreBin(null);
@@ -122,11 +137,14 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         />
       )}
 
-      {/* 2. Primary KPI Cards (always immediately above the chart) */}
+      {/* 2. Primary KPI Cards (responsive to chart line/filter toggles, evenly spaced) */}
       <KPICards
         stats={stats}
         engine={engine}
         hasSelectedStudent={!!selectedStudentObj}
+        visibleSeries={visibleSeries}
+        chartViewMode={chartViewMode}
+        selectedGradeTypeFilter={selectedGradeTypeFilter}
       />
 
       {/* 3. Progress Chart (directly visible without scrolling past walls of prose) */}
@@ -152,6 +170,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         selectedScoreBin={selectedScoreBin}
         onSelectScoreBin={handleSelectScoreBin}
         gradeTypesList={gradeTypesList}
+        visibleSeries={visibleSeries}
+        onToggleSeries={handleToggleSeries}
       />
 
       {/* 4. Collapsible Deep Statistics & Pedagogical Commentary (closed by default) */}

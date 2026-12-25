@@ -88,6 +88,7 @@ export const ChartControls: React.FC<ChartControlsProps> = ({
             <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 justify-end">
               {setGranularity && rawPointCount > 8 && (
                 <SegmentedControl<ChartGranularity>
+                  flat
                   value={granularity}
                   onChange={setGranularity}
                   options={[
@@ -131,9 +132,9 @@ export const ChartControls: React.FC<ChartControlsProps> = ({
                       key={s.key}
                       type="button"
                       onClick={() => onToggleSeries(s.key)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer border-0 ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer border-0 shadow-none ${
                         active
-                          ? 'bg-slate-100 text-slate-900 shadow-2xs'
+                          ? 'bg-slate-100 text-slate-900'
                           : 'bg-slate-50 text-slate-400 opacity-60 hover:opacity-85'
                       }`}
                     >
@@ -159,14 +160,15 @@ export const ChartControls: React.FC<ChartControlsProps> = ({
           <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             {selectedGradeTypeFilter && setSelectedGradeTypeFilter && (
               <SegmentedControl<GradeTypeFilterKey>
+                flat
                 value={selectedGradeTypeFilter}
                 onChange={setSelectedGradeTypeFilter}
                 options={[
                   { value: 'overall', label: 'Tất Cả' },
                   { value: 'check_1', label: 'Từ Vựng' },
                   { value: 'check_2', label: 'Ngữ Pháp' },
-                  { value: 'homework', label: 'BTVN' },
                   { value: 'mock_test', label: 'Luyện Đề' },
+                  { value: 'homework', label: 'BTVN' },
                 ]}
                 activeColor="bg-[#2563eb]"
                 size="sm"

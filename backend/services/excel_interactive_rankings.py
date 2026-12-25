@@ -39,7 +39,7 @@ def _build_lookup_sheet(wb, sheet_meta: Dict[str, Any], idx: int):
     lookup_ws = wb.Worksheets.Add(After=wb.Worksheets(wb.Worksheets.Count))
     lookup_ws.Name = f"_HS_{idx}"
     # Keep all lookup cells as literal text so decimals like '8.0' stay '8.0'
-    lookup_ws.Range(f"A1:Q{row_count + 2}").NumberFormat = "@"
+    lookup_ws.Range(f"A1:S{row_count + 2}").NumberFormat = "@"
 
     # Columns A..S (1..19)
     headers = [
@@ -47,6 +47,7 @@ def _build_lookup_sheet(wb, sheet_meta: Dict[str, Any], idx: int):
         "skills_summary", "btvn", "trend_stab",
         "cmt_nl", "cmt_cc", "cmt_stab", "cmt_action",
         "nl_tone", "cc_tone", "btvn_tone", "stab_tone", "action_tone",
+        "cmt_simple_nl", "cmt_simple_action",
     ]
     for c_i, h in enumerate(headers, start=1):
         lookup_ws.Cells(1, c_i).Value = h
@@ -57,6 +58,8 @@ def _build_lookup_sheet(wb, sheet_meta: Dict[str, Any], idx: int):
         vol_s = st.get("volatility", "-")
         trend_stab = f"{trend_s} · {vol_s}" if vol_s and vol_s != "-" else trend_s
         fallback_lines = [ln.lstrip("- ").strip() for ln in str(st.get("comment", "")).splitlines() if ln.strip()]
+        cmt_nl_val = st.get("cmt_nl") or (fallback_lines[0] if len(fallback_lines) > 0 else "")
+        cmt_action_val = st.get("cmt_action") or (fallback_lines[3] if len(fallback_lines) > 3 else "")
         vals = [
             st.get("name", ""),
             st.get("class_name", "-"),
@@ -66,15 +69,17 @@ def _build_lookup_sheet(wb, sheet_meta: Dict[str, Any], idx: int):
             st.get("skills_summary") or f"TV {st.get('vocab', '-')} · NP {st.get('grammar', '-')} · LĐ {st.get('mock_test', '-')}",
             st.get("btvn", "-"),
             trend_stab,
-            st.get("cmt_nl") or (fallback_lines[0] if len(fallback_lines) > 0 else ""),
+            cmt_nl_val,
             st.get("cmt_cc") or (fallback_lines[1] if len(fallback_lines) > 1 else ""),
             st.get("cmt_stab") or (fallback_lines[2] if len(fallback_lines) > 2 else ""),
-            st.get("cmt_action") or (fallback_lines[3] if len(fallback_lines) > 3 else ""),
+            cmt_action_val,
             st.get("nl_tone", "blue"),
             st.get("cc_tone", "blue"),
             st.get("btvn_tone", "blue"),
             st.get("stab_tone", "emerald"),
             st.get("action_tone", "blue"),
+            st.get("cmt_simple_nl") or cmt_nl_val,
+            st.get("cmt_simple_action") or cmt_action_val,
         ]
         for c_i, v in enumerate(vals, start=1):
             lookup_ws.Cells(rr, c_i).Value = v
@@ -257,11 +262,11 @@ def _attach_checkbox_and_frozen_panel(target_ws, lookup_ws, sheet_meta: Dict[str
     cond_detail = f"AND({cond_one},{is_detail})"
     cond_simple = f"AND({cond_one},NOT({is_detail}))"
 
-    # Row 4: Always Năng lực when a student is selected
+    # Row 4: Simplified Năng lực (no jargon) when Chi tiết=FALSE; Technical Năng lực (EMA/α/PI) when TRUE
     r4_rng = target_ws.Range(f"{l1}4:{l5}4")
     r4_rng.Merge()
     c4 = target_ws.Range(f"{l1}4")
-    c4.Formula = f'=IF({cond_one},{_lk("I")},"")'
+    c4.Formula = f'=IF({cond_one},IF({is_detail},{_lk("I")},{_lk("R")}),"")'
     c4.Font.Name = "Segoe UI"
     c4.Font.Size = 9.5
     c4.WrapText = True
@@ -270,11 +275,11 @@ def _attach_checkbox_and_frozen_panel(target_ws, lookup_ws, sheet_meta: Dict[str
     c4.IndentLevel = 1
     _apply_tone_cf(r4_rng, cond_one, _lk("M"), border_color=0xE1D5CB)
 
-    # Row 5: Chuyên cần when Chi tiết=TRUE, or concise Định hướng (bold) when Chi tiết=FALSE
+    # Row 5: Detailed Chuyên cần (with ω split) when Chi tiết=TRUE; plain Định hướng (bold) when FALSE
     r5_rng = target_ws.Range(f"{l1}5:{l5}5")
     r5_rng.Merge()
     c5 = target_ws.Range(f"{l1}5")
-    c5.Formula = f'=IF({cond_one},IF({is_detail},{_lk("J")},{_lk("L")}),"")'
+    c5.Formula = f'=IF({cond_one},IF({is_detail},{_lk("J")},{_lk("S")}),"")'
     c5.Font.Name = "Segoe UI"
     c5.Font.Size = 9.5
     c5.WrapText = True

@@ -228,6 +228,7 @@ export const UnitBreakdownTable: React.FC<UnitBreakdownTableProps> = ({ data, cl
         </h3>
 
         <SegmentedControl<'all' | 'vocab' | 'grammar'>
+          flat
           value={skillFilter}
           onChange={setSkillFilter}
           options={[

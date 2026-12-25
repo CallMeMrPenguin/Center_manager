@@ -191,6 +191,7 @@ export const MasteryHeatmap: React.FC<MasteryHeatmapProps> = ({
             Ma Trận Nắm Vững {classNameLabel ? `· ${classNameLabel}` : ''}
           </h3>
           <SegmentedControl
+            flat
             value={skillFilter}
             onChange={(val) => setSkillFilter(val as 'all' | 'vocab' | 'grammar')}
             options={[

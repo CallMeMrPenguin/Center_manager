@@ -1,3 +1,4 @@
+import re
 from typing import List, Dict, Any, Optional
 
 # Excel COM BGR colors (0xBBGGRR) matching frontend excelStyles.ts
@@ -35,6 +36,35 @@ def _col_letter(idx: int) -> str:
 
 def _escape_sheet(name: str) -> str:
     return "'" + str(name).replace("'", "''") + "'"
+
+
+def _format_unit_skill_label(raw_unit: str, raw_skill: str) -> str:
+    """Formats long unit strings into compact 'Unit X_Grammar' or 'Unit X_Vocab' without unit names."""
+    u_txt = str(raw_unit or "").strip()
+    m = re.search(r"(?:unit|bài)\s*(\d+)", u_txt, re.IGNORECASE)
+    if m:
+        unit_part = f"Unit {m.group(1)}"
+    else:
+        unit_part = re.split(r"[:\-–—]", u_txt, maxsplit=1)[0].strip() or "Unit"
+
+    sk_low = f"{raw_skill or ''} {u_txt}".lower()
+    if "ngữ pháp" in sk_low or "grammar" in sk_low:
+        skill_tag = "Grammar"
+    elif "từ vựng" in sk_low or "vocab" in sk_low:
+        skill_tag = "Vocab"
+    else:
+        skill_tag = "Mixed"
+    return f"{unit_part}_{skill_tag}"
+
+
+def _score_bar_bgr(score: float) -> int:
+    if score >= 8.0:
+        return BGR_EMERALD
+    if score >= 6.5:
+        return BGR_BLUE
+    if score >= 5.0:
+        return BGR_AMBER
+    return BGR_ROSE
 
 
 def _find_col_by_header(ws, header_row: int, col_count: int, keywords: List[str]) -> Optional[int]:
@@ -318,7 +348,7 @@ def add_dashboard_charts_sheet(
     except Exception:
         pass
 
-    # --- Table 3 & Chart 3: Điểm Trung Bình Chuyên Đề ---
+    # --- Table 3 & Chart 3: Điểm Trung Bình Chuyên Đề (ranked lowest first, compact Unit X_Grammar/Vocab) ---
     if unit_ws is not None:
         try:
             u_hdr = None
@@ -329,31 +359,48 @@ def add_dashboard_charts_sheet(
             if u_hdr:
                 u_max_col = unit_ws.UsedRange.Columns.Count
                 c_unit = _find_col_by_header(unit_ws, u_hdr, u_max_col, ["unit", "chuyên đề"])
+                c_skill = _find_col_by_header(unit_ws, u_hdr, u_max_col, ["kỹ năng"])
                 c_avg = _find_col_by_header(unit_ws, u_hdr, u_max_col, ["điểm tb", "tb"])
                 if c_unit and c_avg:
-                    u_rows = 0
-                    while u_rows < 15:
-                        v = unit_ws.Cells(u_hdr + 1 + u_rows, 1).Value
-                        if v is None or str(v).strip() == "":
+                    collected = []
+                    for r_off in range(0, 120):
+                        src_r = u_hdr + 1 + r_off
+                        stt_v = unit_ws.Cells(src_r, 1).Value
+                        if stt_v is None or str(stt_v).strip() == "":
                             break
-                        u_rows += 1
-                    if u_rows > 0:
+                        if str(stt_v).strip().upper().startswith("NHẬN XÉT"):
+                            break
+                        raw_u = str(unit_ws.Cells(src_r, c_unit).Value or "").strip()
+                        raw_sk = str(unit_ws.Cells(src_r, c_skill).Value or "").strip() if c_skill else ""
+                        raw_sc = unit_ws.Cells(src_r, c_avg).Value
+                        try:
+                            sc_num = float(str(raw_sc).replace(",", "."))
+                        except Exception:
+                            continue
+                        label = _format_unit_skill_label(raw_u, raw_sk)
+                        collected.append((sc_num, label, src_r))
+
+                    # Always rank lowest score first
+                    collected.sort(key=lambda item: (item[0], item[1]))
+                    top_units = collected[:15]
+
+                    if top_units:
                         esc_u = _escape_sheet(unit_ws.Name)
                         dash_ws.Range("A19:B19").Value = ("Chuyên Đề", "Điểm TB")
                         dash_ws.Rows(19).RowHeight = 26
                         _style_table_header(dash_ws.Range("A19:B19"), left_cols=[1])
-                        for k in range(u_rows):
-                            src_r = u_hdr + 1 + k
+                        for k, (_sc_num, label, src_r) in enumerate(top_units):
                             dst_r = 20 + k
                             dash_ws.Rows(dst_r).RowHeight = 22
                             c_u = dash_ws.Cells(dst_r, 1)
                             c_s = dash_ws.Cells(dst_r, 2)
-                            c_u.Formula = f"={esc_u}!{_col_letter(c_unit)}{src_r}"
+                            c_u.Value = label
                             c_u.Font.Name = "Segoe UI"
                             c_u.Font.Size = 9.5
                             c_u.Font.Bold = True
-                            c_u.Font.Color = BGR_INK
-                            c_u.Interior.Color = BGR_ZEBRA_BG if k % 2 == 1 else 0xFFFFFF
+                            is_gram = label.endswith("_Grammar")
+                            c_u.Font.Color = PAIR_PURPLE[0] if is_gram else PAIR_BLUE[0]
+                            c_u.Interior.Color = PAIR_PURPLE[1] if is_gram else PAIR_BLUE[1]
                             c_u.HorizontalAlignment = -4131
                             c_u.VerticalAlignment = -4108
                             c_u.IndentLevel = 1
@@ -371,17 +418,29 @@ def add_dashboard_charts_sheet(
                             u_line.Borders(9).LineStyle = 1
                             u_line.Borders(9).Color = BGR_BORDER
 
-                        _apply_score_cf(dash_ws.Range(f"B20:B{19 + u_rows}"))
+                        _apply_score_cf(dash_ws.Range(f"B20:B{19 + len(top_units)}"))
 
-                        co3 = dash_ws.ChartObjects().Add(Left=268, Top=292, Width=826, Height=245)
+                        chart_h = max(240, 62 + len(top_units) * 20)
+                        co3 = dash_ws.ChartObjects().Add(Left=268, Top=292, Width=826, Height=chart_h)
                         ch3 = co3.Chart
-                        ch3.SetSourceData(dash_ws.Range(f"A19:B{19 + u_rows}"))
+                        ch3.SetSourceData(dash_ws.Range(f"A19:B{19 + len(top_units)}"))
                         ch3.ChartType = 57  # xlBarClustered
                         _style_chart_clean(ch3, "Điểm Trung Bình Chuyên Đề")
+                        try:
+                            # Put lowest score at TOP of chart while keeping value axis at bottom
+                            ch3.Axes(1).ReversePlotOrder = True
+                            ch3.Axes(1).Crosses = -4127  # xlAxisCrossesMaximum
+                        except Exception:
+                            pass
                         ch3.Axes(2).MinimumScale = 0
                         ch3.Axes(2).MaximumScale = 10
-                        ch3.SeriesCollection(1).HasDataLabels = True
-                        ch3.SeriesCollection(1).Format.Fill.ForeColor.RGB = BGR_BLUE
+                        s3 = ch3.SeriesCollection(1)
+                        s3.HasDataLabels = True
+                        for p_idx, (sc_num, _lbl, _sr) in enumerate(top_units, start=1):
+                            try:
+                                s3.Points(p_idx).Format.Fill.ForeColor.RGB = _score_bar_bgr(sc_num)
+                            except Exception:
+                                pass
         except Exception:
             pass
 

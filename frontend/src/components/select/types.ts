@@ -18,6 +18,7 @@ export interface CustomSelectProps {
   searchPlaceholder?: string;
   placement?: 'auto' | 'top' | 'bottom';
   triggerClassName?: string;
+  flat?: boolean;
 }
 
 export interface MultiSelectOption {

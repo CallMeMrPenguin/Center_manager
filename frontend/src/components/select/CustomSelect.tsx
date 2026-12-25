@@ -17,6 +17,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   searchPlaceholder = 'Tìm kiếm...',
   placement = 'auto',
   triggerClassName = '',
+  flat = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [openUpwards, setOpenUpwards] = useState(false);
@@ -82,8 +83,13 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer shadow-[0_2px_10px_rgba(15,23,42,0.13),0_0_6px_rgba(15,23,42,0.07)] hover:shadow-[0_4px_16px_rgba(15,23,42,0.18),0_0_8px_rgba(15,23,42,0.09)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.55),0_0_6px_rgba(0,0,0,0.35)] active:scale-[0.98] border-0 outline-none ${
-          triggerClassName || 'bg-white hover:bg-slate-50 dark:bg-[#181a20] dark:hover:bg-[#20232b] text-slate-900 dark:text-white'
+        className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer active:scale-[0.98] border-0 outline-none ${
+          flat
+            ? 'bg-slate-100/75 hover:bg-slate-100 text-slate-800 shadow-none'
+            : triggerClassName ||
+              'bg-white hover:bg-slate-50 dark:bg-[#181a20] dark:hover:bg-[#20232b] text-slate-900 dark:text-white shadow-[0_2px_10px_rgba(15,23,42,0.13),0_0_6px_rgba(15,23,42,0.07)] hover:shadow-[0_4px_16px_rgba(15,23,42,0.18),0_0_8px_rgba(15,23,42,0.09)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.55),0_0_6px_rgba(0,0,0,0.35)]'
+        } ${
+          flat && triggerClassName ? triggerClassName : ''
         } ${
           disabled ? 'opacity-40 cursor-not-allowed' : ''
         }`}

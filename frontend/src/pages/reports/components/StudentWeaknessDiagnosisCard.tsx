@@ -349,6 +349,7 @@ export const StudentWeaknessDiagnosisCard: React.FC<StudentWeaknessDiagnosisCard
           </h3>
 
           <SegmentedControl<'all' | 'grammar' | 'vocab'>
+            flat
             value={skillFilter}
             onChange={setSkillFilter}
             options={[

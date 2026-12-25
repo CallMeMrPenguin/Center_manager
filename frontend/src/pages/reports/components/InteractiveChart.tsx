@@ -37,6 +37,8 @@ interface InteractiveChartProps {
   onSelectScoreBin?: (bin: DistributionScoreBin) => void;
   hideDistributionToggle?: boolean;
   gradeTypesList?: any[];
+  visibleSeries?: Record<ChartSeriesKey, boolean>;
+  onToggleSeries?: (key: ChartSeriesKey) => void;
 }
 
 export const InteractiveChart: React.FC<InteractiveChartProps> = ({
@@ -61,6 +63,8 @@ export const InteractiveChart: React.FC<InteractiveChartProps> = ({
   onSelectScoreBin,
   hideDistributionToggle = false,
   gradeTypesList,
+  visibleSeries: externalVisibleSeries,
+  onToggleSeries: externalOnToggleSeries,
 }) => {
   const chartWrapperRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
@@ -69,12 +73,13 @@ export const InteractiveChart: React.FC<InteractiveChartProps> = ({
   const [zoomLevel, setZoomLevel] = useState(1.0);
   const [, setPanOffset] = useState({ x: 0, y: 0 });
   const [granularity, setGranularity] = useState<ChartGranularity>('auto');
-  const [visibleSeries, setVisibleSeries] = useState<Record<ChartSeriesKey, boolean>>({
+  const [internalVisibleSeries, setInternalVisibleSeries] = useState<Record<ChartSeriesKey, boolean>>({
     check1: true,
     check2: true,
-    homework: true,
     mockTest: true,
+    homework: true,
   });
+  const visibleSeries = externalVisibleSeries ?? internalVisibleSeries;
 
   const [isDragging, setIsDragging] = useState(false);
   const dragOriginRef = useRef({ clientX: 0, scrollLeft: 0 });
@@ -193,19 +198,22 @@ export const InteractiveChart: React.FC<InteractiveChartProps> = ({
     return [
       { key: 'check1', label: c1?.label || 'Từ Vựng', color: c1?.color || '#2563eb', hasData: displayData.some((d) => d.check1 > 0) },
       { key: 'check2', label: c2?.label || 'Ngữ Pháp', color: c2?.color || '#7c3aed', hasData: displayData.some((d) => d.check2 > 0) },
-      { key: 'homework', label: hw?.label || 'BTVN', color: hw?.color || '#059669', hasData: displayData.some((d) => d.homework > 0) },
       { key: 'mockTest', label: mt?.label || 'Luyện Đề', color: mt?.color || '#d97706', hasData: displayData.some((d) => (d.mockTest || 0) > 0) },
+      { key: 'homework', label: hw?.label || 'BTVN', color: hw?.color || '#059669', hasData: displayData.some((d) => d.homework > 0) },
     ];
   }, [displayData, gradeTypesList]);
 
   const handleToggleSeries = useCallback((key: ChartSeriesKey) => {
-    setVisibleSeries((prev) => {
+    if (externalOnToggleSeries) {
+      externalOnToggleSeries(key);
+      return;
+    }
+    setInternalVisibleSeries((prev) => {
       const next = { ...prev, [key]: !prev[key] };
-      // Ensure at least one series stays visible
       if (!Object.values(next).some(Boolean)) return prev;
       return next;
     });
-  }, []);
+  }, [externalOnToggleSeries]);
 
   const handleTouch = useCallback(
     (clientX: number) => {

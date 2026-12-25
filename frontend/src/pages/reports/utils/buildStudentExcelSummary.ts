@@ -24,6 +24,8 @@ export interface InteractiveStudentCardRow {
   cmt_cc: string;
   cmt_stab: string;
   cmt_action: string;
+  cmt_simple_nl: string;
+  cmt_simple_action: string;
   nl_tone: SemanticTone;
   cc_tone: SemanticTone;
   btvn_tone: SemanticTone;
@@ -65,14 +67,19 @@ function buildStudentStructuredSummary(
   const hw = trunc1Dec(Number(r.avg_homework ?? r.avg_homework_1 ?? 0));
   const mt = trunc1Dec(Number(r.avg_mock_test ?? r.mock_test ?? 0));
   const slope = trunc1Dec(Number(r.trend_slope || 0));
+  const ema = trunc1Dec(Number(r.ema_level || overall || 0));
+  const pi = Math.round(Number(r.performance_index || 0));
   const sd = trunc1Dec(Number(r.std_dev || 0));
   const floorV = trunc1Dec(Number(r.score_floor || 0));
   const ceilV = trunc1Dec(Number(r.score_ceil || 0));
   const predLow = trunc1Dec(Number(r.pred_low || 0));
   const predHigh = trunc1Dec(Number(r.pred_high || 0));
+  const predModel = String(r.prediction_model || '').trim();
+  const recOverall = Boolean(r.pillar_recovery?.overall?.overcame_low_average);
 
-  // 1. Năng lực line + tone
-  let cmt_nl = `Năng lực: ${name} chưa có đủ bài kiểm tra trên lớp.`;
+  // 1. Năng lực: Simplified (no jargon) vs Detailed (EMA, α, PI)
+  let cmt_simple_nl = `Năng lực: ${name} chưa có đủ bài kiểm tra trên lớp.`;
+  let cmt_nl = cmt_simple_nl;
   let nl_tone: SemanticTone = 'blue';
   if (overall > 0) {
     const tier = getStudentTier(overall);
@@ -89,12 +96,18 @@ function buildStudentStructuredSummary(
       best && weak && best.k !== weak.k && best.v - weak.v >= 0.8
         ? ` — Mạnh ${best.k} (${format1Dec(best.v)}đ), cần củng cố ${weak.k} (${format1Dec(weak.v)}đ).`
         : ' — Các mảng kiểm tra đồng đều.';
-    cmt_nl = `Năng lực: ${format1Dec(overall)}/10 (${tier.title})${skillNote}`;
+    cmt_simple_nl = `Năng lực: ${format1Dec(overall)}/10 (${tier.title})${skillNote}`;
+    const techParts = [
+      ema > 0 ? `EMA ${format1Dec(ema)} (α=0.5)` : null,
+      pi > 0 ? `PI ${pi}/100` : null,
+    ].filter(Boolean);
+    const techTag = techParts.length > 0 ? ` · ${techParts.join(' · ')}` : '';
+    cmt_nl = `Năng lực: ${format1Dec(overall)}/10 (${tier.title})${techTag}${skillNote}`;
   }
 
-  // 2. Chuyên cần line + tone
+  // 2. Chuyên cần (Detailed mode includes ω weight split)
   const hwPart = diligence.avgHw > 0 ? `, BTVN ${format1Dec(diligence.avgHw)}đ` : '';
-  const cmt_cc = `Chuyên cần: ${diligence.label} (${diligence.score}% — đi học ${diligence.attPct}%${hwPart}).`;
+  const cmt_cc = `Chuyên cần: ${diligence.label} (${diligence.score}% — đi học ${diligence.attPct}%${hwPart}) · Trọng số Năng lực ω = 30/30/40 (tách BTVN).`;
   const cc_tone: SemanticTone =
     diligence.attPct < 55 || diligence.score < 55
       ? 'rose'
@@ -106,43 +119,50 @@ function buildStudentStructuredSummary(
 
   const btvn_tone: SemanticTone = hw > 0 ? scoreTone(hw) : 'blue';
 
-  // 3. Độ ổn định (#6 numbers + evaluation) + tone
+  // 3. Thống kê & Độ ổn định (Detailed mode with σ/SD, Slope, 4-session range, forecast interval & recovery)
   const vEval = r.volatility_eval || (sd <= 1.0 ? 'Ổn định' : sd <= 1.8 ? 'Dao động nhẹ' : 'Dao động cao');
-  let cmt_stab = `Độ ổn định: ${vEval}${sd > 0 ? ` (lệch chuẩn ${format1Dec(sd)})` : ''}.`;
-  if (floorV > 0 && ceilV > 0) {
-    const rangeTxt = ceilV > floorV ? `${format1Dec(floorV)}–${format1Dec(ceilV)}đ` : `${format1Dec(floorV)}đ`;
-    const predTxt = predHigh > 0 ? `, dự báo ${format1Dec(predLow)}–${format1Dec(predHigh)}đ` : '';
-    cmt_stab = `Độ ổn định: ${vEval} (lệch chuẩn ${format1Dec(sd)}, 4 buổi gần nhất ${rangeTxt}${predTxt}).`;
-  }
+  const slopeStr = slope > 0 ? `+${format1Dec(slope)}` : format1Dec(slope);
+  const rangePart =
+    floorV > 0 && ceilV > 0
+      ? ` · 4 buổi gần nhất ${ceilV > floorV ? `${format1Dec(floorV)}–${format1Dec(ceilV)}đ` : `${format1Dec(floorV)}đ`}`
+      : '';
+  const predPart =
+    predHigh > 0 ? ` · Dự báo ${format1Dec(predLow)}–${format1Dec(predHigh)}đ` : '';
+  const recPart = recOverall ? ' · Recovery 3/3 đạt chuẩn' : '';
+  const cmt_stab = `Thống kê: σ (SD) = ${format1Dec(sd)} (${vEval}) · Slope ${slopeStr}đ/buổi${rangePart}${predPart}${recPart}.`;
   const stab_tone: SemanticTone =
     sd > 1.8 || slope <= -0.25 ? 'rose' : sd > 1.1 || slope < -0.05 ? 'amber' : 'emerald';
 
-  // 4. Định hướng action line + tone
-  const recOverall = r.pillar_recovery?.overall?.overcame_low_average;
-  let cmt_action = 'Định hướng: Duy trì luyện đề đều và sửa kỹ các lỗi sai thường gặp.';
+  // 4. Định hướng: Simplified (plain) vs Detailed (with model/recovery tag)
+  let actionBody = 'Duy trì luyện đề đều và sửa kỹ các lỗi sai thường gặp.';
   let action_tone: SemanticTone = 'blue';
   if (recOverall) {
-    cmt_action = 'Định hướng: Đã vượt chuẩn 3 buổi liên tiếp gần nhất — tiếp tục giữ vững phong độ.';
+    actionBody = 'Đã vượt chuẩn 3 buổi liên tiếp gần nhất — tiếp tục giữ vững phong độ.';
     action_tone = 'emerald';
   } else if (overall > 0 && overall < 5.0) {
-    cmt_action = 'Định hướng: Ưu tiên phụ đạo nền tảng và trao đổi sớm về lộ trình ôn tập.';
+    actionBody = 'Ưu tiên phụ đạo nền tảng và trao đổi sớm về lộ trình ôn tập.';
     action_tone = 'rose';
   } else if (slope <= -0.2) {
-    cmt_action = 'Định hướng: Xu hướng điểm đang giảm — cần kiểm tra lại kiến thức 2–3 buổi gần đây.';
+    actionBody = 'Xu hướng điểm đang giảm — cần kiểm tra lại kiến thức 2–3 buổi gần đây.';
     action_tone = 'rose';
   } else if (diligence.attPct < 85) {
-    cmt_action = 'Định hướng: Cần khắc phục tình trạng nghỉ học để giữ nhịp ôn tập.';
+    actionBody = 'Cần khắc phục tình trạng nghỉ học để giữ nhịp ôn tập.';
     action_tone = 'amber';
   } else if (overall >= 8.0) {
-    cmt_action = 'Định hướng: Phong độ tốt — có thể tăng cường bài tập vận dụng cao.';
+    actionBody = 'Phong độ tốt — có thể tăng cường bài tập vận dụng cao.';
     action_tone = 'emerald';
   }
+  const cmt_simple_action = `Định hướng: ${actionBody}`;
+  const detailTag = recOverall ? 'Recovery 3/3' : predModel || '';
+  const cmt_action = detailTag ? `Định hướng (${detailTag}): ${actionBody}` : cmt_simple_action;
 
   return {
     cmt_nl,
     cmt_cc,
     cmt_stab,
     cmt_action,
+    cmt_simple_nl,
+    cmt_simple_action,
     nl_tone,
     cc_tone,
     btvn_tone,

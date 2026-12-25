@@ -10,10 +10,7 @@ import { DataTable } from '../../components/DataTable';
 import { getLocalDateStr } from '../../utils';
 import { appendClassToFilename } from '../../utils/excelTheme';
 import { registerGoogleHolidays } from '../../utils/vietnamHolidays';
-import {
-  ClassSession, PALETTE_20, DAY_HDRS,
-  getSessionColor, getDynamicSessionInfo
-} from './types';
+import { ClassSession, getSessionColor, getDynamicSessionInfo } from './types';
 import { getDeterministicClassColor } from '../../theme';
 import { SessionModal } from './components/SessionModal';
 import { ScheduleCalendarView } from './components/ScheduleCalendarView';
@@ -26,23 +23,9 @@ import { computeMonthsToFetch, filterInScopeSessions, CustomDateRange } from './
 export default function SchedulePage() {
   const [loading, setLoading] = useState(true);
   const {
-    viewMode,
-    handleChangeViewMode,
-    selectedMonth,
-    setSelectedMonth,
-    weekStart,
-    setWeekStart,
-    setWeekStartToday,
-    jumpToDate,
-    today,
-    yr,
-    mo,
-    firstDay,
-    daysInMonth,
-    startOff,
-    totalCells,
-    weekDays,
-    changeWeek,
+    viewMode, handleChangeViewMode, selectedMonth, setSelectedMonth,
+    weekStart, setWeekStart, setWeekStartToday, today, yr, mo,
+    daysInMonth, startOff, totalCells, weekDays, changeWeek,
   } = useScheduleCalendar();
   const [scheduleScope, setScheduleScope] = useState<'all' | 'week'>('week');
   const [customRange, setCustomRange] = useState<CustomDateRange | null>(null);
@@ -230,12 +213,7 @@ export default function SchedulePage() {
           </>
         }
         actions={
-          <Button
-            variant="primary"
-            size="md"
-            type="button"
-            onClick={() => openAdd()}
-          >
+          <Button variant="primary" size="md" type="button" onClick={() => openAdd()}>
             Thêm Lịch Học
           </Button>
         }
@@ -265,6 +243,7 @@ export default function SchedulePage() {
             />
 
             <CustomSelect
+              flat
               value={classFilter}
               onChange={(val) => setClassFilter(val)}
               options={[
@@ -272,21 +251,21 @@ export default function SchedulePage() {
                 ...classesList.map((c) => ({ value: String(c.id), label: c.class_name })),
               ]}
               className="w-36 sm:w-44"
+              triggerClassName="h-8 py-1.5"
             />
           </div>
 
-          <div className="flex items-center gap-2 relative">
+          <div className="flex items-center gap-1 relative">
             {viewMode === 'week' && (
               <div className="relative">
-                <Button
-                  variant="white"
-                  size="xs"
+                <button
                   type="button"
                   onClick={() => setZoomMenuOpen((v) => !v)}
+                  className="inline-flex items-center justify-center h-8 px-2.5 rounded-lg bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 text-xs font-mono font-bold border-0 shadow-none transition cursor-pointer"
                   title="Tỷ lệ hiển thị giờ"
                 >
                   {Math.round((hourHeight / 70) * 100)}%
-                </Button>
+                </button>
                 {zoomMenuOpen && (
                   <div className="absolute right-0 top-full mt-1.5 z-40 bg-white rounded-xl p-1.5 shadow-xl border border-slate-200 flex items-center gap-1">
                     <button
@@ -320,16 +299,15 @@ export default function SchedulePage() {
               </div>
             )}
 
-            <Button
-              variant="white"
-              size="xs"
+            <button
               type="button"
               onClick={() => handleChangeViewMode(viewMode === 'week' ? 'list' : 'week')}
               title={viewMode === 'week' ? 'Chuyển sang chế độ danh sách' : 'Chuyển sang chế độ lịch tuần'}
-              leftIcon={viewMode === 'week' ? <List size={13} /> : <Calendar size={13} />}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-transparent hover:bg-slate-100 text-slate-700 hover:text-slate-900 text-xs font-bold border-0 shadow-none transition cursor-pointer"
             >
-              {viewMode === 'week' ? 'Danh Sách' : 'Lịch Tuần'}
-            </Button>
+              {viewMode === 'week' ? <List size={14} /> : <Calendar size={14} />}
+              <span>{viewMode === 'week' ? 'Danh Sách' : 'Lịch Tuần'}</span>
+            </button>
           </div>
         </div>
 

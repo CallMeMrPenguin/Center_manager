@@ -358,6 +358,13 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
     ws_m.append([1, "Nguyễn Minh An", 8.5, 8.5])
     ws_m.append([2, "Trần Gia Bảo", 6.0, 6.0])
 
+    ws_u = wb.create_sheet("Thống Kê Unit")
+    ws_u.append(["THỐNG KÊ KỸ NĂNG & UNIT", "", "", ""])
+    ws_u.append(["STT", "Unit & Chủ Đề", "Kỹ Năng", "Điểm TB"])
+    ws_u.append([1, "Unit 5 - Ethnic Groups of Viet Nam, Lifestyles", "Từ Vựng", 6.8])
+    ws_u.append([2, "Unit 2: Comparative Forms - Leisure Time", "Ngữ Pháp", 3.6])
+    ws_u.append([3, "Unit 6: Future Simple - Our Customs", "Ngữ Pháp", 4.5])
+
     buf = io.BytesIO()
     wb.save(buf)
 
@@ -370,8 +377,25 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
             "col_count": 7,
             "name_col_index": 3,
             "students": [
-                {"name": "Nguyễn Minh An", "class_name": "Kid 8.1", "rank_str": "#1", "nang_luc": "8.5 / 10", "chuyen_can": "100% (Tốt)", "vocab": "8.5", "grammar": "8.2", "btvn": "9.0", "mock_test": "8.5", "trend": "+0.2/buổi", "volatility": "Ổn định (0.4)", "comment": "Phong độ ổn định."},
-                {"name": "Trần Gia Bảo", "class_name": "Kid 8.1", "rank_str": "#2", "nang_luc": "6.2 / 10", "chuyen_can": "80% (Khá)", "vocab": "6.0", "grammar": "6.2", "btvn": "7.0", "mock_test": "6.3", "trend": "-0.1/buổi", "volatility": "Dao động nhẹ (1.4)", "comment": "Cần củng cố."},
+                {
+                    "name": "Nguyễn Minh An", "class_name": "Kid 8.1", "rank_str": "#1",
+                    "nang_luc": "8.5 / 10", "chuyen_can": "100% (Tốt)",
+                    "vocab": "8.5", "grammar": "8.2", "btvn": "9.0", "mock_test": "8.5",
+                    "trend": "+0.2/buổi", "volatility": "Ổn định (0.4)",
+                    "cmt_nl": "Năng lực: 8.5/10 (Giỏi) · EMA 8.5 (α=0.5) · PI 86/100.",
+                    "cmt_simple_nl": "Năng lực: 8.5/10 (Giỏi) — Các mảng đồng đều.",
+                    "cmt_cc": "Chuyên cần: Tốt (96%) · Trọng số Năng lực ω = 30/30/40.",
+                    "cmt_stab": "Thống kê: σ (SD) = 0.4 (Ổn định) · Slope +0.2đ/buổi.",
+                    "cmt_action": "Định hướng (Decay Weighted): Tiếp tục nâng cao.",
+                    "cmt_simple_action": "Định hướng: Tiếp tục nâng cao.",
+                },
+                {
+                    "name": "Trần Gia Bảo", "class_name": "Kid 8.1", "rank_str": "#2",
+                    "nang_luc": "6.2 / 10", "chuyen_can": "80% (Khá)",
+                    "vocab": "6.0", "grammar": "6.2", "btvn": "7.0", "mock_test": "6.3",
+                    "trend": "-0.1/buổi", "volatility": "Dao động nhẹ (1.4)",
+                    "comment": "Cần củng cố.",
+                },
             ],
         }],
         scope_label="Lớp Kid 8.1",
@@ -393,7 +417,11 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
     assert "NHẬN XÉT" in str(ws_out.cell(row=3, column=9).value or "")
     assert "Chi tiết" in str(ws_out.cell(row=3, column=12).value or "")
     assert ws_out.cell(row=3, column=13).value is False
+    # Row 4 & 5 switch between detailed technical columns (I/J) and plain simplified columns (R/S)
+    assert "$M$3=TRUE" in str(ws_out.cell(row=4, column=9).value or "")
+    assert "$R$2:$R$" in str(ws_out.cell(row=4, column=9).value or "")
     assert "$M$3=TRUE" in str(ws_out.cell(row=5, column=9).value or "")
+    assert "$S$2:$S$" in str(ws_out.cell(row=5, column=9).value or "")
     assert "$M$3=TRUE" in str(ws_out.cell(row=6, column=9).value or "")
     assert len(ws_out._images) == 0
 
@@ -404,7 +432,7 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
     assert ws_m_out.cell(row=3, column=2).hyperlink is not None
     assert "Bảng Xếp Hạng" in str(ws_m_out.cell(row=3, column=2).hyperlink.location or "")
 
-    # Styled Biểu Đồ Tổng Quan: no subtitle note, concise "Tổng", colored rows, live formulas + charts
+    # Styled Biểu Đồ Tổng Quan: no subtitle note, concise "Tổng", colored rows, lowest-first Unit X_Grammar/Vocab
     ws_dash = wb_out["Biểu Đồ Tổng Quan"]
     assert ws_dash["A2"].value is None
     assert ws_dash["A3"].value == "Học Lực"
@@ -414,7 +442,11 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
     assert ws_dash["A13"].fill.fill_type == "solid"
     assert "COUNTIFS(" in str(ws_dash["B4"].value or "")
     assert "AVERAGEIF(" in str(ws_dash["B13"].value or "")
-    assert len(ws_dash._charts) >= 2
+    # Lowest-first sorted Chuyên Đề table with unit names stripped
+    assert ws_dash["A20"].value == "Unit 2_Grammar"
+    assert ws_dash["A21"].value == "Unit 6_Grammar"
+    assert ws_dash["A22"].value == "Unit 5_Vocab"
+    assert len(ws_dash._charts) >= 3
 
 
 

@@ -24,6 +24,7 @@ export interface SegmentedControlProps<T extends string = string> {
   fit?: 'content' | 'fluid';
   fullWidth?: boolean;
   layoutId?: string;
+  flat?: boolean;
 }
 
 export function SegmentedControl<T extends string = string>({
@@ -39,6 +40,7 @@ export function SegmentedControl<T extends string = string>({
   fit = 'content',
   fullWidth,
   layoutId,
+  flat = false,
 }: SegmentedControlProps<T>) {
   const autoId = useId();
   const pillLayoutId = layoutId || `seg-pill-${autoId}`;
@@ -82,7 +84,11 @@ export function SegmentedControl<T extends string = string>({
       onMouseLeave={() => setHoveredVal(null)}
       className={`relative overflow-hidden ${
         isFluid ? 'flex w-full' : 'inline-flex'
-      } items-center gap-0 bg-white border-0 shadow-[0_2px_10px_rgba(15,23,42,0.09),0_1px_2px_rgba(15,23,42,0.05)] select-none ${sizeConfig.track} ${className}`}
+      } items-center gap-0 border-0 select-none ${
+        flat
+          ? 'bg-slate-100/80 shadow-none'
+          : 'bg-white shadow-[0_2px_10px_rgba(15,23,42,0.09),0_1px_2px_rgba(15,23,42,0.05)]'
+      } ${sizeConfig.track} ${className}`}
       role="group"
     >
       {items.map((opt, idx) => {
