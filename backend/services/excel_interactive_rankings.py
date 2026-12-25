@@ -39,15 +39,15 @@ def _build_lookup_sheet(wb, sheet_meta: Dict[str, Any], idx: int):
     lookup_ws = wb.Worksheets.Add(Before=None, After=wb.Worksheets(wb.Worksheets.Count))
     lookup_ws.Name = f"_HS_{idx}"
     # Keep all lookup cells as literal text so decimals like '8.0' stay '8.0'
-    lookup_ws.Range(f"A1:S{row_count + 2}").NumberFormat = "@"
+    lookup_ws.Range(f"A1:U{row_count + 2}").NumberFormat = "@"
 
-    # Columns A..S (1..19)
+    # Columns A..U (1..21)
     headers = [
         "name", "class_name", "rank_str", "nang_luc", "chuyen_can",
         "skills_summary", "btvn", "trend_stab",
         "cmt_nl", "cmt_cc", "cmt_stab", "cmt_action",
         "nl_tone", "cc_tone", "btvn_tone", "stab_tone", "action_tone",
-        "cmt_simple_nl", "cmt_simple_action",
+        "cmt_simple_nl", "cmt_simple_cc", "cmt_simple_stab", "cmt_simple_action",
     ]
     for c_i, h in enumerate(headers, start=1):
         lookup_ws.Cells(1, c_i).Value = h
@@ -59,6 +59,8 @@ def _build_lookup_sheet(wb, sheet_meta: Dict[str, Any], idx: int):
         trend_stab = f"{trend_s} · {vol_s}" if vol_s and vol_s != "-" else trend_s
         fallback_lines = [ln.lstrip("- ").strip() for ln in str(st.get("comment", "")).splitlines() if ln.strip()]
         cmt_nl_val = st.get("cmt_nl") or (fallback_lines[0] if len(fallback_lines) > 0 else "")
+        cmt_cc_val = st.get("cmt_cc") or (fallback_lines[1] if len(fallback_lines) > 1 else "")
+        cmt_stab_val = st.get("cmt_stab") or (fallback_lines[2] if len(fallback_lines) > 2 else "")
         cmt_action_val = st.get("cmt_action") or (fallback_lines[3] if len(fallback_lines) > 3 else "")
         vals = [
             st.get("name", ""),
@@ -70,8 +72,8 @@ def _build_lookup_sheet(wb, sheet_meta: Dict[str, Any], idx: int):
             st.get("btvn", "-"),
             trend_stab,
             cmt_nl_val,
-            st.get("cmt_cc") or (fallback_lines[1] if len(fallback_lines) > 1 else ""),
-            st.get("cmt_stab") or (fallback_lines[2] if len(fallback_lines) > 2 else ""),
+            cmt_cc_val,
+            cmt_stab_val,
             cmt_action_val,
             st.get("nl_tone", "blue"),
             st.get("cc_tone", "blue"),
@@ -79,6 +81,8 @@ def _build_lookup_sheet(wb, sheet_meta: Dict[str, Any], idx: int):
             st.get("stab_tone", "emerald"),
             st.get("action_tone", "blue"),
             st.get("cmt_simple_nl") or cmt_nl_val,
+            st.get("cmt_simple_cc") or cmt_cc_val,
+            st.get("cmt_simple_stab") or cmt_stab_val,
             st.get("cmt_simple_action") or cmt_action_val,
         ]
         for c_i, v in enumerate(vals, start=1):
@@ -272,47 +276,19 @@ def _attach_checkbox_and_frozen_panel(target_ws, lookup_ws, sheet_meta: Dict[str
     fc_r3.Interior.Color = 0xFFF2EB
     fc_r3.Font.Color = 0xAF401E
 
-    # Rows 4-7: Simplified (Chi tiết = FALSE: 2 lines) vs Detailed (Chi tiết = TRUE: 4 lines)
+    # Rows 4-7: ALL 4 lines visible in BOTH modes — Simplified (plain Vietnamese, zero jargon) vs Chi tiết (with technical metrics)
     is_detail = f"${l5}$3=TRUE"
-    cond_detail = f"AND({cond_one},{is_detail})"
-    cond_simple = f"AND({cond_one},NOT({is_detail}))"
-
-    # Row 4: Simplified Năng lực (no jargon) when Chi tiết=FALSE; Technical Năng lực (EMA/α/PI) when TRUE
-    r4_rng = target_ws.Range(f"{l1}4:{l5}4")
-    r4_rng.Merge()
-    c4 = target_ws.Range(f"{l1}4")
-    c4.Formula = f'=IF({cond_one},IF({is_detail},{_lk("I")},{_lk("R")}),"")'
-    c4.Font.Name = "Segoe UI"
-    c4.Font.Size = 9.5
-    c4.WrapText = True
-    c4.HorizontalAlignment = -4131
-    c4.VerticalAlignment = -4108
-    c4.IndentLevel = 1
-    _apply_tone_cf(r4_rng, cond_one, _lk("M"), border_color=0xE1D5CB)
-
-    # Row 5: Detailed Chuyên cần (with ω split) when Chi tiết=TRUE; plain Định hướng (bold) when FALSE
-    r5_rng = target_ws.Range(f"{l1}5:{l5}5")
-    r5_rng.Merge()
-    c5 = target_ws.Range(f"{l1}5")
-    c5.Formula = f'=IF({cond_one},IF({is_detail},{_lk("J")},{_lk("S")}),"")'
-    c5.Font.Name = "Segoe UI"
-    c5.Font.Size = 9.5
-    c5.WrapText = True
-    c5.HorizontalAlignment = -4131
-    c5.VerticalAlignment = -4108
-    c5.IndentLevel = 1
-    _apply_tone_cf(r5_rng, cond_detail, _lk("N"), border_color=0xE1D5CB, bold=False)
-    _apply_tone_cf(r5_rng, cond_simple, _lk("Q"), border_color=0xE1D5CB, bold=True)
-
-    # Rows 6-7: Extra detail lines visible ONLY when Chi tiết=TRUE
-    for r_num, text_col, tone_col, is_bold in (
-        (6, "K", "P", False),  # Độ ổn định (#6 numbers)
-        (7, "L", "Q", True),   # Định hướng
-    ):
+    cmt_rows = [
+        (4, "I", "R", "M", False),  # Năng lực (Detailed tech vs Simplified plain)
+        (5, "J", "S", "N", False),  # Chuyên cần
+        (6, "K", "T", "P", False),  # Thống kê (Detailed σ/Slope) vs Phong độ (Simplified plain)
+        (7, "L", "U", "Q", True),   # Định hướng (bold)
+    ]
+    for r_num, detail_col, simple_col, tone_col, is_bold in cmt_rows:
         row_rng = target_ws.Range(f"{l1}{r_num}:{l5}{r_num}")
         row_rng.Merge()
         cell = target_ws.Range(f"{l1}{r_num}")
-        cell.Formula = f'=IF({cond_detail},{_lk(text_col)},"")'
+        cell.Formula = f'=IF({cond_one},IF({is_detail},{_lk(detail_col)},{_lk(simple_col)}),"")'
         cell.Font.Name = "Segoe UI"
         cell.Font.Size = 9.5
         cell.Font.Bold = is_bold
@@ -320,7 +296,7 @@ def _attach_checkbox_and_frozen_panel(target_ws, lookup_ws, sheet_meta: Dict[str
         cell.HorizontalAlignment = -4131
         cell.VerticalAlignment = -4108
         cell.IndentLevel = 1
-        _apply_tone_cf(row_rng, cond_detail, _lk(tone_col), border_color=0xE1D5CB)
+        _apply_tone_cf(row_rng, cond_one, _lk(tone_col), border_color=0xE1D5CB)
 
 
 def enhance_rankings_workbook_bytes(

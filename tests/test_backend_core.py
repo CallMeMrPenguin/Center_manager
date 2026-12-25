@@ -384,8 +384,10 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
                     "trend": "+0.2/buổi", "volatility": "Ổn định (0.4)",
                     "cmt_nl": "Năng lực: 8.5/10 (Giỏi) · EMA 8.5 (α=0.5) · PI 86/100.",
                     "cmt_simple_nl": "Năng lực: 8.5/10 (Giỏi) — Các mảng đồng đều.",
-                    "cmt_cc": "Chuyên cần: Tốt (96%) · Trọng số Năng lực ω = 30/30/40.",
+                    "cmt_cc": "Chuyên cần: Tốt (96%) — đi học 100% (10/10 buổi), BTVN 9.0đ.",
+                    "cmt_simple_cc": "Chuyên cần: Tốt (96%) — đi học 100% (10/10 buổi), BTVN 9.0đ.",
                     "cmt_stab": "Thống kê: σ (SD) = 0.4 (Ổn định) · Slope +0.2đ/buổi.",
+                    "cmt_simple_stab": "Phong độ: Ổn định, đang tiến bộ (+0.2đ/buổi).",
                     "cmt_action": "Định hướng (Decay Weighted): Tiếp tục nâng cao.",
                     "cmt_simple_action": "Định hướng: Tiếp tục nâng cao.",
                 },
@@ -422,12 +424,11 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
     assert "NHẬN XÉT" in str(ws_out.cell(row=3, column=9).value or "")
     assert "Chi tiết" in str(ws_out.cell(row=3, column=12).value or "")
     assert ws_out.cell(row=3, column=13).value is False
-    # Row 4 & 5 switch between detailed technical columns (I/J) and plain simplified columns (R/S)
-    assert "$M$3=TRUE" in str(ws_out.cell(row=4, column=9).value or "")
-    assert "$R$2:$R$" in str(ws_out.cell(row=4, column=9).value or "")
-    assert "$M$3=TRUE" in str(ws_out.cell(row=5, column=9).value or "")
-    assert "$S$2:$S$" in str(ws_out.cell(row=5, column=9).value or "")
-    assert "$M$3=TRUE" in str(ws_out.cell(row=6, column=9).value or "")
+    # All 4 rows (4..7) switch cleanly between Detailed tech (I..L) and Simplified plain (R..U)
+    for r_i, s_col in ((4, "R"), (5, "S"), (6, "T"), (7, "U")):
+        fml = str(ws_out.cell(row=r_i, column=9).value or "")
+        assert "$M$3=TRUE" in fml
+        assert f"${s_col}$2:${s_col}$" in fml
     assert len(ws_out._images) == 0
 
     # Cross-sheet hyperlinks wired between Bảng Xếp Hạng and Ma Trận Nắm Vững
