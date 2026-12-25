@@ -18,7 +18,8 @@
         "web-ui-audit",
         "mcq-item-design",
         "test-analysis",
-        "testcreation"
+        "testcreation",
+        "excel-report"
       ]
     }
   ]
