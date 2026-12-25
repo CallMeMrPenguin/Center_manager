@@ -409,6 +409,11 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
     assert "Phân Tích Pivot" not in wb_out.sheetnames
     assert "_Data_Mastery" not in wb_out.sheetnames
     assert "Biểu Đồ Tổng Quan" in wb_out.sheetnames
+    # Bảng Xếp Hạng MUST remain Tab 1 (active on open), Biểu Đồ Tổng Quan Tab 2, hidden _HS_1 at end
+    assert wb_out.sheetnames[0] == "Bảng Xếp Hạng"
+    assert wb_out.sheetnames[1] == "Biểu Đồ Tổng Quan"
+    assert wb_out.sheetnames[-1] == "_HS_1"
+    assert wb_out.active.title == "Bảng Xếp Hạng"
 
     ws_out = wb_out["Bảng Xếp Hạng"]
     # Frozen summary card starts at col_count + 2 = 9 (I), with Chi tiết label at L3 (12) and checkbox at M3 (13)

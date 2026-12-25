@@ -36,7 +36,7 @@ def _build_lookup_sheet(wb, sheet_meta: Dict[str, Any], idx: int):
     if row_count <= 0 or not students:
         return None
 
-    lookup_ws = wb.Worksheets.Add(After=wb.Worksheets(wb.Worksheets.Count))
+    lookup_ws = wb.Worksheets.Add(Before=None, After=wb.Worksheets(wb.Worksheets.Count))
     lookup_ws.Name = f"_HS_{idx}"
     # Keep all lookup cells as literal text so decimals like '8.0' stay '8.0'
     lookup_ws.Range(f"A1:S{row_count + 2}").NumberFormat = "@"
@@ -164,35 +164,47 @@ def _attach_checkbox_and_frozen_panel(target_ws, lookup_ws, sheet_meta: Dict[str
     fc_sel.Interior.Color = 0xFFF6EF  # Soft light-blue BGR
     fc_sel.Font.Bold = True
 
-    # 3. Color-coded real-cell summary card pinned in FROZEN ROWS 1..7 on the right!
-    # When header_row >= 7 (all production Bảng Xếp Hạng sheets), rows 1..7 are frozen on screen permanently.
-    # If a compact test sheet has header_row < 7, place card at rows 1..7 (right columns don't overlap data).
+    # Compact table column widths so Bảng Xếp Hạng + Individual Student Card fit side-by-side on screen
+    compact_widths = {
+        "chọn": 6.5, "stt": 7.0, "họ và tên": 19.5, "lớp": 10.5,
+        "chuyên cần": 12.0, "từ vựng": 9.5, "ngữ pháp": 10.5,
+        "btvn": 8.5, "btvn 2": 8.5, "luyện đề": 10.5,
+        "xu hướng": 12.0, "năng lực": 10.0, "tổng điểm": 10.5, "xếp hạng": 20.5,
+    }
+    for c_i in range(1, col_count + 1):
+        h_low = str(target_ws.Cells(header_row, c_i).Value or "").strip().lower()
+        if h_low in compact_widths:
+            target_ws.Columns(c_i).ColumnWidth = compact_widths[h_low]
+
+    # 3. Color-coded real-cell summary card pinned in FROZEN ROWS 1..7 right next to the table
     p_cols = [col_count + 2 + i for i in range(5)]
     l1, l2, l3, l4, l5 = (_col_letter(c) for c in p_cols)
 
-    target_ws.Columns(col_count + 1).ColumnWidth = 3
-    for col_i, w_val in zip(p_cols, (19, 28, 25, 14, 33)):
+    target_ws.Columns(col_count + 1).ColumnWidth = 2.2
+    for col_i, w_val in zip(p_cols, (16, 22, 21, 12, 27)):
         target_ws.Columns(col_i).ColumnWidth = w_val
 
     esc_lk = _escape_sheet(lookup_ws.Name)
     n_end = 1 + min(len(students), row_count)
     cond_one = f"COUNTIF({chk_range_abs},TRUE)=1"
+    cond_multi = f"COUNTIF({chk_range_abs},TRUE)>1"
     match_expr = f"MATCH(TRUE,{chk_range_abs},0)"
 
     def _lk(col_ltr: str) -> str:
         return f"INDEX({esc_lk}!${col_ltr}$2:${col_ltr}${n_end},{match_expr})"
 
     # Ensure comfortable row heights for the 7 frozen rows (without shrinking existing taller rows)
-    min_heights = {1: 28, 2: 28, 3: 19, 4: 24, 5: 24, 6: 24, 7: 30}
+    min_heights = {1: 28, 2: 28, 3: 19, 4: 26, 5: 26, 6: 26, 7: 30}
     for r_i, min_h in min_heights.items():
         if float(target_ws.Rows(r_i).RowHeight) < min_h:
             target_ws.Rows(r_i).RowHeight = min_h
 
-    # Row 1: Royal Blue Student Banner (Name — Class · Rank)
+    # Row 1: Royal Blue Student Banner (1 selected) or Amber hint (>1 selected)
     r1_rng = target_ws.Range(f"{l1}1:{l5}1")
     r1_rng.Merge()
     target_ws.Range(f"{l1}1").Formula = (
-        f'=IF({cond_one},{_lk("A")}&"  —  "&{_lk("B")}&" · "&{_lk("C")},"")'
+        f'=IF({cond_one},{_lk("A")}&"  —  "&{_lk("B")}&" · "&{_lk("C")},'
+        f'IF({cond_multi},"Đang chọn "&COUNTIF({chk_range_abs},TRUE)&" học sinh — chỉ chọn 1 ô để xem thẻ chi tiết",""))'
     )
     target_ws.Range(f"{l1}1").Font.Name = "Segoe UI"
     target_ws.Range(f"{l1}1").Font.Size = 11
@@ -203,6 +215,9 @@ def _attach_checkbox_and_frozen_panel(target_ws, lookup_ws, sheet_meta: Dict[str
     fc_r1 = r1_rng.FormatConditions.Add(2, None, f"={cond_one}")
     fc_r1.Interior.Color = 0xD84E1D  # Royal Blue #1D4ED8 BGR
     fc_r1.Font.Color = 0xFFFFFF
+    fc_r1_multi = r1_rng.FormatConditions.Add(2, None, f"={cond_multi}")
+    fc_r1_multi.Interior.Color = 0xEBFBFF  # Soft Amber BGR
+    fc_r1_multi.Font.Color = 0x0953B4      # Amber text BGR
 
     # Row 2: 5 Individual Semantically Colored Metric Pills
     kpi_specs = [
@@ -374,9 +389,15 @@ def enhance_rankings_workbook_bytes(
             if add_hyperlinks:
                 wire_workbook_hyperlinks(wb)
 
-            if wb.Worksheets.Count > 0:
+            # Always activate Bảng Xếp Hạng (first visible sheet) so workbook opens directly on it
+            first_visible = None
+            for w in wb.Worksheets:
+                if w.Visible == -1:
+                    first_visible = w
+                    break
+            if first_visible is not None:
                 try:
-                    wb.Worksheets(1).Activate()
+                    first_visible.Activate()
                 except Exception:
                     pass
 

@@ -15,7 +15,6 @@ import {
   applyScoreCellStyle,
   applySemanticTextStyle,
   applyTrendCellStyle,
-  autoFitColumns,
   writeCommentaryBlock,
 } from '../../../utils/excelTheme';
 import {
@@ -85,9 +84,19 @@ export function appendRankingsSheet(
   });
 
   const colCount = headers.length;
-  const colWidths = autoFitColumns(ws, headers, rowsData, 10, 30);
-  ws.getColumn(1).width = 7;
-  colWidths[0] = 7;
+  const colWidths = headers.map((h) => {
+    const k = h.toLowerCase();
+    if (k === 'chọn') return 6.5;
+    if (k === 'stt') return 7.5;
+    if (k === 'họ và tên') return 20;
+    if (k === 'lớp') return 11;
+    if (k === 'chuyên cần') return 12;
+    if (k === 'xu hướng') return 12.5;
+    if (k === 'xếp hạng') return 21;
+    if (k === 'btvn') return 9;
+    return 10.5;
+  });
+  colWidths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
   const scored = sorted.map((r) => computeStudentOverallScore(r)).filter((v) => v > 0);
   const avgAll = scored.length > 0 ? trunc1Dec(scored.reduce((a, b) => a + b, 0) / scored.length) : 0;
   const gioiCnt = scored.filter((v) => v >= 8.0).length;

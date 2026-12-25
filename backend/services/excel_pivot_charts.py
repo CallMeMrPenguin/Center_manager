@@ -191,7 +191,7 @@ def add_dashboard_charts_sheet(
     if not col_nl:
         return None
 
-    dash_ws = wb.Worksheets.Add(After=rank_ws)
+    dash_ws = wb.Worksheets.Add(Before=None, After=rank_ws)
     dash_ws.Name = "Biểu Đồ Tổng Quan"
     try:
         dash_ws.Activate()

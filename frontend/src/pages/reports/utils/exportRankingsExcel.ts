@@ -16,7 +16,6 @@ import {
   applyScoreCellStyle,
   applySemanticTextStyle,
   applyTrendCellStyle,
-  autoFitColumns,
   writeCommentaryBlock,
   buildTimestampedExportFilename,
   appendReportGlossarySheet,
@@ -243,9 +242,18 @@ export async function exportRankingsExcel({
       );
 
       const rowsData = items.map((r, idx) => activeCols.map((c) => c.getValue(r, idx)));
-      const colWidths = autoFitColumns(ws, headers, rowsData, 10, 32);
-      ws.getColumn(1).width = 7;
-      colWidths[0] = 7;
+      const colWidths = activeCols.map((c) => {
+        if (c.id === 'select_box') return 6.5;
+        if (c.id === 'stt') return 7.5;
+        if (c.id === 'full_name') return 20;
+        if (c.id === 'class_name') return 11;
+        if (c.id === 'present_count') return 12;
+        if (c.id === 'trend_sparkline') return 12.5;
+        if (c.id === 'rankTier') return 21;
+        if (c.id === 'avg_homework' || c.id === 'avg_homework_2') return 9;
+        return 10.5;
+      });
+      colWidths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
 
       const headerRowNum = writeKpiStrip(
         ws,
