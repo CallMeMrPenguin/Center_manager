@@ -5,7 +5,11 @@ import {
   buildTimestampedExportFilename,
   appendReportGlossarySheet,
 } from '../../../utils/excelTheme';
-import { downloadInteractiveRankingsWorkbook } from './buildStudentExcelSummary';
+import {
+  buildMasteryPivotRows,
+  downloadInteractiveRankingsWorkbook,
+  MasteryPivotRow,
+} from './buildStudentExcelSummary';
 import { computeWeaknessRemedialList, StudentRemedialSummaryRow } from './computeWeaknessRemedial';
 import {
   appendRankingsSheet,
@@ -146,6 +150,7 @@ export async function exportOverviewWorkbook({
     });
 
     // 5. Ma Trận Nắm Vững (single sheet for 1 class, or 1 sheet per class for All Classes)
+    const masteryPivotRows: MasteryPivotRow[] = [];
     masterySheets.forEach(({ cls, units, students }) => {
       appendMasterySheet(workbook, usedNames, {
         sheetName: isAllClasses ? `Ma Trận - ${cls.class_name}` : 'Ma Trận Nắm Vững',
@@ -155,6 +160,7 @@ export async function exportOverviewWorkbook({
         grade: cls.grade,
         nowStr,
       });
+      masteryPivotRows.push(...buildMasteryPivotRows(units, students, cls.class_name));
     });
 
     // 6. Thống Kê Kỹ Năng & Unit
@@ -180,9 +186,15 @@ export async function exportOverviewWorkbook({
     await downloadInteractiveRankingsWorkbook(
       workbook,
       filename,
-      rankingsSheetMeta ? [rankingsSheetMeta] : []
+      rankingsSheetMeta ? [rankingsSheetMeta] : [],
+      {
+        masteryPivotRows,
+        scopeLabel: titleScope,
+        addCharts: Boolean(rankingsSheetMeta),
+        addHyperlinks: true,
+      }
     );
-    showToast(`Đã xuất ${workbook.worksheets.length} sheet tổng hợp: ${filename}`, 'success');
+    showToast(`Đã xuất báo cáo Excel tổng hợp: ${filename}`, 'success');
   } catch (err: any) {
     console.error('Lỗi xuất báo cáo tổng quan Excel:', err);
     showToast('Xuất Excel tổng hợp thất bại: ' + (err?.message || err), 'error');

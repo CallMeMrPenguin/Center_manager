@@ -21,7 +21,10 @@ import { buildDistributionEvaluation } from '../pages/reports/utils/distribution
 import { computeWeaknessRemedialList } from '../pages/reports/utils/computeWeaknessRemedial';
 import { resolveDataTableColumnWidths } from '../components/DataTable/useDataTableLayout';
 import { computeStudentOverallScore, computeStudentDiligence } from '../pages/reports/utils';
-import { buildInteractiveStudentCardRows } from '../pages/reports/utils/buildStudentExcelSummary';
+import {
+  buildInteractiveStudentCardRows,
+  buildMasteryPivotRows,
+} from '../pages/reports/utils/buildStudentExcelSummary';
 import {
   appendRankingsSheet,
   appendGroupingSheet,
@@ -343,5 +346,45 @@ describe('Modern ExcelJS theme & workbook generation', () => {
     expect(cards[0].stab_tone).toBe('rose');
     expect(cards[0].cmt_stab).toContain('5.5–9.5đ');
     expect(cards[0].cmt_stab).toContain('Dao động cao');
+  });
+
+  it('builds normalized mastery pivot rows separating Từ Vựng and Ngữ Pháp for Excel PivotTable filtering', () => {
+    const units = [
+      { unit_id: 'u1_v', unit_key: '[K8] Unit 1', skill: 'vocab', avg_score: 8.2 },
+      { unit_id: 'u1_g', unit_key: '[K8] Unit 1: Past Simple', skill: 'grammar', avg_score: 6.4 },
+    ];
+    const students = [
+      {
+        student_id: 1,
+        student_name: 'Nguyễn Minh An',
+        nickname: 'An',
+        class_name: 'Kid 8.1',
+        units: {
+          u1_v: { skill: 'vocab', ema_score: 8.49, test_count: 3, mastery_status: 'mastered' as const },
+          u1_g: { skill: 'grammar', ema_score: 6.29, test_count: 2, mastery_status: 'recovered' as const },
+        },
+      },
+    ];
+    const rows = buildMasteryPivotRows(units, students, 'Kid 8.1');
+    expect(rows).toEqual([
+      {
+        student_name: 'Nguyễn Minh An (An)',
+        class_name: 'Kid 8.1',
+        unit: 'Unit 1',
+        skill: 'Từ Vựng',
+        score: 8.4,
+        status: 'Nắm vững',
+        test_count: 3,
+      },
+      {
+        student_name: 'Nguyễn Minh An (An)',
+        class_name: 'Kid 8.1',
+        unit: 'Unit 1: Past Simple',
+        skill: 'Ngữ Pháp',
+        score: 6.2,
+        status: 'Đã phục hồi',
+        test_count: 2,
+      },
+    ]);
   });
 });

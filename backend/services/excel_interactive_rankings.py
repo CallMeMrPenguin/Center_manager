@@ -1,6 +1,9 @@
 import os
 import tempfile
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
+
+from services.excel_pivot_charts import add_mastery_pivot_sheet, add_dashboard_charts_sheet
+from services.excel_cross_links import wire_workbook_hyperlinks
 
 # Semantic palette in Excel COM BGR format (0xBBGGRR), matching excelStyles.ts
 TONE_BGR = {
@@ -79,13 +82,21 @@ def _build_lookup_sheet(wb, sheet_meta: Dict[str, Any], idx: int):
     return lookup_ws
 
 
-def _apply_tone_cf(cell_range, cond_one: str, tone_lookup_expr: str, border_color: int = 0xF0E8E2):
-    """Attaches 4 semantic color Conditional Formatting rules (emerald/blue/amber/rose) active only when 1 row is checked."""
+def _apply_tone_cf(
+    cell_range,
+    cond_expr: str,
+    tone_lookup_expr: str,
+    border_color: int = 0xF0E8E2,
+    bold: Optional[bool] = None,
+):
+    """Attaches 4 semantic color Conditional Formatting rules (emerald/blue/amber/rose) active when cond_expr is TRUE."""
     for tone_key, (fg_bgr, bg_bgr) in TONE_BGR.items():
         fc = cell_range.FormatConditions.Add(
-            2, None, f'=AND({cond_one},{tone_lookup_expr}="{tone_key}")'
+            2, None, f'=AND({cond_expr},{tone_lookup_expr}="{tone_key}")'
         )
         fc.Font.Color = fg_bgr
+        if bold is not None:
+            fc.Font.Bold = bold
         fc.Interior.Color = bg_bgr
         fc.Borders.LineStyle = 1
         fc.Borders.Color = border_color
@@ -206,9 +217,9 @@ def _attach_checkbox_and_frozen_panel(target_ws, lookup_ws, sheet_meta: Dict[str
         cell.VerticalAlignment = -4108
         _apply_tone_cf(cell, cond_one, tone_expr)
 
-    # Row 3: Commentary Section Sub-Header
-    r3_rng = target_ws.Range(f"{l1}3:{l5}3")
-    r3_rng.Merge()
+    # Row 3: Commentary Section Sub-Header + Native 'Chi tiết' Toggle Checkbox
+    r3_hdr = target_ws.Range(f"{l1}3:{l3}3")
+    r3_hdr.Merge()
     target_ws.Range(f"{l1}3").Formula = f'=IF({cond_one},"NHẬN XÉT & ĐỊNH HƯỚNG","")'
     target_ws.Range(f"{l1}3").Font.Name = "Segoe UI"
     target_ws.Range(f"{l1}3").Font.Size = 9
@@ -216,42 +227,98 @@ def _attach_checkbox_and_frozen_panel(target_ws, lookup_ws, sheet_meta: Dict[str
     target_ws.Range(f"{l1}3").HorizontalAlignment = -4131
     target_ws.Range(f"{l1}3").VerticalAlignment = -4108
     target_ws.Range(f"{l1}3").IndentLevel = 1
-    fc_r3 = r3_rng.FormatConditions.Add(2, None, f"={cond_one}")
+
+    lbl_detail = target_ws.Range(f"{l4}3")
+    lbl_detail.Formula = f'=IF({cond_one},"Chi tiết","")'
+    lbl_detail.Font.Name = "Segoe UI"
+    lbl_detail.Font.Size = 9
+    lbl_detail.Font.Bold = True
+    lbl_detail.HorizontalAlignment = -4152  # xlRight
+    lbl_detail.VerticalAlignment = -4108
+
+    chk_detail = target_ws.Range(f"{l5}3")
+    chk_detail.Value = False
+    try:
+        chk_detail.CellControl.SetCheckbox()
+    except Exception:
+        pass
+    chk_detail.HorizontalAlignment = -4131  # xlLeft (sits snugly next to "Chi tiết")
+    chk_detail.VerticalAlignment = -4108
+    chk_detail.Font.Color = 0xFFFFFF  # Invisible until a student row is checked
+
+    r3_all = target_ws.Range(f"{l1}3:{l5}3")
+    fc_r3 = r3_all.FormatConditions.Add(2, None, f"={cond_one}")
     fc_r3.Interior.Color = 0xFFF2EB
     fc_r3.Font.Color = 0xAF401E
 
-    # Rows 4-7: 4 Individual Color-Coded Commentary Lines (always visible inside frozen top pane!)
-    cmt_specs = [
-        (4, "I", "M"),  # Năng lực
-        (5, "J", "N"),  # Chuyên cần
-        (6, "K", "P"),  # Độ ổn định (#6 numbers)
-        (7, "L", "Q"),  # Định hướng
-    ]
-    for r_num, text_col, tone_col in cmt_specs:
+    # Rows 4-7: Simplified (Chi tiết = FALSE: 2 lines) vs Detailed (Chi tiết = TRUE: 4 lines)
+    is_detail = f"${l5}$3=TRUE"
+    cond_detail = f"AND({cond_one},{is_detail})"
+    cond_simple = f"AND({cond_one},NOT({is_detail}))"
+
+    # Row 4: Always Năng lực when a student is selected
+    r4_rng = target_ws.Range(f"{l1}4:{l5}4")
+    r4_rng.Merge()
+    c4 = target_ws.Range(f"{l1}4")
+    c4.Formula = f'=IF({cond_one},{_lk("I")},"")'
+    c4.Font.Name = "Segoe UI"
+    c4.Font.Size = 9.5
+    c4.WrapText = True
+    c4.HorizontalAlignment = -4131
+    c4.VerticalAlignment = -4108
+    c4.IndentLevel = 1
+    _apply_tone_cf(r4_rng, cond_one, _lk("M"), border_color=0xE1D5CB)
+
+    # Row 5: Chuyên cần when Chi tiết=TRUE, or concise Định hướng (bold) when Chi tiết=FALSE
+    r5_rng = target_ws.Range(f"{l1}5:{l5}5")
+    r5_rng.Merge()
+    c5 = target_ws.Range(f"{l1}5")
+    c5.Formula = f'=IF({cond_one},IF({is_detail},{_lk("J")},{_lk("L")}),"")'
+    c5.Font.Name = "Segoe UI"
+    c5.Font.Size = 9.5
+    c5.WrapText = True
+    c5.HorizontalAlignment = -4131
+    c5.VerticalAlignment = -4108
+    c5.IndentLevel = 1
+    _apply_tone_cf(r5_rng, cond_detail, _lk("N"), border_color=0xE1D5CB, bold=False)
+    _apply_tone_cf(r5_rng, cond_simple, _lk("Q"), border_color=0xE1D5CB, bold=True)
+
+    # Rows 6-7: Extra detail lines visible ONLY when Chi tiết=TRUE
+    for r_num, text_col, tone_col, is_bold in (
+        (6, "K", "P", False),  # Độ ổn định (#6 numbers)
+        (7, "L", "Q", True),   # Định hướng
+    ):
         row_rng = target_ws.Range(f"{l1}{r_num}:{l5}{r_num}")
         row_rng.Merge()
         cell = target_ws.Range(f"{l1}{r_num}")
-        cell.Formula = f'=IF({cond_one},{_lk(text_col)},"")'
+        cell.Formula = f'=IF({cond_detail},{_lk(text_col)},"")'
         cell.Font.Name = "Segoe UI"
         cell.Font.Size = 9.5
-        cell.Font.Bold = (r_num == 7)
+        cell.Font.Bold = is_bold
         cell.WrapText = True
         cell.HorizontalAlignment = -4131
         cell.VerticalAlignment = -4108
         cell.IndentLevel = 1
-        _apply_tone_cf(row_rng, cond_one, _lk(tone_col), border_color=0xE1D5CB)
+        _apply_tone_cf(row_rng, cond_detail, _lk(tone_col), border_color=0xE1D5CB)
 
 
 def enhance_rankings_workbook_bytes(
     xlsx_bytes: bytes,
     sheets_meta: List[Dict[str, Any]],
+    mastery_pivot_rows: Optional[List[Dict[str, Any]]] = None,
+    scope_label: str = "",
+    add_charts: bool = False,
+    add_hyperlinks: bool = False,
 ) -> bytes:
     """
-    Post-processes an ExcelJS .xlsx workbook using Windows Excel COM to attach native per-row
-    Excel Checkboxes (Column A), row-focus Conditional Formatting, and a color-coded real-cell
-    student summary card permanently pinned inside frozen rows 1..7 on the right.
+    Post-processes an ExcelJS .xlsx workbook using Windows Excel COM to attach:
+    - Native per-row Excel Checkboxes (Col A) + frozen Student Summary Card with 'Chi tiết' toggle
+    - Native Excel PivotTable + live PivotChart ('Phân Tích Pivot') for Mastery Matrix filtering
+    - Live formula-driven Chart Dashboard ('Biểu Đồ Tổng Quan')
+    - Cross-sheet internal hyperlinks connecting related tabs
     """
-    if not xlsx_bytes or not sheets_meta:
+    has_work = bool(sheets_meta or mastery_pivot_rows or add_charts or add_hyperlinks)
+    if not xlsx_bytes or not has_work:
         return xlsx_bytes
 
     import pythoncom
@@ -275,7 +342,7 @@ def enhance_rankings_workbook_bytes(
 
         wb = excel.Workbooks.Open(tmp_path)
         try:
-            for idx, meta in enumerate(sheets_meta, start=1):
+            for idx, meta in enumerate(sheets_meta or [], start=1):
                 s_name = meta.get("sheet_name")
                 if not s_name:
                     continue
@@ -292,6 +359,28 @@ def enhance_rankings_workbook_bytes(
                     continue
 
                 _attach_checkbox_and_frozen_panel(target_ws, lookup_ws, meta)
+
+            if add_charts and sheets_meta:
+                add_dashboard_charts_sheet(
+                    wb,
+                    sheets_meta[0],
+                    scope_label=scope_label or "Báo Cáo Học Tập",
+                )
+
+            if mastery_pivot_rows:
+                last_mastery_name = None
+                for w in wb.Worksheets:
+                    if "Ma Trận" in w.Name:
+                        last_mastery_name = w.Name
+                add_mastery_pivot_sheet(
+                    wb,
+                    mastery_pivot_rows,
+                    scope_label=scope_label or "Lớp Học",
+                    insert_after_name=last_mastery_name,
+                )
+
+            if add_hyperlinks:
+                wire_workbook_hyperlinks(wb)
 
             if wb.Worksheets.Count > 0:
                 try:

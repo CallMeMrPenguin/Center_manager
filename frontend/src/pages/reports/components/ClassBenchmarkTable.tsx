@@ -113,8 +113,8 @@ export const ClassBenchmarkTable: React.FC<ClassBenchmarkTableProps> = ({
     },
     {
       accessorKey: 'attendancePct',
-      header: () => <div className="text-center w-full">Chuyên Cần %</div>,
-      meta: { headerText: 'Chuyên Cần %' },
+      header: () => <div className="text-center w-full">Đi Học %</div>,
+      meta: { headerText: 'Đi Học %' },
       cell: ({ getValue }) => {
         const val = getValue<number>();
         return (

@@ -116,22 +116,20 @@ export const ReportsHeader: React.FC<ReportsHeaderProps> = ({
             onOpenPhaseModal={onOpenPhaseModal}
           />
 
-          {activeReportTab !== 'benchmark' && (
-            <CustomSelect
-              icon={<GraduationCap size={14} className="text-blue-600" />}
-              value={selectedClassId}
-              onChange={(val) => {
-                setSelectedClassId(String(val));
-                setSelectedStudentId('');
-              }}
-              options={[
-                { value: '', label: 'Tất cả lớp học' },
-                ...classes.map((c) => ({ value: String(c.id), label: c.class_name })),
-              ]}
-              className="w-44 shrink-0"
-              triggerClassName="!bg-white hover:!bg-slate-50 text-slate-900"
-            />
-          )}
+          <CustomSelect
+            icon={<GraduationCap size={14} className="text-blue-600" />}
+            value={selectedClassId}
+            onChange={(val) => {
+              setSelectedClassId(String(val));
+              setSelectedStudentId('');
+            }}
+            options={[
+              { value: '', label: 'Tất cả lớp học' },
+              ...classes.map((c) => ({ value: String(c.id), label: c.class_name })),
+            ]}
+            className="w-44 shrink-0"
+            triggerClassName="!bg-white hover:!bg-slate-50 text-slate-900"
+          />
 
           {/* Overflow menu for destructive admin tools */}
           <div className="relative" ref={menuRef}>

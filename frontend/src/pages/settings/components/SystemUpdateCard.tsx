@@ -158,17 +158,17 @@ export const SystemUpdateCard: React.FC<SystemUpdateCardProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="flex flex-col gap-2">
           {tools.map((t) => (
             <div
               key={t.id}
-              className="p-3 rounded-xl bg-slate-50 dark:bg-[#0b0f19]/40 flex items-center justify-between gap-3"
+              className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0b0f19]/40 flex items-center justify-between gap-3"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <div className="p-1.5 rounded-lg bg-white dark:bg-[#1a1a22] shadow-2xs shrink-0">
                   {getToolIcon(t.id)}
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
                     {t.name}
                   </div>
@@ -179,7 +179,7 @@ export const SystemUpdateCard: React.FC<SystemUpdateCardProps> = ({
               </div>
 
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 ${
+                className={`text-[10px] font-bold px-2.5 py-1 rounded-md shrink-0 whitespace-nowrap ${
                   t.has_update
                     ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
                     : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'

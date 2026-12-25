@@ -356,7 +356,12 @@ export async function exportRankingsExcel({
     await downloadInteractiveRankingsWorkbook(
       workbook,
       buildTimestampedExportFilename('Bảng Xếp Hạng Học Sinh', selectedClassName, 'xlsx'),
-      interactiveSheets
+      interactiveSheets,
+      {
+        scopeLabel: selectedClassName ? `Lớp ${selectedClassName}` : 'Toàn Trung Tâm',
+        addCharts: interactiveSheets.length > 0,
+        addHyperlinks: true,
+      }
     );
     showToast('Đã xuất Excel bảng xếp hạng!', 'success');
   } catch (err: any) {

@@ -153,7 +153,7 @@ export const SummaryStrip: React.FC<SummaryStripProps> = React.memo(({
       >
         <div className="flex items-center justify-center gap-1">
           <span className="text-[10px] font-black uppercase text-slate-500 block group-hover:text-emerald-600 transition-colors">
-            Năng lực gần đây
+            EMA gần đây
           </span>
           <Info size={11} className="text-slate-400" />
         </div>

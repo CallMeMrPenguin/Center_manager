@@ -43,7 +43,7 @@ export const StudentRankingsTable: React.FC<StudentRankingsTableProps> = React.m
     let visibleColumnIds = info?.visibleColumnIds;
     if (!visibleColumnIds || visibleColumnIds.length === 0) {
       try {
-        const layout = localStorage.getItem('dt_layout_reports-rankings-table-v2');
+        const layout = localStorage.getItem('dt_layout_reports-rankings-table-v3');
         if (layout) {
           const parsed = JSON.parse(layout);
           const vis = parsed.visibility || {};
@@ -118,12 +118,13 @@ export const StudentRankingsTable: React.FC<StudentRankingsTableProps> = React.m
       )}
 
       <DataTable
-        tableId="reports-rankings-table-v2"
+        tableId="reports-rankings-table-v3"
         exportFilename={appendClassToFilename(
           'Bảng Xếp Hạng Học Sinh',
           classes.find((c) => String(c.id) === selectedClassId)?.class_name
         )}
         exportVisibleColumnsOnly={true}
+        initialColumnVisibility={{ present_count: false }}
         data={filteredRankings}
         columns={rankingColumns}
         loading={loading}

@@ -27,6 +27,7 @@ export const InsightCommentary: React.FC<InsightCommentaryProps> = React.memo(({
   gradeTypesList = [],
 }) => {
   const [activeTooltipId, setActiveTooltipId] = useState<string | null>(null);
+  const [detailed, setDetailed] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Close floating tooltip when clicking outside
@@ -91,34 +92,65 @@ export const InsightCommentary: React.FC<InsightCommentaryProps> = React.memo(({
           )}
         </div>
 
-        {/* Prediction badges in Assessment section (including Luyện Đề) */}
-        {engine && (
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            {Number(engine.pred_c1) > 0 && (
-              <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-extrabold border-0">
-                Dự đoán Từ vựng: {format1Dec(engine.pred_c1)}
-              </span>
-            )}
-            {Number(engine.pred_c2) > 0 && (
-              <span className="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 font-extrabold border-0">
-                Dự đoán Ngữ pháp: {format1Dec(engine.pred_c2)}
-              </span>
-            )}
-            {Number(engine.pred_hw) > 0 && (
-              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-extrabold border-0">
-                Dự đoán BTVN: {format1Dec(engine.pred_hw)}
-              </span>
-            )}
-            {Number(engine.pred_mt ?? engine.pred_mock_test) > 0 && (
-              <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-extrabold border-0">
-                Dự đoán Luyện đề: {format1Dec(engine.pred_mt ?? engine.pred_mock_test)}
-              </span>
-            )}
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {/* Prediction badges (shown in Detailed mode) */}
+          {detailed && engine && (
+            <>
+              {Number(engine.pred_c1) > 0 && (
+                <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-extrabold border-0">
+                  Dự đoán Từ vựng: {format1Dec(engine.pred_c1)}
+                </span>
+              )}
+              {Number(engine.pred_c2) > 0 && (
+                <span className="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 font-extrabold border-0">
+                  Dự đoán Ngữ pháp: {format1Dec(engine.pred_c2)}
+                </span>
+              )}
+              {Number(engine.pred_hw) > 0 && (
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-extrabold border-0">
+                  Dự đoán BTVN: {format1Dec(engine.pred_hw)}
+                </span>
+              )}
+              {Number(engine.pred_mt ?? engine.pred_mock_test) > 0 && (
+                <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-extrabold border-0">
+                  Dự đoán Luyện đề: {format1Dec(engine.pred_mt ?? engine.pred_mock_test)}
+                </span>
+              )}
+            </>
+          )}
+
+          {/* Toggle button: Chi tiết (OFF = simplified conclusion, ON = full breakdown) */}
+          <button
+            type="button"
+            onClick={() => {
+              setDetailed((v) => !v);
+              setActiveTooltipId(null);
+            }}
+            aria-pressed={detailed}
+            className={`inline-flex items-center gap-2 h-8 px-3 rounded-xl text-xs font-bold border-0 transition cursor-pointer ${
+              detailed
+                ? 'bg-blue-600 text-white shadow-2xs'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            }`}
+          >
+            <span>Chi tiết</span>
+            <span
+              className={`w-6 h-3.5 rounded-full relative transition-colors ${
+                detailed ? 'bg-white/30' : 'bg-slate-300'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 w-2.5 h-2.5 rounded-full bg-white transition-all ${
+                  detailed ? 'left-3' : 'left-0.5'
+                }`}
+              />
+            </span>
+          </button>
+        </div>
       </div>
 
-      {/* 2. POINT-BY-POINT METRIC BREAKDOWN (Zero emojis, clean divide-y, glowing indicator dots) */}
+      {/* 2. POINT-BY-POINT METRIC BREAKDOWN (Only shown when Chi tiết is ON) */}
+      {detailed && (
       <div className="space-y-0.5 divide-y divide-slate-100 dark:divide-white/5">
         {report.metrics.map((item) => {
           const isTooltipActive = activeTooltipId === item.id;
@@ -191,6 +223,7 @@ export const InsightCommentary: React.FC<InsightCommentaryProps> = React.memo(({
           );
         })}
       </div>
+      )}
 
       {/* 3. KẾT LUẬN */}
       <div className="space-y-3 pt-2">

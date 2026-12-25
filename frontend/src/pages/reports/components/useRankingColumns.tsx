@@ -242,9 +242,9 @@ export function useRankingColumns({ studentSessionsMap }: UseRankingColumnsProps
     {
       id: 'overallAvg',
       size: 176,
-      header: () => <div className="text-center w-full">Năng lực</div>,
+      header: () => <div className="text-center w-full">Tổng điểm</div>,
       meta: {
-        headerText: 'Năng lực',
+        headerText: 'Tổng điểm',
         exportValue: (r: any) => {
           const avg = computeStudentOverallScore(r);
           if (avg === 0) return 'Chưa có điểm';

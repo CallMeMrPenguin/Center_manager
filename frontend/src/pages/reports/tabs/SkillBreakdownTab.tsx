@@ -9,7 +9,6 @@ import { SegmentedControl } from '../../../components/SegmentedControl';
 import { computeWeaknessRemedialList } from '../utils/computeWeaknessRemedial';
 import { exportRemedialExcel } from '../utils/exportRemedialExcel';
 import { exportMasteryExcel } from '../utils/exportMasteryExcel';
-import { getDeterministicClassColor } from '../../../theme';
 
 interface SkillBreakdownTabProps {
   selectedClassId: string;
@@ -107,28 +106,21 @@ export const SkillBreakdownTab: React.FC<SkillBreakdownTabProps> = ({
 
   if (!effectiveClassId) {
     return (
-      <div className="bg-white border-0 rounded-2xl p-8 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)] text-center space-y-4 select-none">
-        <h3 className="text-base font-black text-slate-900">
-          Chọn Lớp Học Để Xem Kỹ Năng & Ma Trận Unit
-        </h3>
-        {classes.length > 0 && onSelectClass && (
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1 max-w-2xl mx-auto">
-            {classes.map((cls) => {
-              const clsColor = getDeterministicClassColor(cls.id, cls.color, cls.notes);
-              return (
-                <button
-                  key={cls.id}
-                  type="button"
-                  onClick={() => onSelectClass(String(cls.id))}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-blue-50 text-slate-800 hover:text-blue-700 text-xs font-extrabold transition cursor-pointer border-0 shadow-2xs"
-                >
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: clsColor }} />
-                  <span>{cls.class_name}</span>
-                </button>
-              );
-            })}
+      <div className="space-y-4 select-none">
+        <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+              Kỹ Năng & Unit
+            </h3>
+            <span className="text-xs font-semibold text-slate-400">
+              Chọn một lớp học cụ thể để xem kỹ năng và lỗ hổng Unit
+            </span>
           </div>
-        )}
+        </div>
+
+        <div className="bg-white rounded-2xl p-10 text-center text-xs font-semibold text-slate-400 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06),0_1px_3px_rgba(15,23,42,0.04)]">
+          Vui lòng chọn lớp học ở thanh bộ lọc phía trên để xem phân tích kỹ năng và ma trận Unit.
+        </div>
       </div>
     );
   }

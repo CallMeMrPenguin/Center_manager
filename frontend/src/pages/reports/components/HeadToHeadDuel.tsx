@@ -100,7 +100,7 @@ export const HeadToHeadDuel: React.FC<HeadToHeadDuelProps> = ({
             <div className="grid grid-cols-3 gap-3 py-3 border-y border-slate-100 dark:border-white/5">
               <div>
                 <span className="text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 block mb-0.5">
-                  Chuyên Cần
+                  Đi Học
                 </span>
                 <span className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400">
                   {classComparisonData.classA.attendancePct}%
@@ -200,7 +200,7 @@ export const HeadToHeadDuel: React.FC<HeadToHeadDuelProps> = ({
             <div className="grid grid-cols-3 gap-3 py-3 border-y border-slate-100 dark:border-white/5">
               <div>
                 <span className="text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 block mb-0.5">
-                  Chuyên Cần
+                  Đi Học
                 </span>
                 <span className="text-lg font-black font-mono text-teal-600 dark:text-teal-400">
                   {classComparisonData.classB.attendancePct}%

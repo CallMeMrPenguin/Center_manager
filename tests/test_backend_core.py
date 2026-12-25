@@ -343,14 +343,21 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
     finally:
         assert delete_zalo_contact(cid) is True
 
-    # 2. Interactive Excel native checkbox + real-cell panel test (zero Slicer, zero floating Picture)
+    # 2. Interactive Excel native checkbox + Chi tiết toggle + PivotTable + Charts + Cross-Sheet Hyperlinks
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Bảng Xếp Hạng"
-    ws.append(["", "", "", "", ""])
-    ws.append(["Chọn", "STT", "Họ và Tên", "Năng lực", "Chuyên cần"])
-    ws.append([False, 1, "Nguyễn Minh An", 8.5, "100%"])
-    ws.append([False, 2, "Trần Gia Bảo", 6.2, "80%"])
+    ws.append(["", "", "", "", "", "", ""])
+    ws.append(["Chọn", "STT", "Họ và Tên", "Từ Vựng", "Ngữ Pháp", "Năng lực", "Chuyên cần"])
+    ws.append([False, 1, "Nguyễn Minh An", 8.5, 8.2, 8.5, "100%"])
+    ws.append([False, 2, "Trần Gia Bảo", 6.0, 6.2, 6.2, "80%"])
+
+    ws_m = wb.create_sheet("Ma Trận Nắm Vững")
+    ws_m.append(["MA TRẬN NẮM VỮNG", "", "", ""])
+    ws_m.append(["STT", "Học Sinh", "TB Cá Nhân", "Unit 1\nTừ Vựng"])
+    ws_m.append([1, "Nguyễn Minh An", 8.5, 8.5])
+    ws_m.append([2, "Trần Gia Bảo", 6.0, 6.0])
+
     buf = io.BytesIO()
     wb.save(buf)
 
@@ -360,24 +367,57 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
             "sheet_name": "Bảng Xếp Hạng",
             "header_row": 2,
             "row_count": 2,
-            "col_count": 5,
+            "col_count": 7,
             "name_col_index": 3,
             "students": [
-                {"name": "Nguyễn Minh An", "class_name": "Kid 8.1", "rank_str": "#1", "nang_luc": "8.5 / 10", "chuyen_can": "100% (Tốt)", "vocab": "8.5", "grammar": "8.5", "btvn": "9.0", "mock_test": "8.5", "trend": "+0.2/buổi", "volatility": "Ổn định (0.4)", "comment": "Phong độ ổn định."},
+                {"name": "Nguyễn Minh An", "class_name": "Kid 8.1", "rank_str": "#1", "nang_luc": "8.5 / 10", "chuyen_can": "100% (Tốt)", "vocab": "8.5", "grammar": "8.2", "btvn": "9.0", "mock_test": "8.5", "trend": "+0.2/buổi", "volatility": "Ổn định (0.4)", "comment": "Phong độ ổn định."},
                 {"name": "Trần Gia Bảo", "class_name": "Kid 8.1", "rank_str": "#2", "nang_luc": "6.2 / 10", "chuyen_can": "80% (Khá)", "vocab": "6.0", "grammar": "6.2", "btvn": "7.0", "mock_test": "6.3", "trend": "-0.1/buổi", "volatility": "Dao động nhẹ (1.4)", "comment": "Cần củng cố."},
             ],
         }],
+        mastery_pivot_rows=[
+            {"student_name": "Nguyễn Minh An", "class_name": "Kid 8.1", "unit": "Unit 1", "skill": "Từ Vựng", "score": 8.5, "status": "Nắm vững", "test_count": 2},
+            {"student_name": "Nguyễn Minh An", "class_name": "Kid 8.1", "unit": "Unit 1", "skill": "Ngữ Pháp", "score": 8.2, "status": "Nắm vững", "test_count": 2},
+            {"student_name": "Trần Gia Bảo", "class_name": "Kid 8.1", "unit": "Unit 1", "skill": "Từ Vựng", "score": 6.0, "status": "Cần củng cố", "test_count": 2},
+            {"student_name": "Trần Gia Bảo", "class_name": "Kid 8.1", "unit": "Unit 1", "skill": "Ngữ Pháp", "score": 6.2, "status": "Cần củng cố", "test_count": 2},
+        ],
+        scope_label="Lớp Kid 8.1",
+        add_charts=True,
+        add_hyperlinks=True,
     )
     assert len(enhanced) > len(buf.getvalue())
     wb_out = openpyxl.load_workbook(io.BytesIO(enhanced))
     assert "_HS_1" in wb_out.sheetnames
     assert wb_out["_HS_1"].sheet_state == "hidden"
+    assert "_Data_Mastery" in wb_out.sheetnames
+    assert wb_out["_Data_Mastery"].sheet_state == "hidden"
+    assert "Phân Tích Pivot" in wb_out.sheetnames
+    assert "Biểu Đồ Tổng Quan" in wb_out.sheetnames
+
     ws_out = wb_out["Bảng Xếp Hạng"]
-    # Real cell formulas pinned in frozen rows 1..7 on the right (column G = col_count + 2 = 7), zero Picture objects
-    assert "COUNTIF($A$3:$A$4,TRUE)=1" in str(ws_out.cell(row=1, column=7).value or "")
-    assert "Năng lực:" in str(ws_out.cell(row=2, column=7).value or "")
-    assert "NHẬN XÉT" in str(ws_out.cell(row=3, column=7).value or "")
+    # Frozen summary card starts at col_count + 2 = 9 (I), with Chi tiết label at L3 (12) and checkbox at M3 (13)
+    assert "COUNTIF($A$3:$A$4,TRUE)=1" in str(ws_out.cell(row=1, column=9).value or "")
+    assert "Năng lực:" in str(ws_out.cell(row=2, column=9).value or "")
+    assert "NHẬN XÉT" in str(ws_out.cell(row=3, column=9).value or "")
+    assert "Chi tiết" in str(ws_out.cell(row=3, column=12).value or "")
+    assert ws_out.cell(row=3, column=13).value is False
+    assert "$M$3=TRUE" in str(ws_out.cell(row=5, column=9).value or "")
+    assert "$M$3=TRUE" in str(ws_out.cell(row=6, column=9).value or "")
     assert len(ws_out._images) == 0
+
+    # Cross-sheet hyperlinks wired between Bảng Xếp Hạng and Ma Trận Nắm Vững
+    assert ws_out.cell(row=3, column=3).hyperlink is not None
+    assert "Ma Trận Nắm Vững" in str(ws_out.cell(row=3, column=3).hyperlink.location or "")
+    ws_m_out = wb_out["Ma Trận Nắm Vững"]
+    assert ws_m_out.cell(row=3, column=2).hyperlink is not None
+    assert "Bảng Xếp Hạng" in str(ws_m_out.cell(row=3, column=2).hyperlink.location or "")
+
+    # PivotTable + Charts present
+    ws_piv = wb_out["Phân Tích Pivot"]
+    assert len(ws_piv._pivots) >= 1
+    ws_dash = wb_out["Biểu Đồ Tổng Quan"]
+    assert "COUNTIFS(" in str(ws_dash["B5"].value or "")
+    assert "AVERAGEIF(" in str(ws_dash["B14"].value or "")
+    assert len(ws_dash._charts) >= 2
 
 
 
