@@ -238,7 +238,7 @@ export async function exportRankingsExcel({
       const kpiStart = writeTitleBanner(
         ws,
         `BẢNG XẾP HẠNG HỌC SINH — ${sheetName.toUpperCase()}`,
-        `Ngày xuất: ${nowStr}   —   Năng lực: Từ Vựng, Ngữ Pháp, Luyện Đề · Chuyên cần: Đi học & BTVN`,
+        `Ngày xuất: ${nowStr}`,
         colCount
       );
 

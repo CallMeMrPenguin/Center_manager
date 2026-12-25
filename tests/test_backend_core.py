@@ -343,7 +343,7 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
     finally:
         assert delete_zalo_contact(cid) is True
 
-    # 2. Interactive Excel native checkbox + Chi tiết toggle + PivotTable + Charts + Cross-Sheet Hyperlinks
+    # 2. Interactive Excel native checkbox + Chi tiết toggle + Styled Charts + Cross-Sheet Hyperlinks
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Bảng Xếp Hạng"
@@ -374,12 +374,6 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
                 {"name": "Trần Gia Bảo", "class_name": "Kid 8.1", "rank_str": "#2", "nang_luc": "6.2 / 10", "chuyen_can": "80% (Khá)", "vocab": "6.0", "grammar": "6.2", "btvn": "7.0", "mock_test": "6.3", "trend": "-0.1/buổi", "volatility": "Dao động nhẹ (1.4)", "comment": "Cần củng cố."},
             ],
         }],
-        mastery_pivot_rows=[
-            {"student_name": "Nguyễn Minh An", "class_name": "Kid 8.1", "unit": "Unit 1", "skill": "Từ Vựng", "score": 8.5, "status": "Nắm vững", "test_count": 2},
-            {"student_name": "Nguyễn Minh An", "class_name": "Kid 8.1", "unit": "Unit 1", "skill": "Ngữ Pháp", "score": 8.2, "status": "Nắm vững", "test_count": 2},
-            {"student_name": "Trần Gia Bảo", "class_name": "Kid 8.1", "unit": "Unit 1", "skill": "Từ Vựng", "score": 6.0, "status": "Cần củng cố", "test_count": 2},
-            {"student_name": "Trần Gia Bảo", "class_name": "Kid 8.1", "unit": "Unit 1", "skill": "Ngữ Pháp", "score": 6.2, "status": "Cần củng cố", "test_count": 2},
-        ],
         scope_label="Lớp Kid 8.1",
         add_charts=True,
         add_hyperlinks=True,
@@ -388,9 +382,8 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
     wb_out = openpyxl.load_workbook(io.BytesIO(enhanced))
     assert "_HS_1" in wb_out.sheetnames
     assert wb_out["_HS_1"].sheet_state == "hidden"
-    assert "_Data_Mastery" in wb_out.sheetnames
-    assert wb_out["_Data_Mastery"].sheet_state == "hidden"
-    assert "Phân Tích Pivot" in wb_out.sheetnames
+    assert "Phân Tích Pivot" not in wb_out.sheetnames
+    assert "_Data_Mastery" not in wb_out.sheetnames
     assert "Biểu Đồ Tổng Quan" in wb_out.sheetnames
 
     ws_out = wb_out["Bảng Xếp Hạng"]
@@ -411,12 +404,16 @@ def test_zalo_contacts_crud_and_interactive_excel_slicer():
     assert ws_m_out.cell(row=3, column=2).hyperlink is not None
     assert "Bảng Xếp Hạng" in str(ws_m_out.cell(row=3, column=2).hyperlink.location or "")
 
-    # PivotTable + Charts present
-    ws_piv = wb_out["Phân Tích Pivot"]
-    assert len(ws_piv._pivots) >= 1
+    # Styled Biểu Đồ Tổng Quan: no subtitle note, concise "Tổng", colored rows, live formulas + charts
     ws_dash = wb_out["Biểu Đồ Tổng Quan"]
-    assert "COUNTIFS(" in str(ws_dash["B5"].value or "")
-    assert "AVERAGEIF(" in str(ws_dash["B14"].value or "")
+    assert ws_dash["A2"].value is None
+    assert ws_dash["A3"].value == "Học Lực"
+    assert ws_dash["A9"].value == "Tổng"
+    assert ws_dash["A12"].value == "Kỹ Năng"
+    assert ws_dash["A4"].fill.fill_type == "solid"
+    assert ws_dash["A13"].fill.fill_type == "solid"
+    assert "COUNTIFS(" in str(ws_dash["B4"].value or "")
+    assert "AVERAGEIF(" in str(ws_dash["B13"].value or "")
     assert len(ws_dash._charts) >= 2
 
 

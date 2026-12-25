@@ -13,13 +13,10 @@ import {
   applyScoreCellStyle,
   writeCommentaryBlock,
   buildTimestampedExportFilename,
+  downloadExcelWorkbook,
   appendReportGlossarySheet,
 } from '../../../utils/excelTheme';
 import { buildMasteryCommentary } from './reportExportCommentary';
-import {
-  buildMasteryPivotRows,
-  downloadInteractiveRankingsWorkbook,
-} from './buildStudentExcelSummary';
 
 export async function exportMasteryExcel({
   units,
@@ -312,17 +309,9 @@ export async function exportMasteryExcel({
     configureMinimalSheet(ws, headerRowNum, 3);
     appendReportGlossarySheet(workbook);
 
-    const masteryPivotRows = buildMasteryPivotRows(units, sortedStudents, className);
-    await downloadInteractiveRankingsWorkbook(
+    await downloadExcelWorkbook(
       workbook,
-      buildTimestampedExportFilename('Ma Trận Nắm Vững Kiến Thức', className, 'xlsx'),
-      [],
-      {
-        masteryPivotRows,
-        scopeLabel: className ? `Lớp ${className}` : 'Toàn Trung Tâm',
-        addCharts: false,
-        addHyperlinks: true,
-      }
+      buildTimestampedExportFilename('Ma Trận Nắm Vững Kiến Thức', className, 'xlsx')
     );
     showToast('Đã xuất file Excel ma trận nắm vững kiến thức!', 'success');
   } catch (err: any) {

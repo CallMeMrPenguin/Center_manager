@@ -12,7 +12,6 @@ router = APIRouter(prefix="/api/reports", tags=["reports-excel"])
 class EnhanceRankingsPayload(BaseModel):
     xlsx_base64: str
     sheets: List[Dict[str, Any]] = []
-    mastery_pivot_rows: List[Dict[str, Any]] = []
     scope_label: str = ""
     add_charts: bool = False
     add_hyperlinks: bool = False
@@ -27,7 +26,6 @@ def api_enhance_rankings_excel(payload: EnhanceRankingsPayload):
         enhanced = enhance_rankings_workbook_bytes(
             raw_bytes,
             payload.sheets,
-            mastery_pivot_rows=payload.mastery_pivot_rows,
             scope_label=payload.scope_label,
             add_charts=payload.add_charts,
             add_hyperlinks=payload.add_hyperlinks,

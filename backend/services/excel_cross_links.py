@@ -116,7 +116,6 @@ def wire_workbook_hyperlinks(wb):
     remedial_ws = None
     history_ws = None
     unit_ws = None
-    pivot_ws = None
     dashboard_ws = None
     glossary_ws = None
     mastery_sheets = []
@@ -124,9 +123,9 @@ def wire_workbook_hyperlinks(wb):
     for w in visible_sheets:
         n = w.Name
         if "Bảng Xếp Hạng" in n or rankings_ws is None and n not in (
-            "Biểu Đồ Tổng Quan", "Phân Tích Pivot", "Chú Giải Thuật Ngữ",
+            "Biểu Đồ Tổng Quan", "Chú Giải Thuật Ngữ",
             "Phân Nhóm Học Lực", "Biến Động Điểm Số", "Danh Sách Cần Phụ Đạo",
-            "Thống Kê Kỹ Năng & Unit", "Lịch Sử Điểm Số"
+            "Cần Phụ Đạo", "Thống Kê Kỹ Năng & Unit", "Thống Kê Unit", "Lịch Sử Điểm Số"
         ) and "Ma Trận" not in n:
             if rankings_ws is None:
                 rankings_ws = w
@@ -138,12 +137,10 @@ def wire_workbook_hyperlinks(wb):
             remedial_ws = w
         elif "Ma Trận" in n:
             mastery_sheets.append(w)
-        elif "Thống Kê Kỹ Năng" in n:
+        elif "Thống Kê Kỹ Năng" in n or "Thống Kê Unit" in n:
             unit_ws = w
         elif "Lịch Sử" in n:
             history_ws = w
-        elif "Pivot" in n:
-            pivot_ws = w
         elif "Biểu Đồ" in n:
             dashboard_ws = w
         elif "Chú Giải" in n:
@@ -239,8 +236,8 @@ def wire_workbook_hyperlinks(wb):
                     target[0], f"C{target[1]}", f"Đi tới {target[0]}"
                 )
 
-    # 3. Wire links FROM Thống Kê Kỹ Năng & Unit -> Ma Trận Nắm Vững unit column
-    if unit_ws and (unit_col_idx or pivot_ws):
+    # 3. Wire links FROM Thống Kê Unit -> Ma Trận Nắm Vững unit column
+    if unit_ws and unit_col_idx:
         u_hdr, u_cols = _find_header_and_cols(unit_ws)
         u_col = _col_matching(u_cols, ["unit", "chuyên đề"])
         if u_hdr and u_col:
@@ -259,61 +256,33 @@ def wire_workbook_hyperlinks(wb):
                         unit_ws, unit_ws.Cells(r, u_col),
                         matched[0], f"{matched[1]}{matched[2]}", f"Xem cột {val} tại {matched[0]}"
                     )
-                elif pivot_ws:
-                    _add_clean_hyperlink(
-                        unit_ws, unit_ws.Cells(r, u_col),
-                        pivot_ws.Name, "A8", "Mở Phân Tích Pivot"
-                    )
 
-    # 4. Quick navigation links on Biểu Đồ Tổng Quan, Phân Tích Pivot, and Ma Trận Nắm Vững
+    # 4. Quick navigation pills on Biểu Đồ Tổng Quan (Row 1 right side)
     nav_targets = [
         (rankings_ws, "Bảng Xếp Hạng"),
-        (dashboard_ws, "Biểu Đồ"),
-        (pivot_ws, "Phân Tích Pivot"),
         (mastery_sheets[0] if mastery_sheets else None, "Ma Trận Nắm Vững"),
         (remedial_ws, "Cần Phụ Đạo"),
         (glossary_ws, "Chú Giải"),
     ]
-    for host_ws in (dashboard_ws, pivot_ws):
-        if host_ws is None:
-            continue
+    if dashboard_ws is not None:
         col_cur = 11  # Start at col K in Row 1 (right of merged A1:J1)
         for tgt_ws, label in nav_targets:
-            if tgt_ws is None or tgt_ws.Name == host_ws.Name:
+            if tgt_ws is None or tgt_ws.Name == dashboard_ws.Name:
                 continue
-            cell = host_ws.Cells(1, col_cur)
+            cell = dashboard_ws.Cells(1, col_cur)
             cell.Value = f"→ {label}"
             cell.Font.Name = "Segoe UI"
             cell.Font.Size = 9
             cell.Font.Bold = True
             cell.Font.Color = 0xD84E1D  # Royal blue BGR
+            cell.Interior.Color = 0xFFF6EF  # Light blue pastel pill
+            cell.Borders.LineStyle = 1
+            cell.Borders.Color = 0xF0E8E2
             cell.HorizontalAlignment = -4108
             cell.VerticalAlignment = -4108
-            _add_clean_hyperlink(host_ws, cell, tgt_ws.Name, "A1", f"Chuyển nhanh tới {tgt_ws.Name}")
-            host_ws.Columns(col_cur).ColumnWidth = max(float(host_ws.Columns(col_cur).ColumnWidth), len(label) + 4)
+            _add_clean_hyperlink(dashboard_ws, cell, tgt_ws.Name, "A1", f"Mở {tgt_ws.Name}")
+            dashboard_ws.Columns(col_cur).ColumnWidth = max(float(dashboard_ws.Columns(col_cur).ColumnWidth), len(label) + 5)
             col_cur += 1
-
-    # Add 1-click link from each Ma Trận Nắm Vững sheet -> Phân Tích Pivot
-    if pivot_ws is not None:
-        for m_ws in mastery_sheets:
-            try:
-                m_cols = max(4, m_ws.UsedRange.Columns.Count)
-                link_col = m_cols + 1
-                c_link = m_ws.Cells(1, link_col)
-                c_link.Value = "→ Phân Tích Pivot"
-                c_link.Font.Name = "Segoe UI"
-                c_link.Font.Size = 9.5
-                c_link.Font.Bold = True
-                c_link.Font.Color = 0xD84E1D
-                c_link.HorizontalAlignment = -4108
-                c_link.VerticalAlignment = -4108
-                _add_clean_hyperlink(
-                    m_ws, c_link, pivot_ws.Name, "A8",
-                    "Mở bảng Pivot lọc Từ Vựng / Ngữ Pháp"
-                )
-                m_ws.Columns(link_col).ColumnWidth = 20
-            except Exception:
-                pass
 
     # Link KPI cards on Bảng Xếp Hạng -> Biểu Đồ Tổng Quan / Danh Sách Cần Phụ Đạo
     if rankings_ws is not None and (dashboard_ws is not None or remedial_ws is not None):

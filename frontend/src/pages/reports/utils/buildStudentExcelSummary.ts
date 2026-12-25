@@ -4,7 +4,6 @@ import { format1Dec, trunc1Dec } from '../../../utils';
 import { downloadExcelWorkbook } from '../../../utils/excelTheme';
 import { getStudentTier } from '../types';
 import { computeStudentOverallScore, computeStudentDiligence } from '../utils';
-import type { HeatmapUnit, HeatmapStudent } from '../components/heatmapUtils';
 
 export type SemanticTone = 'emerald' | 'blue' | 'amber' | 'rose';
 
@@ -42,68 +41,10 @@ export interface InteractiveRankingSheetMeta {
   students: InteractiveStudentCardRow[];
 }
 
-export interface MasteryPivotRow {
-  student_name: string;
-  class_name: string;
-  unit: string;
-  skill: string;
-  score: number;
-  status: string;
-  test_count: number;
-}
-
 export interface EnhanceExcelOptions {
-  masteryPivotRows?: MasteryPivotRow[];
   scopeLabel?: string;
   addCharts?: boolean;
   addHyperlinks?: boolean;
-}
-
-const MASTERY_STATUS_VI: Record<string, string> = {
-  mastered: 'Nắm vững',
-  recovered: 'Đã phục hồi',
-  partial: 'Cần củng cố',
-  regressed: 'Giảm sút',
-  not_yet: 'Chưa đạt',
-};
-
-export function buildMasteryPivotRows(
-  units: HeatmapUnit[],
-  students: HeatmapStudent[],
-  fallbackClassName?: string
-): MasteryPivotRow[] {
-  const rows: MasteryPivotRow[] = [];
-  if (!units || !students) return rows;
-
-  for (const st of students) {
-    const stName = `${st.student_name}${st.nickname ? ` (${st.nickname})` : ''}`;
-    const clsName = st.class_name || fallbackClassName || 'Lớp Học';
-    for (const u of units) {
-      const colKey = u.unit_id || `${u.unit_key}__${u.skill}`;
-      const uData = st.units?.[colKey] || st.units?.[u.unit_key];
-      const ema = uData?.ema_score;
-      if (ema === undefined || ema === null || ema < 0) continue;
-
-      const score = trunc1Dec(Number(ema));
-      const cleanUnit = (u.unit_key || '').replace(/\[K?\d+\]\s*/i, '').trim() || u.unit_name || 'Unit';
-      const skillLabel = u.skill === 'grammar' ? 'Ngữ Pháp' : 'Từ Vựng';
-      const rawStatus = uData?.mastery_status || '';
-      const status =
-        MASTERY_STATUS_VI[rawStatus] ||
-        (score >= 8.0 ? 'Nắm vững' : score >= 6.5 ? 'Đạt' : score >= 5.0 ? 'Cần củng cố' : 'Chưa đạt');
-
-      rows.push({
-        student_name: stName,
-        class_name: clsName,
-        unit: cleanUnit,
-        skill: skillLabel,
-        score,
-        status,
-        test_count: Number(uData?.test_count || 1),
-      });
-    }
-  }
-  return rows;
 }
 
 function scoreTone(val: number): SemanticTone {
@@ -260,8 +201,8 @@ function uint8ToBase64(bytes: Uint8Array): string {
 
 /**
  * Enhances an ExcelJS workbook on the local desktop backend (native per-row checkboxes,
- * frozen student summary card with Chi tiết toggle, Mastery PivotTable + PivotChart,
- * live formula Dashboard Charts, and cross-sheet internal hyperlinks).
+ * frozen student summary card with Chi tiết toggle, live formula Dashboard Charts,
+ * and cross-sheet internal hyperlinks).
  * Seamlessly falls back to direct ExcelJS download when outside local desktop mode.
  */
 export async function downloadInteractiveRankingsWorkbook(
@@ -270,14 +211,9 @@ export async function downloadInteractiveRankingsWorkbook(
   sheets: InteractiveRankingSheetMeta[],
   options?: EnhanceExcelOptions
 ): Promise<void> {
-  const masteryPivotRows = options?.masteryPivotRows || [];
   const addCharts = Boolean(options?.addCharts);
   const addHyperlinks = Boolean(options?.addHyperlinks);
-  const hasWork =
-    (sheets && sheets.length > 0) ||
-    masteryPivotRows.length > 0 ||
-    addCharts ||
-    addHyperlinks;
+  const hasWork = (sheets && sheets.length > 0) || addCharts || addHyperlinks;
 
   if (!hasWork) {
     await downloadExcelWorkbook(workbook, filename);
@@ -296,7 +232,6 @@ export async function downloadInteractiveRankingsWorkbook(
       body: JSON.stringify({
         xlsx_base64: uint8ToBase64(bytes),
         sheets: sheets || [],
-        mastery_pivot_rows: masteryPivotRows,
         scope_label: options?.scopeLabel || '',
         add_charts: addCharts,
         add_hyperlinks: addHyperlinks,

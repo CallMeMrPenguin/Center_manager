@@ -1,8 +1,9 @@
+import gc
 import os
 import tempfile
 from typing import List, Dict, Any, Optional
 
-from services.excel_pivot_charts import add_mastery_pivot_sheet, add_dashboard_charts_sheet
+from services.excel_pivot_charts import add_dashboard_charts_sheet
 from services.excel_cross_links import wire_workbook_hyperlinks
 
 # Semantic palette in Excel COM BGR format (0xBBGGRR), matching excelStyles.ts
@@ -305,7 +306,6 @@ def _attach_checkbox_and_frozen_panel(target_ws, lookup_ws, sheet_meta: Dict[str
 def enhance_rankings_workbook_bytes(
     xlsx_bytes: bytes,
     sheets_meta: List[Dict[str, Any]],
-    mastery_pivot_rows: Optional[List[Dict[str, Any]]] = None,
     scope_label: str = "",
     add_charts: bool = False,
     add_hyperlinks: bool = False,
@@ -313,11 +313,10 @@ def enhance_rankings_workbook_bytes(
     """
     Post-processes an ExcelJS .xlsx workbook using Windows Excel COM to attach:
     - Native per-row Excel Checkboxes (Col A) + frozen Student Summary Card with 'Chi tiết' toggle
-    - Native Excel PivotTable + live PivotChart ('Phân Tích Pivot') for Mastery Matrix filtering
     - Live formula-driven Chart Dashboard ('Biểu Đồ Tổng Quan')
     - Cross-sheet internal hyperlinks connecting related tabs
     """
-    has_work = bool(sheets_meta or mastery_pivot_rows or add_charts or add_hyperlinks)
+    has_work = bool(sheets_meta or add_charts or add_hyperlinks)
     if not xlsx_bytes or not has_work:
         return xlsx_bytes
 
@@ -367,18 +366,6 @@ def enhance_rankings_workbook_bytes(
                     scope_label=scope_label or "Báo Cáo Học Tập",
                 )
 
-            if mastery_pivot_rows:
-                last_mastery_name = None
-                for w in wb.Worksheets:
-                    if "Ma Trận" in w.Name:
-                        last_mastery_name = w.Name
-                add_mastery_pivot_sheet(
-                    wb,
-                    mastery_pivot_rows,
-                    scope_label=scope_label or "Lớp Học",
-                    insert_after_name=last_mastery_name,
-                )
-
             if add_hyperlinks:
                 wire_workbook_hyperlinks(wb)
 
@@ -392,7 +379,13 @@ def enhance_rankings_workbook_bytes(
             wb.Save()
             wb.Close(False)
         finally:
-            excel.Quit()
+            try:
+                excel.Quit()
+            except Exception:
+                pass
+            wb = None
+            excel = None
+            gc.collect()
 
         with open(tmp_path, "rb") as f:
             return f.read()
