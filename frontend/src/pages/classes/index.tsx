@@ -168,6 +168,9 @@ export default function ClassesPage() {
   }, [classes, selectedClass, setSelectedClass, activeSubTab]);
 
   const handleSelectClass = (cls: ClassItem | null) => {
+    if (selectedClass && cls?.id !== selectedClass.id) {
+      flushSaveAttendance(true);
+    }
     if (cls) {
       sessionStorage.setItem('center_manager_last_class_id', String(cls.id));
       setUrlParams({ id: String(cls.id), tab: activeSubTab }, { expectedTab: 'classes' });

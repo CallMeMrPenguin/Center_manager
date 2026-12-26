@@ -1,5 +1,10 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { format1Dec } from '../../../utils';
+import {
+  isScoreInputVisible,
+  navigateScoreInputs,
+  navigateSameFieldScoreInputs,
+} from '../utils/scoreInputNavigation';
 
 interface CheckScoreInputProps {
   rec: any;
@@ -8,126 +13,6 @@ interface CheckScoreInputProps {
   onUpdateRecord: (studentId: number, field: string, value: any, immediate?: boolean) => void;
   parseAndFormatScore: (val: any) => string;
 }
-
-const SCORE_FIELDS = ['check_1', 'check_2', 'homework', 'homework_2', 'mock_test'] as const;
-
-const focusTarget = (target: HTMLInputElement | null | undefined) => {
-  if (!target) return;
-  target.focus();
-  if (target.value && target.value.trim().length > 0) {
-    target.select();
-  } else {
-    target.setSelectionRange(0, 0);
-  }
-  // Double-tap focus on next frame to guarantee focus retention across React concurrent render ticks
-  requestAnimationFrame(() => {
-    if (document.activeElement !== target) {
-      target.focus();
-      if (target.value && target.value.trim().length > 0) {
-        target.select();
-      }
-    }
-  });
-};
-
-const navigateScoreInputs = (currentInput: HTMLInputElement, isShift: boolean) => {
-  const isMobileMatrix = !!currentInput.closest('[data-mobile-matrix="true"]');
-  if (isMobileMatrix) {
-    const currentStudentId = currentInput.getAttribute('data-student-id');
-    const studentInputs = Array.from(
-      document.querySelectorAll<HTMLInputElement>(
-        `[data-mobile-matrix="true"] input[data-score-input="true"][data-student-id="${currentStudentId}"]:not([disabled])`
-      )
-    );
-    const currentIndex = studentInputs.indexOf(currentInput);
-    if (currentIndex !== -1) {
-      if (!isShift && currentIndex < studentInputs.length - 1) {
-        focusTarget(studentInputs[currentIndex + 1]);
-        return;
-      }
-      if (isShift && currentIndex > 0) {
-        focusTarget(studentInputs[currentIndex - 1]);
-        return;
-      }
-    }
-
-    const allStudentIds = Array.from(
-      new Set(
-        Array.from(document.querySelectorAll<HTMLInputElement>('[data-mobile-matrix="true"] input[data-score-input="true"]'))
-          .map((i) => i.getAttribute('data-student-id'))
-          .filter(Boolean)
-      )
-    );
-    const sIdx = allStudentIds.indexOf(currentStudentId);
-    if (sIdx !== -1) {
-      const nextSIdx = isShift ? sIdx - 1 : sIdx + 1;
-      if (nextSIdx >= 0 && nextSIdx < allStudentIds.length) {
-        const nextId = allStudentIds[nextSIdx];
-        const nextStudentInputs = Array.from(
-          document.querySelectorAll<HTMLInputElement>(
-            `[data-mobile-matrix="true"] input[data-score-input="true"][data-student-id="${nextId}"]:not([disabled])`
-          )
-        );
-        if (nextStudentInputs.length > 0) {
-          focusTarget(isShift ? nextStudentInputs[nextStudentInputs.length - 1] : nextStudentInputs[0]);
-          return;
-        }
-      }
-    }
-    return;
-  }
-
-  const allScoreInputs = Array.from(
-    document.querySelectorAll<HTMLInputElement>('input[data-score-input="true"]:not([disabled])')
-  );
-  if (allScoreInputs.length === 0) return;
-
-  const currentIndex = allScoreInputs.indexOf(currentInput);
-  if (currentIndex === -1) {
-    focusTarget(allScoreInputs[0]);
-    return;
-  }
-
-  let nextIndex: number;
-  if (isShift) {
-    nextIndex = currentIndex > 0 ? currentIndex - 1 : allScoreInputs.length - 1;
-  } else {
-    nextIndex = currentIndex < allScoreInputs.length - 1 ? currentIndex + 1 : 0;
-  }
-
-  focusTarget(allScoreInputs[nextIndex]);
-};
-
-const navigateVerticalScoreInputs = (currentInput: HTMLInputElement, field: string, delta: number) => {
-  const columnInputs = Array.from(
-    document.querySelectorAll<HTMLInputElement>(`input[data-score-input="true"][data-score-field="${field}"]:not([disabled])`)
-  );
-  if (columnInputs.length === 0) return;
-
-  const currentIndex = columnInputs.indexOf(currentInput);
-  if (currentIndex === -1) {
-    focusTarget(columnInputs[0]);
-    return;
-  }
-
-  let targetIndex: number;
-  if (delta > 0) {
-    targetIndex = currentIndex < columnInputs.length - 1 ? currentIndex + 1 : 0;
-  } else {
-    targetIndex = currentIndex > 0 ? currentIndex - 1 : columnInputs.length - 1;
-  }
-
-  focusTarget(columnInputs[targetIndex]);
-};
-
-const isMobileDevice = () => {
-  if (typeof window === 'undefined') return false;
-  return (
-    window.innerWidth < 768 ||
-    'ontouchstart' in window ||
-    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0)
-  );
-};
 
 export const CheckScoreInput: React.FC<CheckScoreInputProps> = React.memo(({
   rec,
@@ -141,29 +26,36 @@ export const CheckScoreInput: React.FC<CheckScoreInputProps> = React.memo(({
   const isFocusedRef = useRef(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const lastCommittedRef = useRef<string>(initialPropVal);
+  const preFocusValRef = useRef<string>(initialPropVal);
+  const skipNextBlurCommitRef = useRef(false);
 
   useEffect(() => {
     const propVal = rec[field] !== null && rec[field] !== undefined ? String(rec[field]) : '';
     if (!isFocusedRef.current) {
       setVal(propVal);
       lastCommittedRef.current = propVal;
+      preFocusValRef.current = propVal;
     }
   }, [rec[field], rec.student_id]);
 
   useLayoutEffect(() => {
     const active = (window as any).__activeScoreField;
     if (!active || active.studentId !== rec.student_id || active.field !== field) return;
-    if (inputRef.current && document.activeElement !== inputRef.current) {
+    if (
+      inputRef.current &&
+      isScoreInputVisible(inputRef.current) &&
+      document.activeElement !== inputRef.current
+    ) {
       isFocusedRef.current = true;
       inputRef.current.focus({ preventScroll: true });
       const caret = active?.caret ?? inputRef.current.value.length;
       try {
         inputRef.current.setSelectionRange(caret, caret);
-      } catch (_) {}
+      } catch {}
     }
   }, [rec.student_id, field, rec[field]]);
 
-  const commitValue = useCallback((rawVal: string, immediate = false) => {
+  const commitValue = useCallback((rawVal: string, immediate = true) => {
     let cleanVal = rawVal;
     if (cleanVal.startsWith('0') && !cleanVal.includes('.') && cleanVal.length >= 2 && cleanVal !== '00') {
       cleanVal = `0.${cleanVal.slice(1)}`;
@@ -171,93 +63,80 @@ export const CheckScoreInput: React.FC<CheckScoreInputProps> = React.memo(({
     const formatted = parseAndFormatScore(cleanVal);
     setVal(formatted);
     lastCommittedRef.current = formatted;
+    preFocusValRef.current = formatted;
     onUpdateRecord(rec.student_id, field, formatted, immediate);
   }, [field, onUpdateRecord, parseAndFormatScore, rec.student_id]);
 
+  const commitAndNavigate = (input: HTMLInputElement, navigate: () => void) => {
+    skipNextBlurCommitRef.current = true;
+    commitValue(input.value, true);
+    navigate();
+    if (document.activeElement === input) {
+      skipNextBlurCommitRef.current = false;
+    }
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    // 1. Enter: On mobile / touch, jump HORIZONTALLY to the next score cell.
-    // On desktop, jump vertically down to the same score column of next student.
-    if (e.key === 'Enter') {
+    const input = e.currentTarget;
+    const isMobileMatrix = Boolean(input.closest('[data-mobile-matrix="true"]'));
+
+    // 1. Tab & Enter: Student-first navigation (left-to-right on desktop, top-to-bottom per student on mobile)
+    if (e.key === 'Tab' || e.key === 'Enter') {
       e.preventDefault();
-      commitValue(e.currentTarget.value, false);
-      if (isMobileDevice()) {
-        navigateScoreInputs(e.currentTarget, e.shiftKey);
-      } else {
-        navigateVerticalScoreInputs(e.currentTarget, field, e.shiftKey ? -1 : 1);
-      }
+      commitAndNavigate(input, () => navigateScoreInputs(input, e.shiftKey));
       return;
     }
+
+    // 2. ArrowDown / ArrowUp: Vertical same-column on desktop; student-first metric traversal on mobile
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      commitValue(e.currentTarget.value, false);
-      if (e.currentTarget.closest('[data-mobile-matrix="true"]')) {
-        navigateScoreInputs(e.currentTarget, false);
-      } else {
-        navigateVerticalScoreInputs(e.currentTarget, field, 1);
-      }
+      commitAndNavigate(input, () =>
+        isMobileMatrix ? navigateScoreInputs(input, false) : navigateSameFieldScoreInputs(input, field, 1)
+      );
       return;
     }
 
-    // 2. ArrowUp -> Move up to same score column of previous student
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      commitValue(e.currentTarget.value, false);
-      if (e.currentTarget.closest('[data-mobile-matrix="true"]')) {
-        navigateScoreInputs(e.currentTarget, true);
-      } else {
-        navigateVerticalScoreInputs(e.currentTarget, field, -1);
-      }
+      commitAndNavigate(input, () =>
+        isMobileMatrix ? navigateScoreInputs(input, true) : navigateSameFieldScoreInputs(input, field, -1)
+      );
       return;
     }
 
-    // 3. Escape -> Cancel editing and revert to previous committed value
+    // 3. Escape: Revert edits to pre-focus value
     if (e.key === 'Escape') {
       e.preventDefault();
-      setVal(lastCommittedRef.current);
-      onUpdateRecord(rec.student_id, field, lastCommittedRef.current, false);
+      const revertVal = preFocusValRef.current;
+      setVal(revertVal);
+      lastCommittedRef.current = revertVal;
+      onUpdateRecord(rec.student_id, field, revertVal, true);
       return;
     }
 
-    // 4. Tab Navigation -> Smoothly cycle ONLY between all score inputs
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      commitValue(e.currentTarget.value, false);
-      navigateScoreInputs(e.currentTarget, e.shiftKey);
-      return;
-    }
-
-    // 5. ArrowRight at end of selection/caret or empty -> Move to next input
+    // 4. ArrowRight at end of text/selection or empty -> Move to next score input
     if (e.key === 'ArrowRight') {
-      const input = e.currentTarget;
       const isAtEnd = input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
       const isAllSelected = input.selectionStart === 0 && input.selectionEnd === input.value.length;
       if (isAtEnd || isAllSelected || input.value === '') {
         e.preventDefault();
-        commitValue(input.value, false);
-        if (input.closest('[data-mobile-matrix="true"]')) {
-          navigateVerticalScoreInputs(input, field, 1);
-        } else {
-          navigateScoreInputs(input, false);
-        }
+        commitAndNavigate(input, () =>
+          isMobileMatrix ? navigateSameFieldScoreInputs(input, field, 1) : navigateScoreInputs(input, false)
+        );
       }
       return;
     }
 
-    // 6. ArrowLeft at start of selection/caret or empty -> Move to previous input
+    // 5. ArrowLeft at start of text/selection or empty -> Move to previous score input
     if (e.key === 'ArrowLeft') {
-      const input = e.currentTarget;
       const isAtStart = input.selectionStart === 0 && input.selectionEnd === 0;
       const isAllSelected = input.selectionStart === 0 && input.selectionEnd === input.value.length;
       if (isAtStart || isAllSelected || input.value === '') {
         e.preventDefault();
-        commitValue(input.value, false);
-        if (input.closest('[data-mobile-matrix="true"]')) {
-          navigateVerticalScoreInputs(input, field, -1);
-        } else {
-          navigateScoreInputs(input, true);
-        }
+        commitAndNavigate(input, () =>
+          isMobileMatrix ? navigateSameFieldScoreInputs(input, field, -1) : navigateScoreInputs(input, true)
+        );
       }
-      return;
     }
   };
 
@@ -297,13 +176,13 @@ export const CheckScoreInput: React.FC<CheckScoreInputProps> = React.memo(({
         data-row-index={rowIndex}
         value={val}
         onChange={(e) => {
+          skipNextBlurCommitRef.current = false;
           let raw = e.target.value.replace(/[^0-9.,]/g, '');
           if (raw.startsWith('0') && !raw.includes('.') && raw.length >= 2 && raw !== '00') {
             raw = `0.${raw.slice(1)}`;
           }
           setVal(raw);
           const parsed = parseAndFormatScore(raw);
-          lastCommittedRef.current = parsed !== '' ? parsed : raw;
           if ((window as any).__activeScoreField) {
             (window as any).__activeScoreField.caret = e.target.selectionStart ?? raw.length;
           }
@@ -311,6 +190,8 @@ export const CheckScoreInput: React.FC<CheckScoreInputProps> = React.memo(({
         }}
         onFocus={(e) => {
           isFocusedRef.current = true;
+          skipNextBlurCommitRef.current = false;
+          preFocusValRef.current = e.currentTarget.value;
           (window as any).__activeScoreField = {
             studentId: rec.student_id,
             field,
@@ -328,7 +209,6 @@ export const CheckScoreInput: React.FC<CheckScoreInputProps> = React.memo(({
           if (isAnotherScoreInput) {
             isFocusedRef.current = false;
           } else {
-            // Guard against background auto-save or React update causing inadvertent blur
             setTimeout(() => {
               if (document.activeElement !== inputRef.current) {
                 isFocusedRef.current = false;
@@ -341,7 +221,11 @@ export const CheckScoreInput: React.FC<CheckScoreInputProps> = React.memo(({
               }
             }, 80);
           }
-          commitValue(e.target.value, false);
+          if (skipNextBlurCommitRef.current) {
+            skipNextBlurCommitRef.current = false;
+            return;
+          }
+          commitValue(e.target.value, true);
         }}
         onKeyDown={handleKeyDown}
         placeholder="0-10"
@@ -367,7 +251,7 @@ export const CheckScoreInput: React.FC<CheckScoreInputProps> = React.memo(({
               tabIndex={-1}
               onClick={() => {
                 setVal(formattedPred);
-                commitValue(formattedPred);
+                commitValue(formattedPred, true);
               }}
               title={`Điểm dự đoán: ${formattedPred} (Nhấn để áp dụng)`}
               className={`px-1.5 py-0.2 rounded font-mono font-black text-[11px] transition cursor-pointer active:scale-95 select-none border-0 shadow-2xs ${theme}`}

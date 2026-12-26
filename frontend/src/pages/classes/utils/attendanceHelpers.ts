@@ -26,9 +26,62 @@ export function parseAndFormatScore(val: any): string {
     }
   }
   if (numVal > 10) numVal = 10;
-  // 1-decimal truncation per Rule 17
+  // 1-decimal truncation without rounding
   const truncated = Math.floor(numVal * 10 + 0.0000001) / 10;
   return truncated % 1 === 0 ? String(truncated.toFixed(0)) : truncated.toFixed(1);
+}
+
+export function normalizeAttendanceFieldValue(field: string, value: any): string {
+  if (field === 'status') return String(value ?? '').trim();
+  if (value === null || value === undefined || value === '') return '';
+  const str = String(value).trim();
+  if (!str) return '';
+  const parsed = parseAndFormatScore(str);
+  return parsed !== '' ? parsed : str;
+}
+
+export function applyRecordFieldUpdate(
+  records: AttendanceRecord[],
+  studentId: number,
+  field: string,
+  value: any
+): { records: AttendanceRecord[]; changed: boolean } {
+  let changed = false;
+  const isScoreField = field !== 'status' && field !== 'notes';
+  const storedValue = isScoreField && (value === '' || value === undefined) ? null : value;
+
+  const nextRecords = records.map((rec) => {
+    if (rec.student_id !== studentId) return rec;
+    const prevNorm = normalizeAttendanceFieldValue(field, (rec as any)[field]);
+    const nextNorm = normalizeAttendanceFieldValue(field, storedValue);
+    if (prevNorm === nextNorm) return rec;
+
+    changed = true;
+    const updated: any = { ...rec, [field]: storedValue };
+    const scoreKeys = ['check_1', 'check_2', 'homework', 'homework_2', 'mock_test'];
+    const hasPositiveScore = scoreKeys.some((k) => {
+      const v = updated[k];
+      if (v === null || v === undefined || v === '') return false;
+      const n = Number(v);
+      return !isNaN(n) && n > 0;
+    });
+
+    if (field !== 'status' && hasPositiveScore && updated.status === 'Vắng mặt') {
+      updated.status = 'Có mặt';
+    }
+    return updated as AttendanceRecord;
+  });
+
+  return { records: changed ? nextRecords : records, changed };
+}
+
+export function downloadExportFile(filename: string): void {
+  const link = document.createElement('a');
+  link.href = `/api/files/download/${encodeURIComponent(filename)}`;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 
 export function applyAutoAttendanceStatus(records: AttendanceRecord[]): { records: AttendanceRecord[] } {
@@ -39,7 +92,7 @@ export function applyAutoAttendanceStatus(records: AttendanceRecord[]): { record
       if (isAbsent) {
         return val !== null && val !== undefined && val !== '' ? String(val) : null;
       }
-      // Missing / empty score should remain null, never default to '0' per Rule 8
+      // Missing / empty score should remain null, never default to '0'
       if (val === null || val === undefined || val === '') return null;
       return String(val);
     };

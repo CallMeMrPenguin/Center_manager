@@ -7,7 +7,7 @@ import { format1Dec, trunc1Dec } from '../../../utils';
 interface UseAttendanceColumnsProps {
   attendanceRecords: AttendanceRecord[];
   enrolledStudents: EnrolledStudent[];
-  onUpdateRecord: (studentId: number, field: string, value: any) => void;
+  onUpdateRecord: (studentId: number, field: string, value: any, immediate?: boolean) => void;
   parseAndFormatScore: (val: any) => string;
   onOpenStudentActionModal: (student: EnrolledStudent) => void;
 }

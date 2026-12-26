@@ -38,7 +38,7 @@ Full-stack local desktop tutoring center management system covering executive da
 | `installer/` | Windows `.exe` installer build scripts (`main_background.pyw`, `app.ico`) |
 | `scripts/` | Active local utility scripts (`dev.py`, `sync_upstream_tools.py` supporting `--check` and `--wasm-only`) |
 | `docs/` | Active local documentation (`IMPLEMENTATION.md`, `walkthrough.md`, `Do_later.md`, `ui_references/`) |
-| `tests/` | Automated pytest backend tests (`14` passing) and `frontend/src/__tests__/` Vitest tests (`20` passing) |
+| `tests/` | Automated pytest backend tests (`14` passing) and `frontend/src/__tests__/` Vitest tests (`28` passing) |
 
 ## 3. Current State & Recently Completed Work
 - **Full Visual UI Audit & P0/P1/P2 Cleanup Executed (`2026-12-24`)**:
@@ -103,6 +103,7 @@ Full-stack local desktop tutoring center management system covering executive da
 - Gitignored local state/secrets: `.auth_secret`, `data/test_formatter.db`, `configs/config.json`, `workspace_files/`, `archive/`, `backups/`, `temp/`, `frontend/public/{wordcraft,pdfcraft,gridcraft}/`.
 
 ## 6. Recent Change Log
+- `2026-12-26`: Fixed attendance/grades table `Tab` auto-save and left-to-right keyboard entry (`CheckScoreInput.tsx`, `scoreInputNavigation.ts`, `useAttendanceAutoSave.ts`, `useClassDetail.ts`, `attendanceHelpers.ts`, `AttendanceGradesTab.tsx`, `useAttendanceColumns.tsx`, `classes/index.tsx`): prevented unchanged cells and duplicate `onBlur` callbacks from bumping revisions or starving auto-save, added fast `120ms` commit save + `1500ms` max-wait flush + `startTransition` live state sync (updating header averages & banner without focus loss), scoped keyboard navigation strictly to visible desktop/mobile containers (ignoring hidden `MobileAttendanceMatrix` inputs on desktop), aligned desktop `Enter`/`Tab` to student-first left-to-right navigation (`ArrowDown`/`ArrowUp` stay vertical; mobile transposed matrix stays student-first), and added Vitest coverage (`28/28` Vitest, clean Vite build).
 - `2026-12-26`: Fixed `<DataTable />` sort indicator rendering bug (`DataTable.tsx`, `DataTableHeader.tsx`, `DraggableHeader.tsx`): passed `sorting` and `tableMeta` into memoized `DataTableHeader` so sort arrows (`ArrowUpDown` → `ArrowUp` → `ArrowDown`) immediately update on click instead of freezing on `table.getHeaderGroups()`'s cached reference; neutralized `w-full` inside function headers (`[&>.w-full]:!w-auto`) and increased header horizontal padding so sort buttons sit cleanly beside centered labels without colliding with resize handles (`20/20` Vitest, clean Vite build).
 - `2026-12-25`: Enabled shared `excel-report` skill and aligned `AGENTS.md` with universal `naming-standards.md` and `always_on` `git-auto-push.md` rules.
 - `2026-12-25`: Fixed `<DataTable />` column reordering desync where headers moved but body cells stayed in the old order: switched `DataTable.tsx` from `table.getVisibleFlatColumns()` to `table.getVisibleLeafColumns()`, passed `columnOrderKey` into `DataTableBody.tsx` (`MemoizedDataTableRow`), fixed missing `setColumnOrder(next)` in `onMoveColumn`, sorted `ColumnVisibilityDropdown.tsx` `Thứ tự cột` list by live `columnOrder`, and merged newly added column IDs in `handleDragEnd` (`useDataTableLayout.ts`) (`20/20` Vitest, clean Vite build).

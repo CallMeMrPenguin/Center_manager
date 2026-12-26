@@ -19,7 +19,7 @@ interface AttendanceGradesTabProps {
   attendanceDate: string;
   attendanceRecords: AttendanceRecord[];
   sessionBaseline?: SessionBaseline | null;
-  onUpdateRecord: (studentId: number, field: string, value: any) => void;
+  onUpdateRecord: (studentId: number, field: string, value: any, immediate?: boolean) => void;
   parseAndFormatScore: (val: any) => string;
   onOpenStudentActionModal: (student: EnrolledStudent) => void;
   onExportExcel: (thresholds?: any) => void;
@@ -195,7 +195,10 @@ export const AttendanceGradesTab: React.FC<AttendanceGradesTabProps> = ({
       </div>
 
       {/* 3. DESKTOP ONLY: UNIFIED ATTENDANCE & GRADES DATATABLE */}
-      <div className="hidden md:block bg-white dark:bg-[#0d1018] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+      <div
+        data-desktop-attendance="true"
+        className="hidden md:block bg-white dark:bg-[#0d1018] rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.5)]"
+      >
         <DataTable
           tableId="classes-attendance-table-v2"
           data={attendanceRecords}
