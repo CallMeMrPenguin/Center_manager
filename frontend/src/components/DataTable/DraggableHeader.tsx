@@ -58,6 +58,7 @@ export function DraggableHeader({
   };
 
   const isCustomHeader = typeof header.column.columnDef.header === 'function';
+  const isSttCol = String(header.column.id || '').toLowerCase() === 'stt';
 
   return (
     <th
@@ -73,7 +74,7 @@ export function DraggableHeader({
         style={{ touchAction: enableReorder ? 'none' : 'auto' }}
         className={`group flex items-center ${
           align === 'left' ? 'justify-start text-left' : 'justify-center text-center'
-        } gap-1.5 w-full py-2 px-1 text-slate-900 dark:text-slate-100 font-bold sm:font-extrabold text-xs sm:text-sm ${
+        } gap-1 w-full py-2 ${isSttCol ? 'px-1' : 'px-2.5'} text-slate-900 dark:text-slate-100 font-bold sm:font-extrabold text-xs sm:text-sm ${
           isCustomHeader ? 'overflow-visible' : 'tracking-normal whitespace-nowrap overflow-hidden'
         } ${
           enableReorder

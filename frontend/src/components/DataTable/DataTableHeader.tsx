@@ -1,11 +1,13 @@
 import React from 'react';
-import { flexRender, HeaderGroup } from '@tanstack/react-table';
+import { flexRender, HeaderGroup, SortingState } from '@tanstack/react-table';
 import { ArrowUp, ArrowDown, ArrowUpDown } from 'lucide-react';
 import { isNameColumn } from '../../utils/vietnameseSort';
 import { DraggableHeader } from './DraggableHeader';
 
 interface DataTableHeaderProps {
   headerGroups: HeaderGroup<any>[];
+  sorting: SortingState;
+  tableMeta?: any;
   borderless?: boolean;
   stickyHeader?: boolean;
   enableColumnReorder: boolean;
@@ -18,6 +20,8 @@ interface DataTableHeaderProps {
 
 export const DataTableHeader = React.memo(function DataTableHeader({
   headerGroups,
+  sorting: _sorting,
+  tableMeta: _tableMeta,
   borderless,
   stickyHeader,
   enableColumnReorder,
@@ -51,6 +55,8 @@ export const DataTableHeader = React.memo(function DataTableHeader({
               (header.column.columnDef as any)?.meta?.align ||
               (isPersonName ? 'left' : 'center');
             const align = isSttCol ? 'center' : colAlign;
+            const sortDir = header.column.getIsSorted();
+            const canSort = header.column.getCanSort();
 
             return (
               <DraggableHeader
@@ -66,29 +72,38 @@ export const DataTableHeader = React.memo(function DataTableHeader({
                 <div
                   className={`inline-flex items-center ${
                     align === 'left' ? 'justify-start' : 'justify-center'
-                  } gap-1 max-w-full font-bold sm:font-extrabold text-slate-900 dark:text-slate-100 ${
-                    header.column.getCanSort()
-                      ? 'cursor-pointer select-none hover:text-slate-900 dark:hover:text-white transition-colors'
+                  } gap-1 max-w-full min-w-0 font-bold sm:font-extrabold text-slate-900 dark:text-slate-100 ${
+                    canSort
+                      ? 'cursor-pointer select-none hover:text-blue-700 transition-colors'
                       : ''
                   }`}
-                  onClick={header.column.getCanSort() ? header.column.getToggleSortingHandler() : undefined}
+                  onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
                 >
                   {header.isPlaceholder ? null : typeof header.column.columnDef.header === 'function' ? (
-                    flexRender(header.column.columnDef.header, header.getContext())
+                    <span className="min-w-0 [&>.w-full]:!w-auto [&>.w-full]:whitespace-nowrap">
+                      {flexRender(header.column.columnDef.header, header.getContext())}
+                    </span>
                   ) : (
-                    <span className="whitespace-nowrap">
+                    <span className="truncate whitespace-nowrap">
                       {flexRender(header.column.columnDef.header, header.getContext())}
                     </span>
                   )}
 
-                  {header.column.getCanSort() && (
-                    <span className="shrink-0 inline-flex items-center ml-0.5">
-                      {header.column.getIsSorted() === 'asc' ? (
-                        <ArrowUp size={11} className="text-indigo-500" />
-                      ) : header.column.getIsSorted() === 'desc' ? (
-                        <ArrowDown size={11} className="text-indigo-500" />
+                  {canSort && (
+                    <span
+                      data-sort-state={sortDir || 'none'}
+                      className={`shrink-0 inline-flex items-center justify-center w-4 h-4 rounded transition-colors ${
+                        sortDir
+                          ? 'bg-blue-50 text-blue-600'
+                          : 'text-slate-400 group-hover:text-slate-600'
+                      }`}
+                    >
+                      {sortDir === 'asc' ? (
+                        <ArrowUp size={12} strokeWidth={2.5} />
+                      ) : sortDir === 'desc' ? (
+                        <ArrowDown size={12} strokeWidth={2.5} />
                       ) : (
-                        <ArrowUpDown size={11} className="text-slate-400 hover:text-slate-600 transition" />
+                        <ArrowUpDown size={12} strokeWidth={2} />
                       )}
                     </span>
                   )}

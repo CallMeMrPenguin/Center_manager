@@ -1,6 +1,6 @@
 # Center_Manager_App — Current Status
 
-- **Last Updated**: `2026-12-25`
+- **Last Updated**: `2026-12-26`
 - **Status**: Active (Local Windows Desktop Server)
 - **Version**: `1.0.0` (`VERSION`)
 - **Primary Stack**: React 19, Vite, TypeScript, TailwindCSS v4 (`frontend/`) + Python FastAPI, Uvicorn, SQLite (`backend/`, `data/test_formatter.db`)
@@ -103,6 +103,7 @@ Full-stack local desktop tutoring center management system covering executive da
 - Gitignored local state/secrets: `.auth_secret`, `data/test_formatter.db`, `configs/config.json`, `workspace_files/`, `archive/`, `backups/`, `temp/`, `frontend/public/{wordcraft,pdfcraft,gridcraft}/`.
 
 ## 6. Recent Change Log
+- `2026-12-26`: Fixed `<DataTable />` sort indicator rendering bug (`DataTable.tsx`, `DataTableHeader.tsx`, `DraggableHeader.tsx`): passed `sorting` and `tableMeta` into memoized `DataTableHeader` so sort arrows (`ArrowUpDown` → `ArrowUp` → `ArrowDown`) immediately update on click instead of freezing on `table.getHeaderGroups()`'s cached reference; neutralized `w-full` inside function headers (`[&>.w-full]:!w-auto`) and increased header horizontal padding so sort buttons sit cleanly beside centered labels without colliding with resize handles (`20/20` Vitest, clean Vite build).
 - `2026-12-25`: Enabled shared `excel-report` skill and aligned `AGENTS.md` with universal `naming-standards.md` and `always_on` `git-auto-push.md` rules.
 - `2026-12-25`: Fixed `<DataTable />` column reordering desync where headers moved but body cells stayed in the old order: switched `DataTable.tsx` from `table.getVisibleFlatColumns()` to `table.getVisibleLeafColumns()`, passed `columnOrderKey` into `DataTableBody.tsx` (`MemoizedDataTableRow`), fixed missing `setColumnOrder(next)` in `onMoveColumn`, sorted `ColumnVisibilityDropdown.tsx` `Thứ tự cột` list by live `columnOrder`, and merged newly added column IDs in `handleDragEnd` (`useDataTableLayout.ts`) (`20/20` Vitest, clean Vite build).
 - `2026-12-25`: Updated Excel Student Summary Card (`buildStudentExcelSummary.ts`, `excel_interactive_rankings.py`) so BOTH Simplified (default, unchecked) and Detailed (`Chi tiết` checked) show all 4 color-coded commentary lines (`Năng lực`, `Chuyên cần`, `Phong độ`/`Thống kê`, `Định hướng`): Simplified explains all 4 lines in plain everyday Vietnamese with zero technical terms, while `Chi tiết` adds full technical metrics (`EMA`, `α=0.5`, `PI`, `σ (SD)`, `Slope`, model tag) with zero `(tách BTVN)` note (`14/14` pytest, `20/20` Vitest, clean Vite build).

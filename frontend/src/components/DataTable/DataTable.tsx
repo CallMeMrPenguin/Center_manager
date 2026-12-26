@@ -342,6 +342,8 @@ export function DataTable<TData>({
 
                   <DataTableHeader
                     headerGroups={table.getHeaderGroups()}
+                    sorting={sorting}
+                    tableMeta={tableMeta}
                     borderless={borderless}
                     stickyHeader={stickyHeader}
                     enableColumnReorder={enableColumnReorder}
