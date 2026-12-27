@@ -19,7 +19,13 @@
         "mcq-item-design",
         "test-analysis",
         "testcreation",
-        "excel-report"
+        "excel-report",
+        "systematic-debugging",
+        "sqlite-d1",
+        "webapp-testing",
+        "fastapi-python",
+        "pdf-toolkit",
+        "shared-components"
       ]
     }
   ]
