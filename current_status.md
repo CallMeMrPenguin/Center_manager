@@ -1,6 +1,6 @@
 # Center_Manager_App — Current Status
 
-- **Last Updated**: `2026-12-26`
+- **Last Updated**: `2027-01-02`
 - **Status**: Active (Local Windows Desktop Server)
 - **Version**: `1.0.0` (`VERSION`)
 - **Primary Stack**: React 19, Vite, TypeScript, TailwindCSS v4 (`frontend/`) + Python FastAPI, Uvicorn, SQLite (`backend/`, `data/test_formatter.db`)
@@ -103,6 +103,7 @@ Full-stack local desktop tutoring center management system covering executive da
 - Gitignored local state/secrets: `.auth_secret`, `data/test_formatter.db`, `configs/config.json`, `workspace_files/`, `archive/`, `backups/`, `temp/`, `frontend/public/{wordcraft,pdfcraft,gridcraft}/`.
 
 ## 6. Recent Change Log
+- 2027-01-02: Enabled new shared `english-teaching-materials` skill in `AGENTS.md` and `.agents/skills.json` alongside upgraded `test-analysis`.
 - 2026-12-27: Enabled new shared skills (`systematic-debugging`, `sqlite-d1`, `webapp-testing`, `fastapi-python`, `pdf-toolkit`, `shared-components`) in `AGENTS.md` and `.agents/skills.json`.
 - `2026-12-26`: Fixed attendance/grades table `Tab` auto-save and left-to-right keyboard entry (`CheckScoreInput.tsx`, `scoreInputNavigation.ts`, `useAttendanceAutoSave.ts`, `useClassDetail.ts`, `attendanceHelpers.ts`, `AttendanceGradesTab.tsx`, `useAttendanceColumns.tsx`, `classes/index.tsx`): prevented unchanged cells and duplicate `onBlur` callbacks from bumping revisions or starving auto-save, added fast `120ms` commit save + `1500ms` max-wait flush + `startTransition` live state sync (updating header averages & banner without focus loss), scoped keyboard navigation strictly to visible desktop/mobile containers (ignoring hidden `MobileAttendanceMatrix` inputs on desktop), aligned desktop `Enter`/`Tab` to student-first left-to-right navigation (`ArrowDown`/`ArrowUp` stay vertical; mobile transposed matrix stays student-first), and added Vitest coverage (`28/28` Vitest, clean Vite build).
 - `2026-12-26`: Fixed `<DataTable />` sort indicator rendering bug (`DataTable.tsx`, `DataTableHeader.tsx`, `DraggableHeader.tsx`): passed `sorting` and `tableMeta` into memoized `DataTableHeader` so sort arrows (`ArrowUpDown` → `ArrowUp` → `ArrowDown`) immediately update on click instead of freezing on `table.getHeaderGroups()`'s cached reference; neutralized `w-full` inside function headers (`[&>.w-full]:!w-auto`) and increased header horizontal padding so sort buttons sit cleanly beside centered labels without colliding with resize handles (`20/20` Vitest, clean Vite build).
